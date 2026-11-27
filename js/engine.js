@@ -143,7 +143,8 @@
   E.unlockAudio = function () {
     if (!AC) return;
     if (!ac) { try { initAudio(); } catch (e) { ac = null; return; } }
-    if (ac.state === 'suspended') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+    // iOS ajoute l'état « interrupted » (appel, autre application) : on relance tout ce qui ne joue pas.
+    if (ac.state !== 'running' && ac.state !== 'closed') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
   };
   E.suspendAudio = () => { if (ac && ac.state === 'running') ac.suspend(); };
   function tone(type, f0, f1, dur, vol, delay = 0, dest = sfxBus) {
@@ -185,6 +186,10 @@
     rare: () => [523, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, 0, 0.4, 0.1, i * 0.07)),
     dash: () => noise(0.15, 0.18, 3000, 'bandpass', 0, sfxBus, 800),
     windup: () => tone('sawtooth', 180, 520, 0.4, 0.06),
+    bossShot: () => { tone('square', 620, 160, 0.16, 0.12); noise(0.08, 0.1, 1500, 'bandpass'); },
+    bossBeam: () => { tone('sawtooth', 900, 140, 0.35, 0.12); noise(0.3, 0.14, 3200, 'bandpass', 0, sfxBus, 600); },
+    bossStrike: () => { noise(0.3, 0.28, 900, 'lowpass', 0, sfxBus, 80); tone('sine', 150, 45, 0.28, 0.2); },
+    bossSummon: () => { tone('triangle', 220, 700, 0.25, 0.11); tone('triangle', 330, 1050, 0.25, 0.08, 0.08); },
     land: () => noise(0.06, 0.07, 700, 'lowpass'),
   };
   E.sfx = (name, arg) => { if (!ac || !E.prefs.sfx || ac.state !== 'running') return; try { SFX[name](arg); } catch (e) { /* audio non critique */ } };
@@ -380,7 +385,9 @@
       if (id === 'striker') { anim = 'jump'; f = clamp(Math.round(5 - (pose.vy || 0) / 180), 1, 10); }
       else { anim = 'run'; f = Math.floor(t * 14); }
     } else if (st === 'slide') {
-      if (id === 'striker') { anim = 'slide'; f = 3 + (Math.floor(t * 18) % 4); }
+      // En RUN (pose.crouch) : fente basse des images 8 à 10, tassée à la hauteur des autres personnages accroupis.
+      if (id === 'striker' && pose.crouch) { anim = 'slide'; f = 8 + (Math.floor(t * 12) % 3); o.sy = -0.42; o.sx = 0.12; }
+      else if (id === 'striker') { anim = 'slide'; f = 3 + (Math.floor(t * 18) % 4); }
       else { anim = 'run'; f = Math.floor(t * 10); o.sy = -0.38; o.sx = 0.2; }
     } else if (st === 'attack') {
       anim = 'attack'; f = E.animFrame(id, 'attack', t);

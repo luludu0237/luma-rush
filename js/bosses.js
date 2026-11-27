@@ -9,10 +9,12 @@
   const hz = (B.hz = []);
   B.clear = () => { hz.length = 0; };
   B.orb = (x, a, vx, va, o = {}) => hz.push(Object.assign({ k: 'orb', x, a, vx, va, g: 0, r: 9, col: '#ff3e6c', life: 6 }, o));
-  B.beam = (a0, a1, tele, act, col, x0 = -40, x1 = 9999) => hz.push({ k: 'beam', a0, a1, x0, x1, tele, act, col, t: 0 });
-  B.strike = (x, w, tele, act, col, h = 2000, anchored = true) => hz.push({ k: 'strike', x, w, h, tele, act, col, t: 0, anchored });
+  const add = h => { hz.push(h); return h; };
+  B.beam = (a0, a1, tele, act, col, x0 = -40, x1 = 9999) => add({ k: 'beam', a0, a1, x0, x1, tele, act, col, t: 0 });
+  B.strike = (x, w, tele, act, col, h = 2000, anchored = true) => add({ k: 'strike', x, w, h, tele, act, col, t: 0, anchored });
   B.wave = (x, dir, sp, h, col, anchored = true) => hz.push({ k: 'wave', x, dir, sp, h, w: 26, col, anchored, life: 5 });
   B.stepHazards = function (dt, dx, mode) {
+    const fired = new Set(); // un seul son par type et par image, même si cinq colonnes tombent ensemble
     for (let i = hz.length - 1; i >= 0; i--) {
       const h = hz[i];
       if (h.k === 'orb') {
@@ -23,7 +25,8 @@
         h.life -= dt;
         if (h.life <= 0 || h.x < -80 || h.x > E.VW + 200 || h.a < -40 || h.a > 1400) hz.splice(i, 1);
       } else if (h.k === 'beam' || h.k === 'strike') {
-        h.t += dt; if (h.anchored && mode === 'run') h.x -= dx;
+        const was = h.t; h.t += dt; if (h.anchored && mode === 'run') h.x -= dx;
+        if (h.sfx && was <= h.tele && h.t > h.tele && !fired.has(h.sfx)) { fired.add(h.sfx); LR.E.sfx(h.sfx); } // au moment où le danger s'active
         if (h.t > h.tele + h.act) hz.splice(i, 1);
       } else if (h.k === 'wave') {
         h.x += h.dir * h.sp * dt - (h.anchored && mode === 'run' ? dx : 0); h.life -= dt;
@@ -131,43 +134,45 @@
     omega: [
       (b, c) => { const n = b.phase ? 5 : 3; for (let i = 0; i < n; i++) later(b, i * 0.22, () => aimed(b, c, 440 + b.phase * 60, b.def.col, i)); },
       (b, c) => beamAt(b, c, b.def.col2, 0.9 - b.phase * 0.1, 0.45),
-      (b, c) => { if (b.phase) later(b, 0.7, () => beamAt(b, c, b.def.col2, 0.8, 0.4)); c.summon(c.mode === 'run' ? 'droneLo' : 'drone', b.x); if (b.phase) later(b, 0.5, () => c.summon(c.mode === 'run' ? 'droneLo' : 'drone', b.x)); },
+      (b, c) => { LR.E.sfx('bossSummon'); if (b.phase) later(b, 0.7, () => beamAt(b, c, b.def.col2, 0.8, 0.4)); c.summon(c.mode === 'run' ? 'droneLo' : 'drone', b.x); if (b.phase) later(b, 0.5, () => c.summon(c.mode === 'run' ? 'droneLo' : 'drone', b.x)); },
     ],
     roios: [
       (b, c) => { const n = 3 + b.phase; for (let i = 0; i < n; i++) later(b, i * 0.3, () => bone(b, c, i)); },
       (b, c) => { slam(b, c, '#9dff8a'); if (b.phase) later(b, 0.6, () => slam(b, c, '#9dff8a')); },
-      (b, c) => { c.summon(c.mode === 'run' ? 'skel' : 'skel', b.x); if (b.phase) later(b, 0.6, () => c.summon('skel', b.x)); },
+      (b, c) => { LR.E.sfx('bossSummon'); c.summon(c.mode === 'run' ? 'skel' : 'skel', b.x); if (b.phase) later(b, 0.6, () => c.summon('skel', b.x)); },
       (b, c) => { if (!b.phase) return slam(b, c, '#9dff8a'); rain(b, c, 3 + b.phase, '#e8e0c8'); },
     ],
     nuee: [
       (b, c) => { b.swoop = { t: 0, from: b.x, fa: b.alt, ta: c.mode === 'run' ? 56 : c.pa, tx: c.mode === 'run' ? -120 : c.px }; LR.E.sfx('dash'); },
       (b, c) => { for (let i = 0; i < 3 + b.phase; i++) later(b, i * 0.35, () => sonic(b, c, i)); },
-      (b, c) => { for (let i = 0; i < 2 + b.phase; i++) later(b, i * 0.3, () => c.summon('bat', b.x)); },
+      (b, c) => { for (let i = 0; i < 2 + b.phase; i++) later(b, i * 0.3, () => c.summon('bat', b.x)); LR.E.sfx('bossSummon'); },
     ],
     magma: [
       (b, c) => { for (let i = 0; i < 2 + b.phase; i++) later(b, i * 0.35, () => fireball(b, c, i)); },
       (b, c) => rain(b, c, 3 + b.phase, b.def.col),
-      (b, c) => { if (c.mode === 'run') { B.orb(b.x - 60, 22, -(260 + c.speed), 0, { r: 20, col: b.def.col, anchored: false }); } else charge(b, c); },
+      (b, c) => { if (c.mode === 'run') { LR.E.sfx('bossShot'); B.orb(b.x - 60, 22, -(260 + c.speed), 0, { r: 20, col: b.def.col, anchored: false }); } else charge(b, c); },
     ],
     eclipse: [
-      (b, c) => { const lanes = c.mode === 'run' ? [[0, 28], [30, 70]] : [[0, 40], [60, 110], [130, 200]]; let i = Math.floor(rand(0, lanes.length)); for (let k = 0; k < 3 + b.phase; k++) { const L = lanes[(i + k) % lanes.length]; later(b, k * 0.75, () => B.beam(L[0], L[1], 0.6, 0.3, k % 2 ? b.def.col : b.def.col2)); } },
-      (b, c) => { const n = 5 + b.phase * 2; for (let i = 0; i < n; i++) { const a = c.mode === 'run' ? 0 : Math.PI + (i / (n - 1) - 0.5) * 1.6; if (c.mode === 'run') { if (i % 2) B.orb(b.x - 40, i % 4 === 1 ? 16 : 52, -460 - i * 25, 0, { col: i % 2 ? b.def.col : b.def.col2 }); } else B.orb(b.x, b.alt, Math.cos(a) * 380, Math.sin(-a) * 380, { col: b.def.col2 }); } },
-      (b, c) => { if (c.mode === 'battle') { b.x = rand(120, E.VW - 120); b.alt = rand(140, 220); LR.E.emit(b.x, E.GY - b.alt, 30, { c: b.def.col, sp: 300, life: 0.5, size: 10 }); } else beamAt(b, c, b.def.col, 0.7, 0.35); },
+      (b, c) => { const lanes = c.mode === 'run' ? [[0, 28], [30, 70]] : [[0, 40], [60, 110], [130, 200]]; let i = Math.floor(rand(0, lanes.length)); for (let k = 0; k < 3 + b.phase; k++) { const L = lanes[(i + k) % lanes.length]; later(b, k * 0.75, () => { B.beam(L[0], L[1], 0.6, 0.3, k % 2 ? b.def.col : b.def.col2).sfx = 'bossBeam'; }); } },
+      (b, c) => { LR.E.sfx('bossShot'); const n = 5 + b.phase * 2; for (let i = 0; i < n; i++) { const a = c.mode === 'run' ? 0 : Math.PI + (i / (n - 1) - 0.5) * 1.6; if (c.mode === 'run') { if (i % 2) B.orb(b.x - 40, i % 4 === 1 ? 16 : 52, -460 - i * 25, 0, { col: i % 2 ? b.def.col : b.def.col2 }); } else B.orb(b.x, b.alt, Math.cos(a) * 380, Math.sin(-a) * 380, { col: b.def.col2 }); } },
+      (b, c) => { if (c.mode === 'battle') { b.x = rand(120, E.VW - 120); b.alt = rand(140, 220); LR.E.sfx('dash'); LR.E.emit(b.x, E.GY - b.alt, 30, { c: b.def.col, sp: 300, life: 0.5, size: 10 }); } else beamAt(b, c, b.def.col, 0.7, 0.35); },
     ],
     neant: [
       (b, c) => ATTACKS.omega[0](b, c), (b, c) => ATTACKS.roios[1](b, c), (b, c) => ATTACKS.nuee[0](b, c), (b, c) => ATTACKS.eclipse[0](b, c), (b, c) => ATTACKS.magma[1](b, c),
     ],
   };
   function aimed(b, c, sp, col, i) {
+    LR.E.sfx('bossShot');
     if (c.mode === 'run') { const low = i % 2 === 0; B.orb(b.x - 50, low ? 18 : 48, -sp - 60, 0, { col }); return; }
     const dx = c.px - b.x, da = c.pa - b.alt, d = Math.hypot(dx, da) || 1;
     B.orb(b.x, b.alt, (dx / d) * sp, (da / d) * sp, { col });
   }
   function beamAt(b, c, col, tele, act) {
-    if (c.mode === 'run') { const high = Math.random() < 0.5; B.beam(high ? 30 : 0, high ? 80 : 28, tele, act, col); }
-    else { const a = Math.max(0, c.pa - 24); B.beam(a, a + 48, tele, act, col); }
+    if (c.mode === 'run') { const high = Math.random() < 0.5; B.beam(high ? 30 : 0, high ? 80 : 28, tele, act, col).sfx = 'bossBeam'; }
+    else { const a = Math.max(0, c.pa - 24); B.beam(a, a + 48, tele, act, col).sfx = 'bossBeam'; }
   }
   function bone(b, c, i) {
+    LR.E.sfx('bossShot');
     if (c.mode === 'run') B.orb(b.x - 40, b.alt + 60, -220 - i * 40, 420, { g: 1400, r: 10, roll: -260 - c.speed * 0.1, anchored: true, bone: true, col: '#e8e0c8' });
     else { const tx = c.px + rand(-60, 60), T = 1.1, vx = (tx - b.x) / T; B.orb(b.x, b.alt + b.h, vx, 0.5 * 1400 * T - (b.alt + b.h) / T, { g: 1400, r: 10, bone: true, col: '#e8e0c8' }); }
   }
@@ -179,16 +184,18 @@
   function rain(b, c, n, col) {
     for (let i = 0; i < n; i++) {
       // RUN : colonnes basses (sautables) qui atteignent le joueur au milieu de leur phase active, espacées de 0,8 s.
-      if (c.mode === 'run') { const x = E.PX + c.speed * (1.05 + i * 0.8); later(b, 0, () => B.strike(x, 34, 0.9, 0.35, col, 62)); continue; }
+      if (c.mode === 'run') { const x = E.PX + c.speed * (1.05 + i * 0.8); later(b, 0, () => { B.strike(x, 34, 0.9, 0.35, col, 62).sfx = 'bossStrike'; }); continue; }
       const x = Math.max(40, Math.min(E.VW - 40, c.px + (i - (n - 1) / 2) * 110 + rand(-20, 20)));
-      later(b, i * 0.12, () => B.strike(x, 40, 0.9, 0.35, col));
+      later(b, i * 0.12, () => { B.strike(x, 40, 0.9, 0.35, col).sfx = 'bossStrike'; });
     }
   }
   function sonic(b, c, i) {
+    LR.E.sfx('bossShot');
     if (c.mode === 'run') B.orb(b.x - 50, i % 2 ? 50 : 16, -420, 0, { r: 13, col: b.def.col });
     else { const dir = c.px < b.x ? -1 : 1; B.orb(b.x, c.pa + (i % 2 ? 30 : -10), dir * 380, 0, { r: 13, col: b.def.col }); }
   }
   function fireball(b, c, i) {
+    LR.E.sfx('bossShot');
     const tx = c.mode === 'run' ? E.PX + 260 + i * 130 + c.speed * 0.8 : c.px + rand(-80, 80), T = 1.0;
     B.orb(b.x, b.alt + b.h * 0.7, (tx - b.x) / T - (c.mode === 'run' ? c.speed * 0.2 : 0), 0.5 * 1400 * T - (b.alt + b.h * 0.7) / T, { g: 1400, r: 11, col: '#ff6a1e', fire: tx });
   }

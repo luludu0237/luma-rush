@@ -663,7 +663,9 @@
     if (turned && isTouch && state === 'play') pause();
     E.resize();
     if (state === 'preview') { if (mode === 'battle') Bt.preview(); } else if (mode === 'battle') Bt.fit();
-    C.release(); C.relayout();
+    // Une simple retaille (barre de Safari) ne lâche pas le joystick tenu ; une rotation, si.
+    if (turned) C.release();
+    C.relayout();
   }
   const refitSoon = () => { refit(); for (const ms of [120, 400, 900]) setTimeout(() => { scrollTo(0, 0); refit(); }, ms); };
   addEventListener('resize', refit);

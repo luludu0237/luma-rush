@@ -45,7 +45,8 @@
   Bt.releaseDown = () => { input.down = false; };
   Bt.dash = function () {
     if (!PL || PL.dead || PL.dashCd > 0) return;
-    const dir = input.left ? -1 : input.right ? 1 : PL.facing;
+    const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const dir = keys || (Math.abs(input.ax) > 0.05 ? Math.sign(input.ax) : PL.facing); // clavier, puis joystick, puis regard
     PL.facing = dir; PL.dashT = 0.18; PL.dashCd = 0.85 * G.mods.dashCd; PL.inv = Math.max(PL.inv, 0.28);
     E.sfx('dash'); E.emit(PL.x, E.GY - PL.alt - 20, 12, { c: G.pal(E.clock).glow, sp: 200, life: 0.3, size: 8, ang: dir > 0 ? Math.PI : 0, spread: 0.5 });
   };
@@ -129,13 +130,13 @@
       E.emit(PL.x + PL.facing * 22, E.GY - PL.alt - 26, 3, { c: G.pal(E.clock).glow, sp: 120, life: 0.15, size: 8 });
     }
   }
-  // Visée assistée : vise la cible la plus proche devant soi (volants compris), angle limité à ±55°.
+  // Visée assistée : vise la cible la plus proche devant soi, jusqu'à 55° vers le haut et à la verticale vers le bas.
   function aimAngle() {
     let best = null, bd = 700;
     const consider = (x, a) => { const dx = (x - PL.x) * PL.facing, d = Math.hypot(dx, a - PL.alt - 26); if (dx > -10 && d < bd) { bd = d; best = [Math.max(1, dx), a - PL.alt - 26]; } };
     for (const e of W.enemies) if (!e.dead) consider(e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
     if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); consider(c.x, c.a); }
-    return best ? clamp(Math.atan2(best[1], best[0]), -0.96, 0.96) : 0;
+    return best ? clamp(Math.atan2(best[1], best[0]), -Math.PI / 2, 0.96) : 0;
   }
   function slashTick(dt) {
     const s = W.slash; if (!s) return;

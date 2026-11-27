@@ -723,7 +723,7 @@
       g.globalCompositeOperation = 'source-over';
     }
     const st = PL.dead ? 'dead' : PL.victoryT > 0 && PL.onGround ? 'victory' : PL.sliding ? 'slide' : PL.jet > 0 ? 'jump' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : 'run';
-    const pose = { st, t: E.clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, blink: PL.blink > 0, ant: PL.ant, spin: PL.spin, alpha: 1, facing: 1 };
+    const pose = { st, crouch: st === 'slide', t: E.clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, blink: PL.blink > 0, ant: PL.ant, spin: PL.spin, alpha: 1, facing: 1 };
     if (R.power.hyper > 0) for (let i = 3; i >= 1; i--) { pose.alpha = 0.36 / i; E.drawChar(g, charId(), PX - i * 16, y, pose, pal); }
     pose.alpha = R.grace > 0 && Math.floor(E.clock * 18) % 2 ? 0.35 : 1;
     E.drawChar(g, charId(), PX, y, pose, pal);

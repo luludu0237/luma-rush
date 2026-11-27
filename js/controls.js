@@ -144,9 +144,14 @@
       e.preventDefault(); e.stopPropagation();
       try { node.setPointerCapture(e.pointerId); } catch (err) { /* capture facultative */ }
       if (editing) { startDrag(id, e); return; }
-      if (LR.UI.state() !== 'play') return;
+      // Pendant le décompte de reprise, le joystick est déjà pris en compte : le doigt posé n'a pas à être relevé.
+      const st = LR.UI.state();
+      if (st !== 'play' && !(id === 'stick' && st === 'resume')) return;
       node.classList.add('press');
-      if (id === 'stick') { if (stickPtr === null) { stickPtr = e.pointerId; moveStick(e); } return; }
+      // Le dernier doigt posé prend le joystick : un relâchement perdu par le téléphone ne le bloque plus.
+      if (id === 'stick') { stickPtr = e.pointerId; moveStick(e); return; }
+      // isPrimary = aucun autre doigt à l'écran : un appui encore mémorisé est donc un relâchement perdu.
+      if (downBy.has(id) && e.isPrimary) { downBy.delete(id); releaseControl(id); }
       if (downBy.has(id)) return;
       downBy.set(id, e.pointerId); pressControl(id);
     });
