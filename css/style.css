@@ -542,3 +542,8 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
   .modes .mode-ic { display: none; }
   .modes .mode b { font-size: clamp(13px, 2vw, 19px); }
 }
+
+/* Mise à jour disponible (menu principal uniquement) */
+.update-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-color: var(--gold); font-weight: 800; font-size: 13px; }
+.update-bar[hidden] { display: none; }
+.update-bar .btn { min-height: 44px; }

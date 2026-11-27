@@ -790,7 +790,6 @@
   let installEvt = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (screen === 'settings') RENDER.settings(); });
   addEventListener('appinstalled', () => { installEvt = null; UI.toast('Luma Rush est installé', '✓'); });
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* le jeu marche aussi sans */ });
   if (standalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // évite l'effacement automatique des sauvegardes
   function renderInstall() {
     $('installHelp').innerHTML = IS_MAC_APP ? 'Tu joues dans l’application Mac Luma Rush ✓'

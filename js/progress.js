@@ -24,6 +24,7 @@
   P.flush = () => { if (dirty) P.persist(); };
   P.persist = function () {
     dirty = false;
+    D.syncVault(save);
     try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; return true; }
     catch (e) { if (!failed && LR.UI) LR.UI.toast('Sauvegarde impossible (stockage plein ou bloqué)', '⚠'); failed = true; return false; }
   };

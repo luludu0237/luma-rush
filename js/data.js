@@ -2,7 +2,7 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '3.3.0';
+  const VERSION = '3.4.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   const DEFAULT_NAME = 'Coursier';
@@ -617,9 +617,31 @@
     s.flags.migratedV1 = true;
     return s;
   };
+  // ───────────── Coffre : rien de ce que le joueur possède ne se perd en ouvrant une autre version ─────────────
+  // La version 3.3 retire des listes les identifiants qu'elle ne connaît pas, mais conserve les champs inconnus :
+  // le coffre les garde donc à part, et les versions suivantes les remettent à leur place. Seul « Effacer » le vide.
+  const OWNED = ['chars', 'skins', 'skills', 'weapons', 'themes', 'items'];
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const count = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
+  L.syncVault = function (s) {
+    const old = isObj(s.vault) ? s.vault : {}, v = Object.assign({}, old);
+    for (const k of OWNED) v[k] = [...new Set([].concat(Array.isArray(s[k]) ? s[k] : [], Array.isArray(old[k]) ? old[k] : []).filter(id => typeof id === 'string' && id.length <= 40))].slice(0, 500);
+    v.upgrades = Object.assign({}, isObj(old.upgrades) ? old.upgrades : {});
+    for (const [id, n] of Object.entries(isObj(s.upgrades) ? s.upgrades : {})) v.upgrades[id] = Math.max(count(v.upgrades[id]), count(n));
+    v.bosses = Object.assign({}, isObj(old.bosses) ? old.bosses : {});
+    for (const [id, b] of Object.entries(isObj(s.bosses) ? s.bosses : {})) if (isObj(b)) { const p = isObj(v.bosses[id]) ? v.bosses[id] : {}; v.bosses[id] = { kills: Math.max(count(p.kills), count(b.kills)), seen: Math.max(count(p.seen), count(b.seen)) }; }
+    s.vault = v;
+    return s;
+  };
+
   // Remet chaque champ dans un état valide sans jamais effacer de progression légitime.
   L.sanitize = function (raw) {
     const s = Object.assign(L.freshSave(), raw && typeof raw === 'object' ? raw : {});
+    // Copie des listes d'origine avant tout filtrage, puis restitution depuis le coffre.
+    L.syncVault(s);
+    for (const k of OWNED) s[k] = s.vault[k].slice();
+    s.upgrades = Object.assign({}, s.vault.upgrades);
+    s.bosses = JSON.parse(JSON.stringify(s.vault.bosses));
     const num = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
     for (const k of ['coins', 'xp', 'best', 'bestDist', 'bestWave', 'completed']) s[k] = num(s[k]);
     s.levelClaimed = Math.max(1, num(s.levelClaimed));
@@ -645,7 +667,7 @@
     const up = s.upgrades && typeof s.upgrades === 'object' ? s.upgrades : {};
     s.upgrades = {}; for (const u of UPGRADES) if (up[u.id]) s.upgrades[u.id] = Math.min(u.max, num(up[u.id]));
     const st = s.stats && typeof s.stats === 'object' ? s.stats : {};
-    s.stats = Object.fromEntries(STAT_KEYS.map(k => [k, num(st[k])]));
+    s.stats = Object.assign({}, st, Object.fromEntries(STAT_KEYS.map(k => [k, num(st[k])]))); // compteurs inconnus conservés
     for (const k of ['ach', 'flags', 'bosses']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
     for (const b in s.bosses) { const v = s.bosses[b]; if (!byId(BOSSES, b) || !v || typeof v !== 'object') delete s.bosses[b]; else s.bosses[b] = { kills: num(v.kills), seen: num(v.seen) }; }
     s.claimed = Array.isArray(s.claimed) ? s.claimed.filter(x => typeof x === 'string').slice(-400) : [];
@@ -665,8 +687,8 @@
     s.runControls = ['buttons', 'tap', 'zones'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
-    s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = 2;
+    s.opts = { ...o, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };
   // Transfert de sauvegarde entre appareils : fichier JSON ou code (le même JSON en base64).
