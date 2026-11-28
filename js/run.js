@@ -58,13 +58,13 @@
   const pbox = () => { const b = PL.sliding ? PBOX.slide : PBOX.stand; return { x: E.PX + b[0], y: PL.alt + b[1], w: b[2], h: b[3] }; };
   const obox = o => { const b = o.d.box; return { x: o.x + b[0], y: o.y + b[1], w: b[2], h: b[3] }; };
 
-  Run.start = function (demo, easy) {
+  Run.start = function (demo, easy, hard) {
     const s = save(), mods = demo ? D.mods(s, s.char) : G.mods;
     R = {
-      demo, easy: !!easy, livesUsed: 0, t: 0, dist: 0, speed: demo ? 260 : SPEED_BASE * 0.6, score: 0, coins: 0, mult: D.rankFor(s.completed), rankStart: D.rankFor(s.completed), mods,
+      demo, easy: !!easy, hard: !!hard, diff: D.DIFFICULTIES[easy ? 'easy' : hard ? 'hard' : 'normal'], tier: 0, livesUsed: 0, t: 0, dist: 0, speed: demo ? 260 : SPEED_BASE * 0.6, score: 0, coins: 0, mult: D.rankFor(s.completed), rankStart: D.rankFor(s.completed), mods,
       obs: [], shards: [], pows: [], mets: [], cores: [], shots: [], sinceSpawn: 0, nextSpawn: 700, nextPower: rand(220, 380), nextEvent: rand(420, 620),
       event: null, lastEvent: '', meteorT: 0, zone: demo ? 0 : -1, power: { shield: false, magnet: 0, hyper: 0, x2: 0, star: 0 }, grace: 0,
-      combo: 0, comboT: 0, recordDone: (easy ? s.easy.bestDist : s.bestDist) < 50, demoT: 1.2, demoRel: 0, nextMilestone: 1000,
+      combo: 0, comboT: 0, recordDone: (easy ? s.easy : hard ? s.hard : s).bestDist < 50, demoT: 1.2, demoRel: 0, nextMilestone: 1000,
       nextBoss: D.BOSS_EVERY, boss: null, bossCount: 0, bossHit: false, bossWonT: 0, coreT: 0,
       laser: 0, skShield: 0, drone: 0, droneT: 0, droneShots: [], usedShieldPower: false, eggDone: false, capsules: 0, eclipse: false, greed: false,
     };
@@ -180,7 +180,7 @@
     for (const p of pool) if ((k -= p.w) <= 0) { pat = p; break; }
     let right = x0;
     for (const o of pat.make(x0, s)) { r.obs.push(o); right = Math.max(right, o.x + o.w); }
-    const gap = D.gapFor(s, m, Math.random()) * (r.easy ? D.EASY.gap : 1) * (ev === 'meteor' ? 1.6 : ev === 'moon' ? 1.5 : 1);
+    const gap = D.gapFor(s, m, Math.random()) * r.diff.gap * (ev === 'meteor' ? 1.6 : ev === 'moon' ? 1.5 : 1);
     if (pat.arc && Math.random() < 0.45) { // arc d'éclats qui suit exactement la trajectoire d'un saut complet
       const T = 2 * JUMP_V / GRAVITY, cx = (x0 + right) / 2;
       for (let i = 0; i < 7; i++) { const t = (i / 6) * T; addShard(cx + (t - T / 2) * s, JUMP_V * t - 0.5 * GRAVITY * t * t + 24); }
@@ -232,7 +232,7 @@
     const s = save(), def = s.flags.summonNeant ? D.byId(D.BOSSES, 'neant') : D.pickBoss(s, Math.random);
     s.flags.summonNeant = false;
     const scale = D.bossScale(R.bossCount, P.level().level);
-    R.boss = B.create(def, 'run', scale, D.bossAggression(R.bossCount, P.level().level)); R.bossHit = false; R.coreT = 1.2;
+    R.boss = B.create(def, 'run', scale, D.bossAggression(R.bossCount, P.level().level) * R.diff.aggr); R.bossHit = false; R.coreT = 1.2;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     R.obs.forEach(o => { if (o.x > E.VW) o.dead = true; });
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
@@ -292,10 +292,10 @@
   // ───────────── Mise à jour ─────────────
   Run.update = function (dt) {
     const r = R, PX = E.PX, GY = E.GY;
-    let target = r.demo ? 260 : D.speedAt(r.dist * (r.easy ? D.EASY.ramp : 1));
+    let target = r.demo ? 260 : D.speedAt(r.dist * r.diff.ramp);
     if (r.event && r.event.id === 'warp') target *= 1.3;
     if (r.power.hyper > 0) target *= 1.45;
-    if (r.boss) target = Math.min(target, D.speedAt(r.dist) * 0.9);
+    if (r.boss) target = Math.min(target, D.speedAt(r.dist * r.diff.ramp) * 0.9);
     if (PL.dead) target = 0;
     r.speed += (target - r.speed) * Math.min(1, dt * (PL.dead ? 4 : 2.5));
     const dx = r.speed * dt;
@@ -326,7 +326,12 @@
         E.floatText(`${fmt(k * 1000)} m · +${bonus} ◆`, PX + 90, GY - 170, GOLD, 18); E.sfx('mission');
         if (k === 1 && !r.easy && !G.shieldUsed && !r.usedShieldPower) { save().flags.noshield = true; P.checkAch(); }
       }
-      if (!r.recordDone && m >= (r.easy ? save().easy.bestDist : save().bestDist)) {
+      const tier = D.speedTier(r.dist * r.diff.ramp);
+      if (tier > r.tier) { // palier de vitesse franchi : annoncé clairement
+        r.tier = tier; const x = (D.speedAt(r.dist * r.diff.ramp) / SPEED_BASE).toFixed(1).replace('.', ',');
+        E.floatText(`${fmt(Math.floor(m))} m — VITESSE ×${x}`, PX + 110, GY - 205, '#3ef2ff', 20); E.sfx('event');
+      }
+      if (!r.recordDone && m >= (r.easy ? save().easy : r.hard ? save().hard : save()).bestDist) {
         r.recordDone = true; E.floatText('RECORD DE DISTANCE !', PX + 80, GY - 140, GOLD, 20); E.sfx('mission');
         E.emit(PX + 40, GY - 120, 30, { c: GOLD, sp: 380, life: 0.8, size: 10, g: 400 });
       }
@@ -518,8 +523,8 @@
     LR.UI.onDeath();
   }
   // Résumé transmis à l'écran de fin.
-  Run.summary = () => ({ mode: 'run', easy: R.easy, livesUsed: R.livesUsed, score: Math.floor(R.score), dist: Math.floor(R.dist / UNITS_PER_M), coins: R.coins, near: P.game.stats.near || 0, bosses: R.bossCount, rankStart: R.rankStart });
-  Run.hud = () => ({ easy: R.easy, livesUsed: R.livesUsed, score: Math.floor(R.score), mult: mult(), base: R.mult, coins: R.coins, power: R.power, skShield: R.skShield, boss: R.boss });
+  Run.summary = () => ({ mode: 'run', easy: R.easy, hard: R.hard, livesUsed: R.livesUsed, score: Math.floor(R.score), dist: Math.floor(R.dist / UNITS_PER_M), coins: R.coins, near: P.game.stats.near || 0, bosses: R.bossCount, rankStart: R.rankStart });
+  Run.hud = () => ({ easy: R.easy, hard: R.hard, livesUsed: R.livesUsed, score: Math.floor(R.score), mult: mult(), base: R.mult, coins: R.coins, power: R.power, skShield: R.skShield, boss: R.boss });
 
   // ───────────── Rendu ─────────────
   Run.render = function (g) {

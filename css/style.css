@@ -579,3 +579,21 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 .ach .rw { display: grid; gap: 3px; justify-items: end; }
 .ach .tier { color: var(--tier); font-size: 10px; letter-spacing: .14em; }
 .ach-count { display: block; margin-top: 2px; }
+
+/* ───── Lots 4 et 5 ───── */
+.diffs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.diffs button { min-height: 44px; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.diffs b { font: italic 900 13px var(--display); letter-spacing: .06em; } .diffs small { font-size: 10.5px; color: var(--muted); font-weight: 800; }
+.diffs .on { border-width: 2px; border-color: var(--cyan); box-shadow: 0 0 16px -5px var(--cyan); }
+.diffs .diff-easy.on { border-color: #4dffb8; } .diffs .diff-hard.on { border-color: #ff2e4c; box-shadow: 0 0 16px -4px #ff2e4c; }
+.streak-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.streak-week span { display: grid; justify-items: center; padding: 4px 0; border-radius: 9px; border: 1px solid var(--line); font-size: 11px; }
+.streak-week small { color: var(--muted); font-size: 9px; } .streak-week b { color: var(--gold); }
+.streak-week .past { opacity: .5; } .streak-week .now { border: 2px solid var(--gold); }
+.res-tip { margin: 0; font-size: 13px; color: var(--cyan); text-align: center; } .res-tip[hidden] { display: none; }
+.res-extra .btn { min-height: 44px; font-size: 12px; } .res-extra .btn[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #hubDiff { display: flex; } #hubDiff button { flex: 1; min-height: 30px; grid-auto-flow: column; gap: 5px; justify-content: center; }
+  #results .card { grid-template-areas: "title title" "record record" "who stats" "score missions" "xp missions" "tip tip" "rank rank" "extra extra" "actions actions" "hint hint"; }
+  #resTip { grid-area: tip; } .res-extra { grid-area: extra; }
+}

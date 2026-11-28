@@ -74,6 +74,7 @@
         <div class="modes">
           <button class="mode run" id="runBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5.1 5.1 0 0 1-4.4-2.4l-1-1.6a2 2 0 0 0-2.5-.8L6 8.3V13h2V9.6z"/></svg></span><b>RUN MODE</b><small id="runBest">Course infinie</small></button>
           <button class="mode battle" id="battleBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M6.9 3 3 3v3.9l7.2 7.2-2.8 2.8-1.4-1.4L4.6 17l2 2-2.6 2.6L5.4 23 8 20.4l2 2 1.4-1.4-1.4-1.4 2.8-2.8 7.2 7.2H21v-3.9L6.9 3zM21 3h-3.9l-5.6 5.6 3.9 3.9L21 6.9z"/></svg></span><b>BATTLE MODE</b><small id="battleBest">Vagues &amp; boss</small></button>
+          <div class="diffs" id="hubDiff" role="group" aria-label="Difficulté du RUN"></div>
           <button class="mode easy" id="easyBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M12 21.4 10.600 20C5.400 15.400 2 12.300 2 8.500 2 5.400 4.400 3 7.500 3c1.700 0 3.400.8 4.500 2.100C13.100 3.800 14.800 3 16.500 3 19.600 3 22 5.400 22 8.500c0 3.800-3.400 6.900-8.600 11.500z"/></svg></span><b>EASY MODE</b><small id="easyBest">Sans boss · plus tranquille</small></button>
         </div>
         <nav class="navgrid">
@@ -92,6 +93,7 @@
         <div class="tabs" id="sideTabs"><button data-t="missions" class="on">MISSIONS</button><button data-t="daily">JOUR</button><button data-t="weekly">SEMAINE</button></div>
         <div id="sideBody"></div>
         <div class="rank-row"><span>RANG <b id="mRank">1</b> · score <b id="mMult">x1</b></span><span class="pips" id="rankPips"><i></i><i></i><i></i></span></div>
+        <div class="streak-week" id="streakWeek" aria-label="Récompenses de connexion sur 7 jours"></div>
         <button class="btn streak" id="streakBtn"></button>
       </aside>
     </div>
@@ -103,6 +105,7 @@
   <div class="sheet">
     <div class="sheet-head"><button class="btn back" data-back>←</button><h2 id="prepTitle">PRÉPARATION</h2><div class="pill"><i class="shard"></i><b class="coinsNow">0</b></div></div>
     <div class="battle-ways" id="battleWays" hidden><button class="btn primary" id="soloBtn">JOUER EN SOLO</button><button class="btn" id="friendsBtn">JOUER AVEC MES AMIS</button><button class="btn" id="groupBoardBtn">CLASSEMENT DU GROUPE</button></div>
+    <div id="prepDiffBox"><h3>Difficulté</h3><div class="diffs" id="prepDiff"></div><p class="hint" id="hardNote" hidden>HARDCORE : la vitesse monte plus vite et les boss attaquent plus souvent. Éclats et XP ×1,5. Record à part, non envoyé au classement entre amis.</p></div>
     <div class="panel easy-note" id="easyNote" hidden><p><b>Mode EASY</b> : aucun boss, vitesse qui monte plus lentement, obstacles plus espacés. Records à part, non envoyés au classement entre amis ; éclats et XP réduits de moitié, sans missions ni succès.</p><div class="setline"><b id="easyLives"></b><button class="btn" id="easyShopBtn">BOUTIQUE DE VIES</button></div></div>
     <h3>Personnage</h3><div class="chars" id="prepChars"></div>
     <h3>Compétences <small id="prepSlots"></small></h3><div class="chips" id="prepSkills"></div>
@@ -206,9 +209,11 @@
     <div class="final"><span id="resScore">0</span><small id="resUnit">POINTS</small></div>
     <div class="stats" id="resStats"></div>
     <div class="xp-line" id="resXp"></div>
+    <p class="res-tip" id="resTip" hidden></p>
+    <div class="row res-extra"><button class="btn" id="doubleBtn" hidden></button><button class="btn" id="shareBtn">PARTAGER MON SCORE</button></div>
     <div class="panel missions-panel"><div id="resMissions"></div></div>
     <div class="rank-up" id="resRankUp" hidden></div>
-    <div class="row"><button id="againBtn" class="btn primary big">REJOUER</button><button id="resGroupBtn" class="btn" hidden>CLASSEMENT DU GROUPE</button><button id="resMenuBtn" class="btn">MENU</button></div>
+    <div class="row"><button id="againBtn" class="btn primary big">↻ REVANCHE</button><button id="resGroupBtn" class="btn" hidden>CLASSEMENT DU GROUPE</button><button id="resMenuBtn" class="btn">MENU</button></div>
     <p class="hint" id="resHint"><kbd>ESPACE</kbd> pour rejouer instantanément</p>
   </div>
 </section>

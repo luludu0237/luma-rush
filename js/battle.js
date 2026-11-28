@@ -298,8 +298,9 @@
     E.setZone(W.wave - 1);
   }
   function startBoss(def) {
-    const s = save(), scale = D.bossScale(W.bossCount, P.level().level);
-    W.boss = B.create(def, 'battle', scale, D.bossAggression(W.bossCount, P.level().level)); W.bossHit = false;
+    // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
+    const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.bossScale(W.bossCount, P.level().level);
+    W.boss = B.create(def, 'battle', scale, W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level)); W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
     LR.UI.banner('⚠ ' + def.name, def.title + (W.secret ? ' · salle cachée' : ''), def.col);

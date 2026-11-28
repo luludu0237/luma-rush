@@ -95,7 +95,9 @@
     $('pfXp').style.width = (li.need ? (li.cur / li.need) * 100 : 100) + '%';
     $('pfXpText').textContent = li.need ? `${fmt(li.cur)} / ${fmt(li.need)} XP · ${title(li.level)}` : 'Niveau maximum';
     $('pfCoins').textContent = fmt(save.coins);
-    $('runBest').textContent = save.best ? `Record ${fmt(save.best)} pts` : 'Course infinie · boss tous les 10 000 pts';
+    const dif = save.difficulty, best = recordOf(dif);
+    $('runBest').textContent = best ? `Record ${D.DIFFICULTIES[dif].name} : ${fmt(best)} pts` : 'Course infinie · boss tous les 10 000 pts';
+    diffPicker($('hubDiff'), dif, id => { save.difficulty = id; P.persist(); RENDER.hub(); });
     $('easyBest').textContent = save.easy.best ? `Sans boss · record ${fmt(save.easy.best)}` : 'Sans boss · plus tranquille';
     $('battleBest').textContent = save.bestWave ? `Meilleure vague : ${save.bestWave}` : 'Vagues d’ennemis · boss toutes les 5 vagues';
     const got = D.ACHIEVEMENTS.filter(a => save.ach[a.id]).length;
@@ -110,6 +112,13 @@
     sb.classList.toggle('ready', st.claimable);
     sb.textContent = st.claimable ? `🔥 Série : jour ${st.count} — récupérer +${D.streakReward(st.count).coins} ◆` : `🔥 Série de ${st.count} jour${st.count > 1 ? 's' : ''} · reviens demain`;
     sb.disabled = !st.claimable;
+    const week = $('streakWeek'); week.textContent = '';
+    for (const d7 of D.streakWeek(st.count)) {
+      const cell = el('span', (d7.current ? 'now' : d7.past ? 'past' : '') + (d7.current && !st.claimable ? ' past' : ''));
+      cell.append(el('small', null, 'J' + d7.day), el('b', null, d7.loot ? '★' : String(d7.coins)));
+      cell.title = `Jour ${d7.day} : ${d7.coins} éclats${d7.loot ? ' + un objet rare' : ''}`;
+      week.append(cell);
+    }
     coinsNow();
   };
   const title = L => (L >= 40 ? 'Légende' : L >= 25 ? 'Maître des failles' : L >= 15 ? 'Vétéran' : L >= 8 ? 'Coursier' : 'Recrue');
@@ -131,6 +140,12 @@
     const easy = prepMode === 'run' && prepEasy;
     $('prepTitle').textContent = easy ? 'EASY MODE' : prepMode === 'run' ? 'RUN MODE' : 'BATTLE MODE';
     $('easyNote').hidden = !easy;
+    $('prepDiffBox').hidden = prepMode !== 'run';
+    if (prepMode === 'run') {
+      diffPicker($('prepDiff'), prepEasy ? 'easy' : save.difficulty, id => { prepEasy = id === 'easy'; save.difficulty = id; P.persist(); RENDER.prep(); });
+      $('hardNote').hidden = prepEasy || save.difficulty !== 'hard';
+      if (!prepEasy && save.difficulty === 'hard') $('prepTitle').textContent = 'RUN · HARDCORE';
+    }
     $('easyLives').textContent = `♥ ${save.lives} vie${save.lives > 1 ? 's' : ''} en réserve · ${D.LIFE_PACK.perGame} utilisables par partie`;
     const chars = $('prepChars'); chars.textContent = '';
     for (const ch of D.CHARACTERS.filter(c => save.chars.includes(c.id))) {
@@ -203,7 +218,7 @@
     RENDER.shop();
   }
   RENDER.shop = function () {
-    tabs($('shopTabs'), [['life', 'VIES'], ['char', 'PERSONNAGES'], ['skill', 'COMPÉTENCES'], ['upgrade', 'AMÉLIORATIONS'], ['weapon', 'ARMES'], ['skin', 'SKINS'], ['theme', 'THÈMES'], ['capsule', 'CAPSULES']], shopTab, t => { shopTab = t; RENDER.shop(); });
+    tabs($('shopTabs'), [['life', 'VIES & BOOSTS'], ['char', 'PERSONNAGES'], ['skill', 'COMPÉTENCES'], ['upgrade', 'AMÉLIORATIONS'], ['weapon', 'ARMES'], ['skin', 'SKINS'], ['theme', 'THÈMES'], ['capsule', 'CAPSULES']], shopTab, t => { shopTab = t; RENDER.shop(); });
     const grid = $('shopGrid'); grid.textContent = '';
     const status = (kind, def) => { const owned = D.owns(save, kind, def.id), price = D.priceOf(save, kind, def.id), met = D.reqMet(save, def.req); return { owned, price, met, text: owned ? 'POSSÉDÉ' : !met ? D.reqText(def.req) : price == null ? D.reqText(def.req) || 'Récompense' : null }; };
     if (shopTab === 'char') for (const ch of D.CHARACTERS) {
@@ -246,6 +261,10 @@
           // Confirmation : un double appui ou un appui par erreur n'achète rien.
           confirmBox('Acheter un Pack 7 vies ?', `${P7.price} éclats gagnés en jouant (aucun argent réel). Tu auras ${save.lives + P7.lives} vies.`, null, () => tryBuy('lifepack', null, c));
         } }));
+      const maxed = save.boosts >= D.BOOST.max;
+      grid.append(card({ art: E.iconEl('rpg:40', 64), name: 'Jeton x2 éclats', rarity: 'rare', desc: 'À la fin de la partie de ton choix, double les éclats gagnés. Ne change ni le score ni les classements.',
+        perk: `Tes jetons : ${save.boosts} / ${D.BOOST.max} · rentable au-delà de ${D.BOOST.price} éclats gagnés`, cls: maxed ? 'eq' : save.coins >= D.BOOST.price ? 'buyable' : '',
+        status: maxed ? 'RÉSERVE PLEINE' : 'ACHETER', price: maxed ? null : D.BOOST.price, onClick: c => (maxed ? refuse(c) : tryBuy('boost', null, c)) }));
     }
     if (shopTab === 'capsule') {
       const odds = D.LOOT_TABLES.capsule, txt = D.RARITIES.map(r => `${RNAME(r)} ${odds[r]} %`).join(' · ');
@@ -355,12 +374,12 @@
   };
   function renderLocalBoard() {
     const s = save.stats, h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
-    const stats = [['Meilleur score Run', fmt(save.best)], ['Meilleure distance', fmt(save.bestDist) + ' m'], ['Meilleure vague', save.bestWave], ['Record EASY', fmt(save.easy.best)], ['Boss vaincus', s.bosses], ['Éclats gagnés', fmt(s.coinsEarned)],
+    const stats = [['Meilleur score Run', fmt(save.best)], ['Meilleure distance', fmt(save.bestDist) + ' m'], ['Meilleure vague', save.bestWave], ['Record EASY', fmt(save.easy.best)], ['Record HARDCORE', fmt(save.hard.best)], ['Boss vaincus', s.bosses], ['Éclats gagnés', fmt(s.coinsEarned)],
       ['Personnages', `${save.chars.length}/${D.CHARACTERS.length}`], ['Parties jouées', s.games], ['Temps de jeu', `${h} h ${String(m).padStart(2, '0')}`], ['Ennemis éliminés', fmt(s.kills)], ['Objets', `${save.items.length}/${D.ITEMS.length}`]];
     const sg = $('statGrid'); sg.textContent = '';
     for (const [k, v] of stats) { const d = el('div'); d.append(el('b', null, String(v)), el('span', null, k)); sg.append(d); }
-    tabs($('boardTabs'), [['run', 'RUN'], ['battle', 'BATTLE'], ['easy', 'EASY']], boardTab, t => { boardTab = t; renderLocalBoard(); });
-    const tb = $('boardTable'), list = boardTab === 'easy' ? save.easy.board : save.board[boardTab], byScore = boardTab !== 'battle';
+    tabs($('boardTabs'), [['run', 'RUN'], ['hard', 'HARDCORE'], ['battle', 'BATTLE'], ['easy', 'EASY']], boardTab, t => { boardTab = t; renderLocalBoard(); });
+    const tb = $('boardTable'), list = boardTab === 'easy' || boardTab === 'hard' ? save[boardTab].board : save.board[boardTab], byScore = boardTab !== 'battle';
     tb.innerHTML = byScore ? '<tr><th>#</th><th>JOUEUR</th><th>SCORE</th><th>DISTANCE</th><th class="opt">PERSO</th><th class="opt">DATE</th></tr>' : '<tr><th>#</th><th>JOUEUR</th><th>VAGUE</th><th>ENNEMIS</th><th class="opt">PERSO</th><th class="opt">DATE</th></tr>';
     list.forEach((e, i) => {
       const tr = el('tr'), ch = D.byId(D.CHARACTERS, e.char);
@@ -453,16 +472,31 @@
     });
   }
   const useSkill = i => { if (state !== 'play') return; (mode === 'run' ? Run : Bt).useSkill(i); };
-  const prepOpts = () => (prepMode === 'run' && prepEasy ? { easy: true } : undefined);
+  const diffOpts = d => (d === 'easy' ? { easy: true } : d === 'hard' ? { hard: true } : undefined);
+  const prepOpts = () => (prepMode === 'run' ? diffOpts(prepEasy ? 'easy' : save.difficulty) : undefined);
+  const recordOf = d => (d === 'easy' ? save.easy.best : d === 'hard' ? save.hard.best : save.best);
+  // Sélecteur de difficulté : sous les cartes du menu et sur l'écran de préparation.
+  function diffPicker(host, current, onPick) {
+    host.textContent = '';
+    for (const id of ['easy', 'normal', 'hard']) {
+      const b = el('button', 'diff-' + id + (id === current ? ' on' : ''));
+      b.append(el('b', null, D.DIFFICULTIES[id].name), el('small', null, recordOf(id) ? fmt(recordOf(id)) + ' pts' : '—'));
+      b.setAttribute('aria-pressed', id === current);
+      b.onclick = () => { E.sfx('click'); onPick(id); };
+      host.append(b);
+    }
+  }
   function startGame(m, opts) {
     if (state === 'play' || state === 'dying' || state === 'resume') return;
     E.unlockAudio();
     mode = m; lastOpts = opts || {};
-    const easy = m === 'run' && !!lastOpts.easy;
-    G.begin(m); P.startGame(m, easy); LR.Online.begin(easy ? null : m);
+    const easy = m === 'run' && !!lastOpts.easy, hard = m === 'run' && !!lastOpts.hard;
+    const assist = easy && D.assistReady(save);
+    G.begin(m); P.startGame(m, easy); LR.Online.begin(easy || hard ? null : m); // seul le RUN normal rejoint le classement entre amis
     C.unmount(); E.touchMode = touchModeFor(m); E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
-    if (m === 'run') Run.start(false, easy); else Bt.start(lastOpts);
+    if (m === 'run') Run.start(false, easy, hard); else Bt.start(lastOpts);
+    if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
     E.clearFx(); clearBanner(); victory = false;
     state = 'play'; hintT = 3.5; show(null); $('hud').classList.add('on');
     $('hHearts').hidden = m !== 'battle'; $('hPows').hidden = m !== 'run'; $('hLives').hidden = !easy;
@@ -500,8 +534,10 @@
     E.music.hot = false; E.music.boss = false;
     $('resTitle').textContent = victory ? 'VICTOIRE' : 'GAME OVER';
     $('resRecord').hidden = !out.record;
-    $('resUnit').textContent = sum.easy ? 'POINTS · MODE EASY' : mode === 'run' ? 'POINTS' : 'POINTS · VAGUE ' + sum.wave;
-    $('resRecord').textContent = sum.easy ? '★ NOUVEAU RECORD EASY ★' : '★ NOUVEAU RECORD ★';
+    $('resUnit').textContent = sum.easy ? 'POINTS · MODE EASY' : sum.hard ? 'POINTS · HARDCORE' : mode === 'run' ? 'POINTS' : 'POINTS · VAGUE ' + sum.wave;
+    $('resRecord').textContent = sum.easy ? '★ NOUVEAU RECORD EASY ★' : sum.hard ? '★ NOUVEAU RECORD HARDCORE ★' : '★ NOUVEAU RECORD ★';
+    $('resTip').hidden = !out.tip || victory; $('resTip').textContent = out.tip || '';
+    lastResult = { sum, out }; renderDouble();
     $('resMissions').parentElement.hidden = !!sum.easy;
     const stats = mode === 'run' ? [[fmt(sum.dist) + ' m', 'Distance'], ['+' + fmt(out.coins), 'Éclats'], [sum.near, 'Frôlés']] : [[sum.wave, 'Vague'], [sum.kills, 'Ennemis'], ['+' + fmt(out.coins), 'Éclats']];
     const sh = $('resStats'); sh.textContent = '';
@@ -519,6 +555,46 @@
     if (out.record) setTimeout(() => E.sfx('mission'), 700);
     if (P.reveals.length) setTimeout(() => { if (state === 'over') openReveals(); }, 900);
   }
+  let lastResult = null;
+  function renderDouble() {
+    const b = $('doubleBtn'), { out } = lastResult, has = save.boosts > 0, g = P.game;
+    // Sans jeton, on ne propose l'achat que si le doublement rapporte plus que le jeton ne coûte.
+    const buyable = !has && out.coins > D.BOOST.price && save.coins >= D.BOOST.price;
+    b.hidden = !!(g && g.doubled) || !(out.coins > 0) || !(has || buyable);
+    b.textContent = has ? `x2 ÉCLATS : +${fmt(out.coins)} ◆ (1 jeton sur ${save.boosts})` : `x2 ÉCLATS : +${fmt(out.coins)} ◆ (jeton ${D.BOOST.price} ◆)`;
+  }
+  $('doubleBtn').onclick = () => {
+    if (state !== 'over' || !lastResult) return;
+    if (!(save.boosts > 0) && !D.buy(save, 'boost').ok) return;
+    if (!P.doubleGains(lastResult.out)) return;
+    E.sfx('rare'); UI.toast('Éclats doublés', '+' + fmt(lastResult.out.coins) + ' ◆'); renderDouble();
+  };
+  // Image de partage : dessinée par le jeu, avec le personnage et le score.
+  function shareImage(sum) {
+    const c = E.makeCanvas(1080, 1080), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 1080);
+    gr.addColorStop(0, '#07021a'); gr.addColorStop(0.65, '#3a0f66'); gr.addColorStop(1, '#8a2a7a'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1080);
+    const text = (t, y, size, color) => { g.fillStyle = color; g.font = `italic 900 ${size}px ${E.FONT}`; g.textAlign = 'center'; g.fillText(t, 540, y, 1000); };
+    text('LUMA RUSH', 170, 120, '#3ef2ff');
+    text(sum.mode === 'run' ? `RUN MODE · ${sum.easy ? 'EASY' : sum.hard ? 'HARDCORE' : 'NORMAL'}` : 'BATTLE MODE', 260, 46, '#ff9df5');
+    text(sum.mode === 'run' ? fmt(sum.score) : 'VAGUE ' + sum.wave, 440, 150, '#ffffff');
+    text(sum.mode === 'run' ? `${fmt(sum.dist)} m` : `${sum.kills} ennemis`, 520, 52, '#ffd34d');
+    g.drawImage(charCanvas(save.char, save.skinByChar[save.char], 220, { st: 'victory', t: 0.2 }), 320, 560, 440, 440);
+    text(save.profile.name, 1040, 44, '#ffffff');
+    return c;
+  }
+  $('shareBtn').onclick = () => {
+    if (!lastResult) return;
+    const sum = lastResult.sum, msg = D.shareText(sum), url = 'https://luludu0237.github.io/luma-rush/';
+    const download = blob => { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'luma-rush-score.png'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); UI.toast('Image enregistrée', '✓'); };
+    try {
+      shareImage(sum).toBlob(blob => {
+        if (!blob) { UI.toast('Image impossible à créer', '✕'); return; }
+        const file = typeof File === 'function' ? new File([blob], 'luma-rush-score.png', { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text: `${msg} ${url}` }).catch(e => { if (e.name !== 'AbortError') download(blob); });
+        else download(blob);
+      }, 'image/png');
+    } catch (e) { copyText(`${msg} ${url}`, 'Score copié'); } // jeu ouvert en fichier local : le navigateur bloque l'export d'image
+  };
   const again = () => { if (overReady && state === 'over' && !$('reveal').classList.contains('on')) startGame(mode, lastOpts); };
 
   // ───────────── HUD ─────────────
@@ -532,8 +608,8 @@
       const h = Run.hud();
       setT('hScore', fmt(h.score)); setT('hMult', 'x' + h.mult); setT('hCoins', fmt(h.coins));
       $('hMult').classList.toggle('hot', h.mult > h.base);
-      const best = h.easy ? save.easy.best : save.best, beat = best > 0 && h.score > best;
-      setT('hSub', (h.easy ? 'EASY · ' : '') + (beat ? 'RECORD BATTU · ' : 'RECORD ') + fmt(Math.max(best, h.score)) + (h.easy || h.boss ? '' : ` · BOSS À ${fmt(Run.get().nextBoss)}`));
+      const best = recordOf(h.easy ? 'easy' : h.hard ? 'hard' : 'normal'), beat = best > 0 && h.score > best;
+      setT('hSub', (h.easy ? 'EASY · ' : h.hard ? 'HARDCORE · ' : '') + (beat ? 'RECORD BATTU · ' : 'RECORD ') + fmt(Math.max(best, h.score)) + (h.easy || h.boss ? '' : ` · BOSS À ${fmt(Run.get().nextBoss)}`));
       if (h.easy) setT('hLives', `♥ ${save.lives} VIE${save.lives > 1 ? 'S' : ''} · ${Math.min(save.lives, D.LIFE_PACK.perGame - h.livesUsed)} UTILISABLE${Math.min(save.lives, D.LIFE_PACK.perGame - h.livesUsed) > 1 ? 'S' : ''}`);
       $('hSub').classList.toggle('beat', beat);
       for (const k in powEls) {
@@ -624,7 +700,7 @@
     else if (state === 'pause') { if (k === 'Escape' || k === 'Enter' || k === 'Space' || action === 'pause') resume(); }
     else if (state === 'menu') {
       if (k === 'Escape' && screen !== 'hub') { E.sfx('click'); if (screen === 'keys') go('settings'); else { RENDER.hub(); show('hub'); } }
-      else if ((k === 'Enter' || (k === 'Space' && screen === 'hub')) && (screen === 'hub' || screen === 'prep')) startGame(screen === 'prep' ? prepMode : 'run', screen === 'prep' ? prepOpts() : undefined);
+      else if ((k === 'Enter' || (k === 'Space' && screen === 'hub')) && (screen === 'hub' || screen === 'prep')) startGame(screen === 'prep' ? prepMode : 'run', screen === 'prep' ? prepOpts() : diffOpts(save.difficulty));
     }
   });
   // Relâchement : une action reste active tant qu'une de ses touches est encore enfoncée.
@@ -701,8 +777,8 @@
   addEventListener('focusout', () => setTimeout(() => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) scrollTo(0, 0); }, 150)); // le clavier iOS laisse parfois la page décalée
 
   // Boutons des menus
-  const openRun = easy => { prepMode = 'run'; prepEasy = easy; go('prep'); };
-  $('runBtn').onclick = () => openRun(false);
+  const openRun = easy => { prepMode = 'run'; prepEasy = easy === undefined ? save.difficulty === 'easy' : easy; go('prep'); };
+  $('runBtn').onclick = () => openRun();
   $('easyBtn').onclick = () => openRun(true);
   $('easyShopBtn').onclick = () => { shopTab = 'life'; go('shop'); };
   $('battleBtn').onclick = () => { prepMode = 'battle'; go('prep'); };

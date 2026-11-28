@@ -127,7 +127,7 @@
   const later = (b, t, fn) => b.queue.push({ t, fn });
 
   // ctx : { mode, px, pa (centre du joueur), VW, summon(type, x) }
-  const WINDUP = 0.5;
+  const WINDUP = 0.65;
   // Distance préférée de chaque attaque (même ordre que ATTACKS) : en BATTLE, le boss adapte son choix à la position du joueur.
   const PREF = {
     omega: ['any', 'far', 'any'], roios: ['far', 'near', 'any', 'any'], nuee: ['near', 'far', 'any'],
@@ -224,7 +224,7 @@
     if (b.state === 'enter') {
       const tx = c.mode === 'run' ? homeX : VW * 0.72;
       b.x += (tx - b.x) * Math.min(1, dt * 2);
-      if (Math.abs(b.x - tx) < 6) { b.state = 'fight'; b.atkT = 1.4; }
+      if (Math.abs(b.x - tx) < 6) { b.state = 'fight'; b.atkT = 1.8; }
       return;
     }
     // Déplacement
@@ -261,11 +261,13 @@
     if (b.atkT <= 0) {
       const k = b.next === null ? choose(b, c) : b.next;
       swing(b); ATTACKS[b.id][k](b, c); b.last = k; b.next = null; b.windup = 0;
-      b.atkT = b.id === 'neant' ? 1.7 : 2.3;
+      b.atkT = b.id === 'neant' ? 2.1 : 2.7;
     }
   };
   // Le corps du boss blesse-t-il le joueur ? (piqués, charges, contact en BATTLE)
-  B.bodyHits = (b, pb) => b.state === 'fight' && (b.mode === 'battle' || b.swoop) && D.overlap(pb, B.box(b));
+  // Contact : zone réduite de 15 % par rapport au dessin, comme pour les petits ennemis.
+  B.bodyBox = b => { const o = B.box(b); return { x: o.x + o.w * 0.075, y: o.y + o.h * 0.075, w: o.w * 0.85, h: o.h * 0.85 }; };
+  B.bodyHits = (b, pb) => b.state === 'fight' && (b.mode === 'battle' || b.swoop) && D.overlap(pb, B.bodyBox(b));
 
   // ───────────── Dessin des boss ─────────────
   B.draw = function (g, b, clock) {

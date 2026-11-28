@@ -140,22 +140,25 @@
   P.endGame = function (sum, mods) {
     const g = P.game; if (!g || g.ended) return null;
     g.ended = true;
-    if (g.easy) return endEasy(g, sum, mods);
-    const bonus = Math.floor(sum.coins * (mods.coins - 1) + (sum.greed ? sum.coins * 0.25 : 0));
+    const tip = D.noteDefeat(save, sum);
+    if (g.easy) return Object.assign(endEasy(g, sum, mods), { tip });
+    const hard = !!sum.hard, gains = hard ? D.DIFFICULTIES.hard.gains : 1;
+    const bonus = Math.floor((sum.coins * (mods.coins - 1) + (sum.greed ? sum.coins * 0.25 : 0)) * gains + sum.coins * (gains - 1)) + D.consolation(sum);
     const coins = sum.coins + bonus;
     save.coins += coins; save.stats.coinsEarned += coins;
     save.stats.games++; save.stats.playTime += Math.round((performance.now() - g.t0) / 1000);
     if (g.mode === 'run') { save.stats.runs++; save.stats.dist += sum.dist; } else save.stats.battles++;
     P.stat('games');
-    const out = { coins, bonus, record: false, rank: -1 };
+    const out = { coins, bonus, record: false, rank: -1, tip, gameId: g.id };
     if (g.mode === 'run') {
-      out.record = sum.score > save.best; save.best = Math.max(save.best, sum.score); save.bestDist = Math.max(save.bestDist, sum.dist);
-      out.rank = D.submitScore(save, 'run', { score: sum.score, dist: sum.dist, char: save.char, date: D.dayKey(new Date()) });
+      const rec = hard ? save.hard : save; // chaque difficulté garde son propre record
+      out.record = sum.score > rec.best; rec.best = Math.max(rec.best, sum.score); rec.bestDist = Math.max(rec.bestDist, sum.dist);
+      out.rank = D.submitScore(save, hard ? 'hard' : 'run', { score: sum.score, dist: sum.dist, char: save.char, date: D.dayKey(new Date()) });
     } else {
       out.record = sum.wave > save.bestWave; save.bestWave = Math.max(save.bestWave, sum.wave);
       out.rank = D.submitScore(save, 'battle', { wave: sum.wave, score: sum.score, kills: sum.kills, char: save.char, date: D.dayKey(new Date()) });
     }
-    const xp = Math.round(((g.mode === 'run' ? sum.dist / 5 : sum.kills * 6 + sum.wave * 30) + sum.coins * 2) * mods.xp);
+    const xp = Math.round(((g.mode === 'run' ? sum.dist / 5 : sum.kills * 6 + sum.wave * 30) + sum.coins * 2) * mods.xp * gains);
     out.xpGot = xp;
     out.levelsBefore = P.level().level;
     P.reward({ xp }, 'xp:' + g.id, 'Fin de partie');
@@ -168,9 +171,9 @@
   };
   // Fin de partie EASY : gains réduits et records à part, rien dans les records ni le classement du jeu normal.
   function endEasy(g, sum, mods) {
-    const bonus = Math.floor(sum.coins * (mods.coins - 1)), coins = Math.floor((sum.coins + bonus) * D.EASY.gains);
+    const bonus = Math.floor(sum.coins * (mods.coins - 1)), coins = Math.max(Math.floor((sum.coins + bonus) * D.EASY.gains), D.consolation({ ...sum, coins: 0 }) ? D.CONSOLATION.coins : 0);
     save.coins += coins;
-    const out = { coins, bonus: 0, record: sum.score > save.easy.best, rank: -1, missions: [], rankUp: false };
+    const out = { coins, bonus: 0, record: sum.score > save.easy.best, rank: -1, missions: [], rankUp: false, gameId: g.id };
     save.easy.best = Math.max(save.easy.best, sum.score); save.easy.bestDist = Math.max(save.easy.bestDist, sum.dist);
     out.rank = D.submitScore(save, 'easy', { score: sum.score, dist: sum.dist, char: save.char, date: D.dayKey(new Date()) });
     out.xpGot = Math.round((sum.dist / 5 + sum.coins * 2) * mods.xp * D.EASY.gains);
@@ -180,5 +183,12 @@
     P.persist();
     return out;
   }
+  // Dépense un jeton x2 pour doubler les éclats de la partie qui vient de finir (une seule fois par partie).
+  P.doubleGains = function (out) {
+    const g = P.game;
+    if (!g || !g.ended || g.doubled || !out || out.gameId !== g.id || !(out.coins > 0) || !(save.boosts > 0)) return false;
+    g.doubled = true; save.boosts--; save.coins += out.coins; // non compté dans « éclats gagnés » : les succès restent mérités
+    P.persist(); return true;
+  };
   const E = () => LR.E;
 })(window.LR = window.LR || {});

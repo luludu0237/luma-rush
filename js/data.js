@@ -45,6 +45,17 @@
   // EASY : le Run sans boss. La vitesse monte plus lentement (jamais sous la vitesse de départ : les obstacles restent franchissables),
   // les obstacles sont plus espacés et les gains sont réduits.
   const EASY = { ramp: 0.6, gap: 1.2, gains: 0.5 };
+  // RUN : trois difficultés. HARDCORE accélère plus tôt, rapproche un peu les obstacles (jamais sous la portée d'un saut) et paie davantage.
+  const DIFFICULTIES = {
+    easy: { name: 'EASY', ramp: EASY.ramp, gap: EASY.gap, gains: EASY.gains, aggr: 1 },
+    normal: { name: 'NORMAL', ramp: 1, gap: 1, gains: 1, aggr: 1 },
+    hard: { name: 'HARDCORE', ramp: 1.5, gap: 0.96, gains: 1.5, aggr: 1.2 },
+  };
+  const SECRET_BOSS = { scale: 0.8, aggr: 1 };
+  // Jeton x2 : acheté avec des éclats gagnés en jouant, utilisé à la fin de la partie de son choix. Double les éclats ramassés, jamais le score.
+  const BOOST = { price: 250, max: 20 };
+  // Filet : un petit gain garanti si la partie a été réellement jouée (50 m en RUN, 3 ennemis en BATTLE).
+  const CONSOLATION = { coins: 10, dist: 50, kills: 3 };
   // Pack de vies, en éclats gagnés en jouant. Utilisable en EASY seulement : les classements RUN et BATTLE ne s'achètent pas.
   const LIFE_PACK = { lives: 7, price: 700, max: 14, perGame: 3 };
 
@@ -310,11 +321,12 @@
     { id: 'd_games', stat: 'games', goals: [3, 6], reward: [60, 120], text: n => `Termine ${n} parties` },
     { id: 'd_boss', stat: 'bosses', goals: [1, 2], reward: [150, 300], text: n => `Bats ${n} boss` },
   ];
+  const topScore = s => Math.max(s.best, (s.hard || {}).best || 0), topDist = s => Math.max(s.bestDist, (s.hard || {}).bestDist || 0);
   const ACHIEVEMENTS = [
     { id: 'first_boss', name: 'Premier sang de faille', desc: 'Battre son premier boss', test: s => s.stats.bosses >= 1, reward: { coins: 300, xp: 200 } },
-    { id: 'score10k', name: 'Cinq chiffres', desc: 'Atteindre 10 000 points en Run', test: s => s.best >= 10000, reward: { coins: 200 } },
-    { id: 'score50k', name: 'Légende de la piste', desc: 'Atteindre 50 000 points en Run', test: s => s.best >= 50000, reward: { coins: 800, loot: 'epic' } },
-    { id: 'dist5k', name: 'Marathon', desc: 'Parcourir 5 000 m en une partie', test: s => s.bestDist >= 5000, reward: { coins: 600 } },
+    { id: 'score10k', name: 'Cinq chiffres', desc: 'Atteindre 10 000 points en Run', test: s => topScore(s) >= 10000, reward: { coins: 200 } },
+    { id: 'score50k', name: 'Légende de la piste', desc: 'Atteindre 50 000 points en Run', test: s => topScore(s) >= 50000, reward: { coins: 800, loot: 'epic' } },
+    { id: 'dist5k', name: 'Marathon', desc: 'Parcourir 5 000 m en une partie', test: s => topDist(s) >= 5000, reward: { coins: 600 } },
     { id: 'wave10', name: 'Survivant', desc: 'Atteindre la vague 10 en Battle', test: s => s.bestWave >= 10, reward: { coins: 500 } },
     { id: 'waves20', name: 'Gladiateur', desc: 'Terminer 20 vagues au total', test: s => s.stats.wavesCleared >= 20, reward: { coins: 300 } },
     { id: 'coins1k', name: 'Pluie d’éclats', desc: 'Collecter 1 000 éclats au total', test: s => s.stats.coinsEarned >= 1000, reward: { coins: 150 } },
@@ -387,7 +399,10 @@
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
     VERSION, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
     WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
-    mulberry, hashStr, dayKey, weekKey, upgradePrice,
+    mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
+    consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
+    // Palier de vitesse : un cran tous les +20 % par rapport à la vitesse de départ.
+    speedTier: d => Math.floor((SPEED_BASE + (SPEED_MAX - SPEED_BASE) * (1 - Math.exp(-d / 60000))) / SPEED_BASE * 5 - 5 + 1e-9),
     speedAt: d => SPEED_BASE + (SPEED_MAX - SPEED_BASE) * (1 - Math.exp(-d / 60000)),
     // Écart entre deux motifs : jamais moins que la portée d'un saut complet + une marge de réaction.
     gapFor: (speed, meters, r) => speed * (0.85 + r * 0.75) * Math.max(0.72, 1 - meters / 6000) + 140,
@@ -458,13 +473,15 @@
     if (kind === 'upgrade') return upgradePrice(id, save.upgrades[id] || 0);
     if (kind === 'capsule') return 450;
     if (kind === 'lifepack') return LIFE_PACK.price;
+    if (kind === 'boost') return BOOST.price;
     const def = byId(KINDS[kind][1], id);
     return def && def.price != null && !def.boss ? def.price : null;
   };
   // Achat atomique : soit tout réussit (débit + attribution), soit rien ne change.
   L.buy = function (save, kind, id, rng) {
     if (kind === 'lifepack' && save.lives + LIFE_PACK.lives > LIFE_PACK.max) return { ok: false, reason: 'Réserve de vies pleine' };
-    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack') {
+    if (kind === 'boost' && save.boosts >= BOOST.max) return { ok: false, reason: 'Réserve de jetons pleine' };
+    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost') {
       const def = byId(KINDS[kind][1], id);
       if (!def) return { ok: false, reason: 'Objet inconnu' };
       if (L.owns(save, kind, id)) return { ok: false, reason: 'Déjà possédé' };
@@ -479,11 +496,26 @@
     if (kind === 'upgrade') save.upgrades[id] = (save.upgrades[id] || 0) + 1;
     else if (kind === 'capsule') applyLoot(save, got);
     else if (kind === 'lifepack') save.lives += LIFE_PACK.lives;
+    else if (kind === 'boost') save.boosts += 1;
     else save[KINDS[kind][0]].push(id);
     return { ok: true, price, got };
   };
 
   // Consomme une vie de la réserve, dans la limite autorisée par partie.
+  // Aide discrète : compte les défaites de suite au même endroit (même mode, même difficulté, même tranche de 250 m ou même vague).
+  L.noteDefeat = function (save, sum) {
+    const diff = sum.easy ? 'easy' : sum.hard ? 'hard' : 'normal';
+    const key = sum.mode === 'run' ? `run:${diff}:${Math.floor(sum.dist / 250)}` : `battle:${sum.wave}`;
+    save.fail = save.fail && save.fail.key === key ? { key, n: save.fail.n + 1 } : { key, n: 1 };
+    if (save.fail.n < 3) return null;
+    if (sum.mode === 'battle') return 'Astuce : ESQUIVE te rend invulnérable un instant. Les plateformes permettent de souffler.';
+    return sum.easy ? 'Coup de pouce : ta prochaine partie EASY commence avec un bouclier.' : 'Astuce : maintiens SAUT pour aller plus haut, et garde le double saut pour la fin.';
+  };
+  // En EASY seulement (hors classements) : bouclier offert après 3 défaites au même endroit.
+  L.assistReady = save => !!save.fail && save.fail.n >= 3 && save.fail.key.startsWith('run:easy:');
+  L.shareText = sum => `Luma Rush · ${sum.mode === 'run' ? `${Math.floor(sum.score).toLocaleString('fr-FR')} points · ${sum.dist} m${sum.easy ? ' (EASY)' : sum.hard ? ' (HARDCORE)' : ''}` : `vague ${sum.wave} · ${sum.kills} ennemis`} — à toi de faire mieux !`;
+  // Calendrier de connexion : les 7 jours de la semaine de série en cours.
+  L.streakWeek = count => { const first = count - ((Math.max(1, count) - 1) % 7); return Array.from({ length: 7 }, (_, i) => Object.assign({ day: i + 1, current: first + i === count, past: first + i < count }, L.streakReward(first + i))); };
   L.useLife = function (save, usedThisGame) {
     if (usedThisGame >= LIFE_PACK.perGame || !(save.lives > 0)) return false;
     save.lives--;
@@ -566,7 +598,7 @@
   };
   // Difficulté progressive : les PV montent peu (plafond ×1,8) ; c'est surtout la cadence des attaques qui augmente (plafond ×1,6).
   L.bossScale = (encounter, level) => Math.min(1.8, 1 + 0.12 * encounter + 0.008 * level);
-  L.bossAggression = (encounter, level) => Math.min(1.6, 1 + 0.1 * encounter + 0.008 * level);
+  L.bossAggression = (encounter, level) => Math.min(1.45, 1 + 0.07 * encounter + 0.005 * level);
   L.bossReward = function (boss, save, encounter) {
     const first = !((save.bosses[boss.id] || {}).kills > 0);
     const bundle = { coins: Math.round(boss.coins * (1 + 0.15 * encounter)), loot: 'boss', bossSkin: boss.id, xp: 300 + 60 * encounter };
@@ -606,7 +638,7 @@
 
   // Classement local : top 10 par mode.
   L.submitScore = function (save, mode, entry) {
-    const list = mode === 'easy' ? save.easy.board : save.board[mode], key = mode === 'battle' ? 'wave' : 'score';
+    const list = mode === 'easy' || mode === 'hard' ? save[mode].board : save.board[mode], key = mode === 'battle' ? 'wave' : 'score';
     list.push(entry); list.sort((a, b) => b[key] - a[key] || (b.score || 0) - (a.score || 0)); list.splice(10);
     return list.indexOf(entry);
   };
@@ -619,7 +651,7 @@
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
       upgrades: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
-      lives: 0, easy: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
+      lives: 0, boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
       opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1 },
     };
@@ -646,7 +678,7 @@
 
   // ───────────── Succès : catégorie, niveau (bronze, argent, or) et progression ─────────────
   const ACH_PROGRESS = {
-    first_boss: [s => s.stats.bosses, 1], score10k: [s => s.best, 10000], score50k: [s => s.best, 50000], dist5k: [s => s.bestDist, 5000], wave10: [s => s.bestWave, 10],
+    first_boss: [s => s.stats.bosses, 1], score10k: [s => topScore(s), 10000], score50k: [s => topScore(s), 50000], dist5k: [s => topDist(s), 5000], wave10: [s => s.bestWave, 10],
     waves20: [s => s.stats.wavesCleared, 20], coins1k: [s => s.stats.coinsEarned, 1000], coins10k: [s => s.stats.coinsEarned, 10000], chars3: [s => s.chars.length, 3], chars10: [s => s.chars.length, 10],
     bosses10: [s => s.stats.bosses, 10], near50: [s => s.stats.near, 50], kills500: [s => s.stats.kills, 500], elites25: [s => s.stats.elites, 25], level10: [s => levelInfo(s.xp).level, 10],
     level25: [s => levelInfo(s.xp).level, 25], games50: [s => s.stats.games, 50], items20: [s => s.items.length, 20], themes: [s => THEMES.filter(t => s.themes.includes(t.id)).length, THEMES.length],
@@ -703,8 +735,10 @@
     for (const k of ['coins', 'xp', 'best', 'bestDist', 'bestWave', 'completed']) s[k] = num(s[k]);
     s.levelClaimed = Math.max(1, num(s.levelClaimed));
     s.lives = Math.min(LIFE_PACK.max, num(s.lives));
-    const ez = s.easy && typeof s.easy === 'object' ? s.easy : {};
-    s.easy = { best: num(ez.best), bestDist: num(ez.bestDist), board: (Array.isArray(ez.board) ? ez.board : []).filter(e => e && typeof e === 'object').slice(0, 10) };
+    for (const k of ['easy', 'hard']) { const x = isObj(s[k]) ? s[k] : {}; s[k] = { best: num(x.best), bestDist: num(x.bestDist), board: (Array.isArray(x.board) ? x.board : []).filter(isObj).slice(0, 10) }; }
+    s.boosts = Math.min(BOOST.max, num(s.boosts));
+    s.fail = isObj(s.fail) && typeof s.fail.key === 'string' && num(s.fail.n) ? { key: s.fail.key.slice(0, 40), n: num(s.fail.n) } : null;
+    s.difficulty = ['normal', 'hard', 'easy'].includes(s.difficulty) ? s.difficulty : 'normal';
     const ids = (arr, list) => [...new Set((Array.isArray(arr) ? arr : []).filter(id => byId(list, id)))];
     s.chars = ids(s.chars, CHARACTERS); if (!s.chars.includes('luma')) s.chars.unshift('luma');
     s.skins = ids(s.skins, SKINS); if (!s.skins.includes('default')) s.skins.unshift('default');
