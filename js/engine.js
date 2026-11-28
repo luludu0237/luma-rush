@@ -205,10 +205,16 @@
     { bpm: 104, bass: [43, 38, 40, 36], ch: [[67, 71, 74], [62, 66, 69], [64, 67, 71], [60, 64, 67]], lead: 'triangle' },
     { bpm: 122, bass: [41, 37, 44, 39], ch: [[65, 68, 72], [61, 65, 68], [68, 72, 75], [63, 67, 70]], lead: 'square' },
   ];
+  // « Départ néon » : thème du menu composé pour Luma Rush (notes écrites ici, sons synthétisés : aucun droit tiers).
+  const MENU_SONG = { bpm: 124, bass: [45, 41, 36, 43], ch: [[69, 72, 76], [69, 72, 77], [67, 72, 76], [67, 71, 74]], lead: 'triangle',
+    // Mélodie sur 4 mesures de 16 pas ; 0 = silence.
+    tune: [81, 0, 0, 84, 0, 0, 83, 0, 81, 0, 76, 0, 79, 0, 81, 0, 81, 0, 0, 84, 0, 0, 86, 0, 84, 0, 81, 0, 77, 0, 0, 0,
+      79, 0, 0, 84, 0, 0, 88, 0, 86, 0, 84, 0, 79, 0, 0, 0, 83, 0, 0, 86, 0, 0, 83, 0, 79, 0, 83, 0, 86, 0, 0, 0] };
+  E.MENU_SONG = MENU_SONG;
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
   function musicTick() {
     if (!ac || !E.prefs.music || ac.state !== 'running' || E.music.mute) return;
-    const song = SONGS[E.music.theme] || SONGS[0], step = 60 / (song.bpm + (E.music.boss ? 14 : 0)) / 4, now = ac.currentTime;
+    const song = !E.music.hot && !E.music.boss ? MENU_SONG : SONGS[E.music.theme] || SONGS[0], step = 60 / (song.bpm + (E.music.boss ? 14 : 0)) / 4, now = ac.currentTime;
     if (nextNoteT < now - 0.05) nextNoteT = now + 0.05;
     while (nextNoteT < now + 0.12) { playStep(song, stepN, nextNoteT - now, step); nextNoteT += step; stepN = (stepN + 1) % 64; }
   }
@@ -217,6 +223,12 @@
     if (s % 2 === 0) tone('sawtooth', hz(song.bass[bar] + (s % 4 === 2 ? 12 : 0)), 0, step * 1.8, hot ? 0.16 : 0.09, d, bassF);
     tone(hot ? song.lead : 'triangle', hz(song.ch[bar][[0, 1, 2, 1][s % 4]] + (s >= 8 ? 12 : 0)), 0, step * (song.lead === 'sine' ? 1.6 : 0.85), hot ? 0.035 : 0.05, d, musicBus);
     if (boss && s % 4 === 2) tone('sawtooth', hz(song.ch[bar][0] - 12), 0, step * 0.9, 0.05, d, musicBus);
+    if (song.tune) { // menu : mélodie et rythme léger
+      if (song.tune[i]) tone('square', hz(song.tune[i]), 0, step * 2.2, 0.03, d, musicBus);
+      if (s % 8 === 0) tone('sine', 130, 45, 0.18, 0.32, d, musicBus);
+      if (s % 4 === 2) noise(0.03, 0.05, 7500, 'highpass', d, musicBus);
+      return;
+    }
     if (!hot) return;
     if (s % 4 === 0 || (boss && s % 4 === 3)) tone('sine', 140, 42, 0.2, 0.55, d, musicBus);
     if (s === 4 || s === 12) noise(0.16, 0.22, 1700, 'bandpass', d, musicBus);
@@ -360,14 +372,15 @@
     p.tintMode = ch.id === 'nocturne' ? 'soft' : 'color';
     p.ghost = !!(sk && sk.ghost) || charId === 'spectre';
     p.fx = sk && sk.fx;
+    p.stick = !!(sk && sk.stick);
     return p;
   };
   // pose : st ('idle','run','jump','fall','slide','hurt','attack','victory','dead'), t, runT, vy, squash, spin, ant, blink, alpha, facing, flash.
   E.drawChar = function (g, charId, x, y, pose, pal) {
     const ch = D.byId(D.CHARACTERS, charId) || D.CHARACTERS[0];
     const a = (pose.alpha == null ? 1 : pose.alpha) * (pal.ghost ? 0.62 : 1);
-    if (ch.kind === 'sprite' && IMG[SPR[ch.sprite].a.idle[0]]) return drawSpriteChar(g, ch, x, y, pose, pal, a);
-    const fn = VEC[ch.kind === 'sprite' ? 'luma' : charId] || VEC.luma;
+    if (!pal.stick && ch.kind === 'sprite' && IMG[SPR[ch.sprite].a.idle[0]]) return drawSpriteChar(g, ch, x, y, pose, pal, a);
+    const fn = pal.stick ? stickman : VEC[ch.kind === 'sprite' ? 'luma' : charId] || VEC.luma;
     g.save(); g.translate(x, y);
     if ((pose.facing || 1) < 0) g.scale(-1, 1);
     g.globalAlpha *= a;
@@ -421,6 +434,23 @@
     if (p.st === 'attack') g.translate(3, 0);
     if (p.st === 'dead') { g.rotate(Math.min(1.5, p.t * 3)); }
   };
+  // Silhouette en bâtons. Accroupi : tout tient sous 24 unités, comme la zone de collision.
+  function stickman(g, p, pal) {
+    const line = pts => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+    const head = (x, y) => { g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fillStyle = '#0a0418'; g.fill(); g.stroke(); };
+    g.strokeStyle = pal.body; g.lineWidth = 3.4; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (p.st === 'slide') { head(14, -15); line([[8, -13], [-6, -9]]); line([[-6, -9], [-20, -3]]); line([[-6, -9], [-4, -2], [10, -2]]); line([[3, -12], [-8, -19]]); line([[3, -12], [20, -5]]); return; }
+    bodyT(g, p);
+    const run = p.st === 'run' ? Math.sin(p.runT) : 0, air = p.st === 'jump' || p.st === 'fall', arm = p.st === 'attack';
+    head(1, -40);
+    line([[1, -33], [0, -18]]);
+    if (air) { line([[0, -18], [-9, -10], [-5, -2]]); line([[0, -18], [9, -12], [6, -3]]); line([[1, -29], [-10, -36]]); line([[1, -29], [11, -37]]); return; }
+    line([[0, -18], [-6 + run * 8, -9], [-7 + run * 12, -Math.max(0, run) * 5]]);
+    line([[0, -18], [6 - run * 8, -9], [7 - run * 12, -Math.max(0, -run) * 5]]);
+    if (p.st === 'victory') { line([[1, -29], [-9, -42]]); line([[1, -29], [11, -42]]); return; }
+    line([[1, -29], [-8 - run * 5, -23], [-9 - run * 9, -17]]);
+    line(arm ? [[1, -29], [11, -30], [22, -31]] : [[1, -29], [9 + run * 5, -23], [11 + run * 9, -18]]);
+  }
   const grad = (g, y0, y1, a, b) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
   const VEC = {
     luma(g, p, pal) {

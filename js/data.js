@@ -5,6 +5,13 @@
   const VERSION = '3.4.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
+  const NEWS = [
+    'RUN : nouvelle difficulté HARDCORE, avec son propre record.',
+    'Boss plus lisibles : dangers en rouge et violet, nouvelles animations et nouveaux sons.',
+    'Jeton x2 éclats, calendrier de connexion et partage du score.',
+    'Succès classés avec leur progression, bestiaire illustré, nouveau skin Stickman.',
+    'Joystick, visée vers le bas, esquive et Striker corrigés.',
+  ];
   const DEFAULT_NAME = 'Coursier';
   // 3 à 16 caractères : lettres (accents compris), chiffres, espace, _ - ’. Renvoie null si invalide.
   function cleanName(v) {
@@ -142,6 +149,8 @@
     { id: 'prisme', name: 'Prisme', rarity: 'legendary', price: 4000, style: 'Prisme', rainbow: true },
     { id: 'fantome', name: 'Fantôme', rarity: 'epic', price: null, req: { secret: 'egg' }, secret: true, style: 'Fantôme', pal: { body: '#f2f7ff', body2: '#9fb4d9', glow: '#e6f0ff' }, ghost: true },
     { id: 'retro', name: '8-bit', rarity: 'rare', price: null, req: { secret: 'word' }, secret: true, style: 'Secret', pal: { body: '#9bbc0f', body2: '#306230', glow: '#8bac0f' } },
+    // Stickman : silhouette en bâtons dessinée par le jeu. Cosmétique ; le décor et le style général ne changent pas.
+    { id: 'stickman', name: 'Stickman', rarity: 'rare', price: 800, style: 'Stickman', stick: true, pal: { body: '#ffffff', body2: '#c9d2ff', glow: '#3ef2ff' } },
     // Exclusifs aux boss (50 % de chance à chaque victoire).
     { id: 'chrome', name: 'Chrome Oméga', rarity: 'epic', boss: 'omega', style: 'Boss', pal: { body: '#e8eef8', body2: '#5a6a8a', glow: '#ff3e6c' } },
     { id: 'omegared', name: 'Œil Rouge', rarity: 'legendary', boss: 'omega', style: 'Boss', pal: { body: '#ff5a6e', body2: '#3a0614', glow: '#ff2e4c' } },
@@ -397,7 +406,7 @@
   // ───────────── Règles de jeu pures ─────────────
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
-    VERSION, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
+    VERSION, NEWS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
     WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
     mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
@@ -659,6 +668,13 @@
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
   L.avatarAllowed = (save, id) => { const c = byId(CHARACTERS, id); return !!c && (!c.secret || save.chars.includes(id)); };
   L.cleanName = cleanName;
+  // Fenêtre « Nouveautés » : une seule fois par version, et jamais pour un joueur qui découvre le jeu.
+  L.takeNews = function (save) {
+    if (save.seenVersion === VERSION) return false;
+    const returning = save.stats.games > 0;
+    save.seenVersion = VERSION;
+    return returning;
+  };
   L.checkName = checkName;
 
   // ───────────── Tutoriel interactif : chaque étape est validée par le geste réel du joueur ─────────────

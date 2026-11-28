@@ -33,7 +33,7 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
@@ -691,6 +691,7 @@
     if (state === 'resume' || state === 'dying' || state === 'modal') { if (action || k === 'Space') e.preventDefault(); return; }
     if (state === 'preview') { if (k === 'Escape') closeTouchEditor(); return; }
     if (screen === 'onboard' && $('onboard').classList.contains('on')) return;
+    if ($('news').classList.contains('on')) { if (k === 'Escape') overlay('news', false); return; }
     if (state === 'pause' && !$('pause').classList.contains('on')) { if (k === 'Escape') show('pause'); return; }
     if (state === 'menu') secretKeys(e);
     const onBtn = document.activeElement && document.activeElement.tagName === 'BUTTON';
@@ -815,17 +816,25 @@
 
   // ───────────── Premier lancement : pseudo obligatoire, puis tutoriel ─────────────
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
+  UI.afterBoot = function () {
+    const show1 = D.takeNews(save); P.persist();
+    if (!show1) return;
+    $('newsTitle').textContent = `NOUVEAUTÉS ${D.VERSION}`; $('newsList').textContent = '';
+    for (const line of D.NEWS) $('newsList').append(el('li', null, line));
+    overlay('news', true);
+  };
+  $('newsOk').onclick = () => { E.sfx('click'); overlay('news', false); };
   function boot() {
     if (!save.flags.pseudoOk && D.checkName(save.profile.name).ok) { save.flags.pseudoOk = true; P.persist(); }
     if (!save.flags.pseudoOk) { show('onboard'); return; }
-    welcome(); if (UI.afterBoot) UI.afterBoot();
+    welcome(); UI.afterBoot();
   }
   function confirmName() {
     const r = D.checkName($('obName').value);
     if (!r.ok) { $('obError').textContent = r.reason; E.sfx('nope'); return; }
     save.profile.name = r.name; save.flags.pseudoOk = true; P.persist(); E.sfx('power');
     RENDER.hub(); show('hub'); welcome();
-    if (!save.stats.games) startTutorial(); else if (UI.afterBoot) UI.afterBoot();
+    if (!save.stats.games) { D.takeNews(save); P.persist(); startTutorial(); } else UI.afterBoot();
   }
   $('obOk').onclick = confirmName;
   $('obName').onkeydown = e => { if (e.key === 'Enter') confirmName(); };

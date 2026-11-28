@@ -597,3 +597,9 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
   #results .card { grid-template-areas: "title title" "record record" "who stats" "score missions" "xp missions" "tip tip" "rank rank" "extra extra" "actions actions" "hint hint"; }
   #resTip { grid-area: tip; } .res-extra { grid-area: extra; }
 }
+
+/* ───── Lot 8 ───── */
+.signature { position: fixed; right: max(10px, var(--safe-r)); bottom: max(4px, var(--safe-b)); margin: 0; font: 800 11px var(--font); letter-spacing: .06em; color: rgba(255, 255, 255, .5); pointer-events: none; }
+#news { background: rgba(5, 1, 18, .78); z-index: 8; }
+.news ul { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; text-align: left; }
+#hub .logo { filter: drop-shadow(0 0 14px rgba(62, 242, 255, .25)); }
