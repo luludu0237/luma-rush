@@ -247,6 +247,7 @@
   }
   function hitBoss(n) {
     const b = R.boss; if (!b || b.state !== 'fight') return;
+    if (n >= 0.5) { E.sfx('hit'); E.emit(b.x + rand(-b.w / 3, b.w / 3), E.GY - b.alt - rand(0, b.h / 2), 8, { c: '#ffffff', sp: 260, life: 0.3, size: 8 }); }
     E.floatText('-' + n.toFixed(n < 1 ? 1 : 0), b.x + rand(-20, 20), E.GY - b.alt - 40, '#ffffff', 16);
     if (B.damage(b, n)) bossDefeated();
   }
@@ -302,6 +303,7 @@
     if (!PL.dead) updatePlayer(dt, dx);
     else PL.deadT += dt;
     if (r.demo) demoAI(dt);
+    else if (r.tutorial) G.step(dt); // tutoriel : la piste reste vide, rien ne peut blesser
     else if (!PL.dead) {
       const m = r.dist / UNITS_PER_M, pw = r.power;
       G.step(dt);
@@ -401,7 +403,7 @@
       const s = r.shots[i]; s.t += dt;
       if (r.boss) { const b = B.center(r.boss); s.tx = b.x; s.ta = b.a; }
       const ax = s.tx - s.x, ay = s.ta - s.a, d = Math.hypot(ax, ay) || 1, v = 900 * dt;
-      if (d < v + 20) { r.shots.splice(i, 1); hitBoss(1 * r.mods.dmg * r.mods.melee); E.sfx('hit'); E.emit(s.tx, GY - s.ta, 14, { c: '#ffffff', sp: 300, life: 0.4, size: 8 }); continue; }
+      if (d < v + 20) { r.shots.splice(i, 1); hitBoss(1 * r.mods.dmg * r.mods.melee); E.emit(s.tx, GY - s.ta, 14, { c: '#ffffff', sp: 300, life: 0.4, size: 8 }); continue; }
       s.x += (ax / d) * v; s.a += (ay / d) * v;
       if (Math.random() < 0.6) E.emit(s.x, GY - s.a, 1, { c: palNow().glow, life: 0.3, size: 8 });
     }
@@ -507,7 +509,7 @@
     P.stat('powers');
   }
   function die() {
-    PL.dead = true; PL.deadT = 0; E.flash = 0.8; E.shake(16, 0.6);
+    PL.dead = true; PL.deadT = 0; E.flash = 0.8; E.shake(16, 0.6); E.buzz([80, 40, 120]);
     const col = palNow(), cy = E.GY - PL.alt - 24;
     E.emit(E.PX, cy, 50, { c: col.glow, sp: 520, life: 1.1, size: 12, g: 500 });
     E.emit(E.PX, cy, 24, { c: '#ffffff', sp: 380, life: 0.8, size: 8, kind: 1, g: 300 });
@@ -592,9 +594,10 @@
   function drawCores(g) {
     const GY = E.GY;
     for (const c of R.cores) {
-      const y = GY - c.alt, col = R.boss ? R.boss.def.col2 : '#3ef2ff', s = 9 + Math.sin(c.t * 8) * 2;
-      glowAt(g, col, c.x, y, 30, 0.9);
-      g.save(); g.translate(c.x, y); g.rotate(c.t * 3); g.fillStyle = '#fff'; g.fillRect(-s / 2, -s / 2, s, s); g.restore();
+      const y = GY - c.alt, s = 11 + Math.sin(c.t * 8) * 2;
+      glowAt(g, GOLD, c.x, y, 30, 0.9);
+      g.strokeStyle = '#3ef2ff'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, y, 15, 0, Math.PI * 2); g.stroke();
+      g.save(); g.translate(c.x, y); g.rotate(Math.PI / 4); g.fillStyle = GOLD; g.fillRect(-s / 2, -s / 2, s, s); g.restore();
     }
   }
   function drawShots(g) {

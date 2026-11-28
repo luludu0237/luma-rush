@@ -270,7 +270,7 @@
     if (PL.dead || PL.inv > 0 || W.hyper > 0 || PL.dashT > 0) return;
     if (W.shield > 0) { E.sfx('shield'); E.emit(PL.x, E.GY - PL.alt - 24, 12, { c: '#7df9ff', sp: 200, life: 0.4, size: 8 }); PL.inv = 0.4; return; }
     if (W.boss) W.bossHit = true;
-    PL.hp -= n; PL.inv = 1.0; PL.hurtT = 0.3; E.flash = 0.3; E.shake(8, 0.25); E.sfx('hurt');
+    PL.hp -= n; PL.inv = 1.0; PL.hurtT = 0.3; E.flash = 0.3; E.shake(8, 0.25); E.sfx('hurt'); E.buzz(60);
     PL.vx = -PL.facing * 260; if (PL.onGround) { PL.vy = 300; PL.onGround = false; PL.plat = null; }
     if (PL.hp <= 0) {
       if (G.trySecond()) { PL.hp = Math.max(2, Math.ceil(PL.maxHp / 2)); PL.inv = 2.2; E.flash = 0.8; E.floatText('SECONDE CHANCE !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 20); B.hz.length = 0; return; }
@@ -476,12 +476,12 @@
     for (const d of W.drops) {
       const y = GY - d.alt;
       if (d.k === 'coin') { const k = Math.cos(d.t * 6), sw = 6 * Math.max(0.2, Math.abs(k)); glowAt(g, GOLD, d.x, y, 14, 0.5); g.beginPath(); g.moveTo(d.x, y - 8); g.lineTo(d.x + sw, y); g.lineTo(d.x, y + 8); g.lineTo(d.x - sw, y); g.closePath(); g.fillStyle = k > 0 ? '#fff3b0' : '#ffc23d'; g.fill(); }
-      else { glowAt(g, '#ffffff', d.x, y - 6, 22, 0.5 + 0.2 * Math.sin(d.t * 6)); E.drawIcon(g, DROP_ICON[d.k], d.x, y - 6 + Math.sin(d.t * 4) * 3, 22); }
+      else { glowAt(g, GOLD, d.x, y - 6, 22, 0.5 + 0.2 * Math.sin(d.t * 6)); E.drawIcon(g, DROP_ICON[d.k], d.x, y - 6 + Math.sin(d.t * 4) * 3, 22); }
     }
     for (const e of W.enemies) drawEnemy(g, e, clock);
     if (W.boss) B.draw(g, W.boss, clock);
     B.drawHazards(g, clock);
-    for (const b of W.bullets) { const y = GY - b.a; glowAt(g, b.drone ? '#3ef2ff' : G.pal(clock).glow, b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); }
+    for (const b of W.bullets) { const y = GY - b.a; glowAt(g, b.drone ? '#3ef2ff' : '#ffd34d', b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); }
     drawPlayer(g, clock);
     if (W.slash) {
       const s = W.slash, k = s.t / 0.2, cx = PL.x + PL.facing * 20, cy = GY - PL.alt - 26;

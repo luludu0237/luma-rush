@@ -121,10 +121,10 @@
   I.orientationOf = (w, h) => (w > h ? 'landscape' : 'portrait');
   // Disposition par défaut en pixels CSS : { id: { x, y (centre), d (diamètre) } }.
   // RUN : GLISSE sous le pouce gauche, SAUT sous le pouce droit, compétences entre les deux (ou au-dessus s'il manque de place).
-  function runLayout(w, h, safe) {
+  function runLayout(w, h, safe, scale) {
     // En paysage la taille suit la hauteur disponible, pour que le double saut reste entièrement visible au-dessus du sol.
-    const d = Math.round(w > h ? clamp(h * 0.34 - safe.b - 18, 72, 108) : clamp(w * 0.27, 88, 120));
-    const sk = Math.round(clamp(Math.min(w, h) * 0.125, I.MIN_TARGET, 56)), gap = 10, side = 16;
+    const d = Math.round((w > h ? clamp(h * 0.34 - safe.b - 18, 72, 108) : clamp(w * 0.27, 88, 120)) * scale);
+    const sk = Math.round(clamp(clamp(Math.min(w, h) * 0.125, I.MIN_TARGET, 56) * scale, I.MIN_TARGET, 64)), gap = 10, side = 16;
     const bottom = h - safe.b - 12, left = safe.l + side, right = w - safe.r - side;
     const o = { runSlide: { x: left + d / 2, y: bottom - d / 2, d }, runJump: { x: right - d / 2, y: bottom - d / 2, d } };
     const row = 3 * sk + 2 * gap, between = right - left - 2 * d - 2 * gap;
@@ -132,9 +132,17 @@
     for (let i = 0; i < 3; i++) o['runSkill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y, d: sk };
     return o;
   }
-  I.defaultLayout = function (w, h, safe = NO_SAFE, mode = 'battle') {
-    if (mode === 'run') return runLayout(w, h, safe);
-    const k = clamp(Math.min(w, h) / 390, 0.8, 1.35), size = (base, lo, hi) => Math.round(clamp(base * k, lo, hi));
+  // scale : réglage « taille des boutons ». Sur un écran étroit, il est limité pour que rien ne se chevauche.
+  I.defaultLayout = function (w, h, safe = NO_SAFE, mode = 'battle', scale = 1) {
+    if (scale > 1) { // on redescend par paliers tant que deux commandes se touchent
+      for (let k = scale; k > 1; k = Math.round((k - 0.05) * 100) / 100) { const o = baseLayout(w, h, safe, mode, k); if (!I.overlaps(o).length) return o; }
+      return baseLayout(w, h, safe, mode, 1);
+    }
+    return baseLayout(w, h, safe, mode, scale);
+  };
+  function baseLayout(w, h, safe, mode, scale) {
+    if (mode === 'run') return runLayout(w, h, safe, scale);
+    const k = clamp(Math.min(w, h) / 390, 0.8, 1.35), size = (base, lo, hi) => Math.max(I.MIN_TARGET, Math.round(clamp(base * k, lo, hi) * scale));
     const st = size(112, 92, 150), at = size(76, 62, 96), ju = size(62, 52, 80), da = size(54, 46, 70), sk = size(48, I.MIN_TARGET, 60);
     const m = 14, gap = 10, bottom = h - safe.b - m, left = safe.l + m, right = w - safe.r - m;
     const o = {};
@@ -151,10 +159,10 @@
       for (let i = 0; i < 3; i++) o['skill' + (i + 1)] = { x: right - sk / 2 - (2 - i) * (sk + gap), y, d: sk };
     }
     return o;
-  };
+  }
   // Applique les préférences du joueur (positions en fractions de l'écran) et garde chaque commande dans la zone sûre.
-  I.resolveLayout = function (saved, w, h, safe = NO_SAFE, mode = 'battle') {
-    const base = I.defaultLayout(w, h, safe, mode), mine = (saved && saved[I.orientationOf(w, h)]) || {}, out = {};
+  I.resolveLayout = function (saved, w, h, safe = NO_SAFE, mode = 'battle', scale = 1) {
+    const base = I.defaultLayout(w, h, safe, mode, scale), mine = (saved && saved[I.orientationOf(w, h)]) || {}, out = {};
     for (const [id] of I.controlsFor(mode)) {
       const b = base[id], u = mine[id] || {};
       const s = clamp(u.s == null ? 1 : u.s, 0.7, 1.5), d = Math.max(I.MIN_TARGET, Math.round(b.d * s));
@@ -164,7 +172,7 @@
     return out;
   };
   // Hauteur occupée en bas par la disposition par défaut : le sol ne bouge pas quand le joueur déplace un bouton.
-  I.reservePx = (w, h, safe, mode) => h - Math.min(...Object.values(I.defaultLayout(w, h, safe, mode)).map(p => p.y - p.d / 2)) + 4;
+  I.reservePx = (w, h, safe, mode, scale = 1) => h - Math.min(...Object.values(I.defaultLayout(w, h, safe, mode, scale)).map(p => p.y - p.d / 2)) + 4;
   I.overlaps = function (layout) {
     const ids = Object.keys(layout), out = [];
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {

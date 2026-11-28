@@ -95,7 +95,7 @@
       button('runJump', 'tc-run tc-hop', 'SAUT', 'Sauter');
     } else {
       const stick = el('div', 'tc-stick'); stick.append(el('div', 'knob')); stick.setAttribute('aria-label', 'Joystick de déplacement'); make('stick', stick);
-      button('attack', 'tc-attack', '⚔', 'Attaque'); button('jump', 'tc-jump', 'SAUT', 'Saut'); button('dash', 'tc-dash', 'ESQUIVE', 'Esquive');
+      button('attack', 'tc-attack', '⚔', 'Attaque'); nodes.attack.append(el('small', null, 'ATTAQUE')); button('jump', 'tc-jump', 'SAUT', 'Saut'); button('dash', 'tc-dash', 'ESQUIVE', 'Esquive');
     }
     for (let i = 0; i < 3; i++) {
       const s = G.slots && G.slots[i], n = el('div', 'sk' + (s && s.passive ? ' passive' : '')), id = (kind === 'run' ? 'runSkill' : 'skill') + (i + 1);
@@ -114,7 +114,7 @@
   C.visible = v => root.classList.toggle('on', v);
   C.relayout = function () {
     if (!Object.keys(nodes).length) return;
-    layout = I.resolveLayout(save.touch, E.W, E.H, E.safe, kind);
+    layout = I.resolveLayout(save.touch, E.W, E.H, E.safe, kind, save.opts.btnScale);
     for (const id in nodes) {
       const p = layout[id], st = nodes[id].style;
       st.left = p.x - p.d / 2 + 'px'; st.top = p.y - p.d / 2 + 'px'; st.width = st.height = p.d + 'px'; st.opacity = p.o;

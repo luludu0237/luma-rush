@@ -51,7 +51,9 @@
   E.safe = { t: 0, r: 0, b: 0, l: 0 }; E.safeL = 0; E.safeR = 0;
   // env() n'est pas lisible en JS : on le mesure sur une sonde CSS.
   E.safeArea = () => { const c = getComputedStyle($('safeProbe')), n = v => parseFloat(v) || 0; return { t: n(c.paddingTop), r: n(c.paddingRight), b: n(c.paddingBottom), l: n(c.paddingLeft) }; };
-  E.opts = { quality: 'auto', shake: true };
+  E.opts = { quality: 'auto', shake: true, vibrate: true, btnScale: 1 };
+  // Vibration : Android surtout ; Safari sur iPhone ne propose pas cette fonction.
+  E.buzz = ms => { if (E.opts.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms); };
   let autoLow = false, slowT = 0;
   E.low = () => E.opts.quality === 'low' || (E.opts.quality === 'auto' && autoLow);
   // En mode Auto : si les images restent lentes (< 45 i/s) pendant 4 s de jeu, on passe en rendu allégé jusqu'au rechargement.
@@ -70,7 +72,7 @@
     E.W = Math.max(1, cvs.clientWidth || innerWidth); E.H = Math.max(1, cvs.clientHeight || innerHeight); E.DPR = Math.min(devicePixelRatio || 1, E.low() ? 1.25 : 2);
     cvs.width = Math.round(E.W * E.DPR); cvs.height = Math.round(E.H * E.DPR);
     E.safe = E.safeArea();
-    const reserve = E.touchMode ? LR.I.reservePx(E.W, E.H, E.safe, E.touchMode) : 0;
+    const reserve = E.touchMode ? LR.I.reservePx(E.W, E.H, E.safe, E.touchMode, E.opts.btnScale) : 0;
     Object.assign(E, LR.I.viewMetrics(E.W, E.H, reserve)); // ≥ 640 unités visibles : assez d'anticipation à vitesse max
     E.safeL = E.safe.l / E.S; E.safeR = E.safe.r / E.S;
     E.PX = Math.max(clamp(E.VW * 0.15, 80, 180), E.safeL + 60); // jamais sous l'encoche

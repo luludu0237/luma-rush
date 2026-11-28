@@ -13,6 +13,31 @@
     return /^[\p{L}\p{N} _'’-]{3,16}$/u.test(s) ? s : null;
   }
 
+  // Filtre du pseudo, appliqué à la saisie (jamais à une sauvegarde existante, pour ne rien modifier sans le joueur).
+  // PARTS : refusés même au milieu d'un mot. WORDS : refusés seulement en mot entier (« Ashitaka », « Pénélope » restent possibles).
+  // shortcut: liste locale courte et contournable ; le contrôle définitif (et l'unicité) devra se faire sur le serveur des comptes.
+  const BANNED_PARTS = ['connard', 'connasse', 'conasse', 'salope', 'salopard', 'encule', 'enfoire', 'putain', 'batard', 'niquer', 'pouffiasse', 'petasse', 'enculer', 'hitler', 'nigger', 'nigga', 'negre', 'fuck', 'bitch', 'asshole', 'faggot', 'motherf', 'whore'];
+  const BANNED_WORDS = ['con', 'cul', 'pd', 'fdp', 'ntm', 'tg', 'pute', 'bite', 'bit', 'nique', 'merde', 'chatte', 'couille', 'couilles', 'nazi', 'shit', 'cunt', 'dick', 'sex', 'porn', 'porno', 'viol'].filter(w => w !== 'bit');
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
+  function isInsult(name) {
+    const plain = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const leet = plain.replace(/[013457]/g, c => LEET[c]);
+    for (const v of [plain, leet]) {
+      const words = v.split(/[^a-z]+/).filter(Boolean), glued = words.join(''), squeezed = glued.replace(/(.)\1+/g, '$1');
+      if (words.concat(glued).some(w => BANNED_WORDS.includes(w))) return true;
+      if (BANNED_PARTS.some(p => glued.includes(p) || squeezed.includes(p))) return true;
+    }
+    return false;
+  }
+  // Pseudo proposé par le joueur : { ok, name } ou { ok: false, reason }.
+  function checkName(v) {
+    const name = cleanName(v);
+    if (!name) return { ok: false, reason: '3 à 16 caractères : lettres, chiffres, espace, tiret, apostrophe.' };
+    if (name.toLowerCase() === DEFAULT_NAME.toLowerCase()) return { ok: false, reason: 'Choisis ton propre pseudo.' };
+    if (isInsult(name)) return { ok: false, reason: 'Ce pseudo n’est pas autorisé.' };
+    return { ok: true, name };
+  }
+
   // ───────────── Physique & course ─────────────
   const GRAVITY = 2600, JUMP_V = 900, DBL_V = 760, RISE_CUT = 2.2;
   const SPEED_BASE = 380, SPEED_MAX = 820, UNITS_PER_M = 40, PTS_PER_M = 10;
@@ -596,12 +621,44 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       lives: 0, easy: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1 },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
   L.avatarAllowed = (save, id) => { const c = byId(CHARACTERS, id); return !!c && (!c.secret || save.chars.includes(id)); };
   L.cleanName = cleanName;
+  L.checkName = checkName;
+
+  // ───────────── Tutoriel interactif : chaque étape est validée par le geste réel du joueur ─────────────
+  L.TUTORIAL = [
+    { key: 'jump', title: 'Saute', touch: 'Touche le bouton SAUT.', keys: 'Appuie sur la touche de saut.', done: (p) => !p.onGround },
+    { key: 'double', title: 'Double saut', touch: 'En l’air, touche SAUT une 2ᵉ fois.', keys: 'En l’air, appuie encore sur saut.', done: (p, airJumps) => !p.onGround && p.air < airJumps },
+    { key: 'slide', title: 'Glisse', touch: 'Touche GLISSE.', keys: 'Appuie sur la touche de glissade.', done: p => !!p.sliding },
+  ];
+
+  // ───────────── Avis du joueur : préparé sur l’appareil, envoyé seulement par le joueur ─────────────
+  L.feedbackText = o => [`Luma Rush — ${o.type === 'idea' ? 'Idée' : 'Bug'}`, `Pseudo : ${o.name}`, `Version : ${VERSION}`, `Appareil : ${o.device}`, '', String(o.text || '').trim().slice(0, 1500)].join('\n');
+  L.deviceLabel = (ua, w, h, touchPoints) => {
+    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Appareil';
+    const nav = /LumaRushMac/.test(ua) ? 'app Mac' : /Edg\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'navigateur';
+    return `${os} · ${nav} · ${Math.round(w)}×${Math.round(h)}`; // pas d’identifiant : ni modèle précis, ni adresse, ni agent complet
+  };
+
+  // ───────────── Succès : catégorie, niveau (bronze, argent, or) et progression ─────────────
+  const ACH_PROGRESS = {
+    first_boss: [s => s.stats.bosses, 1], score10k: [s => s.best, 10000], score50k: [s => s.best, 50000], dist5k: [s => s.bestDist, 5000], wave10: [s => s.bestWave, 10],
+    waves20: [s => s.stats.wavesCleared, 20], coins1k: [s => s.stats.coinsEarned, 1000], coins10k: [s => s.stats.coinsEarned, 10000], chars3: [s => s.chars.length, 3], chars10: [s => s.chars.length, 10],
+    bosses10: [s => s.stats.bosses, 10], near50: [s => s.stats.near, 50], kills500: [s => s.stats.kills, 500], elites25: [s => s.stats.elites, 25], level10: [s => levelInfo(s.xp).level, 10],
+    level25: [s => levelInfo(s.xp).level, 25], games50: [s => s.stats.games, 50], items20: [s => s.items.length, 20], themes: [s => THEMES.filter(t => s.themes.includes(t.id)).length, THEMES.length],
+  };
+  L.ACH_CATEGORIES = [['run', 'Course'], ['battle', 'Combat'], ['collection', 'Collection'], ['progress', 'Progression'], ['secret', 'Secrets']];
+  const ACH_CAT = { score10k: 'run', score50k: 'run', dist5k: 'run', noshield: 'run', near50: 'run', wave10: 'battle', waves20: 'battle', kills500: 'battle', elites25: 'battle',
+    first_boss: 'battle', boss_nohit: 'battle', bosses10: 'battle', chars3: 'collection', chars10: 'collection', items20: 'collection', mythic: 'collection', themes: 'collection' };
+  L.achInfo = (a, save) => {
+    const r = a.reward, tier = r.loot === 'epic' || r.loot === 'legendary' || r.coins >= 800 ? 'gold' : r.loot || r.coins >= 400 ? 'silver' : 'bronze';
+    const p = ACH_PROGRESS[a.id], done = !!save.ach[a.id], goal = p ? p[1] : 1;
+    return { cat: a.secret ? 'secret' : ACH_CAT[a.id] || 'progress', tier, goal, cur: done ? goal : p ? Math.min(goal, Math.max(0, Math.floor(p[0](save) || 0))) : 0, done };
+  };
 
   // Ancienne sauvegarde (v1) → v2. Le score passe à 10 points par mètre, donc l'ancien record est ×10.
   L.migrateV1 = function (v1) {
@@ -687,7 +744,7 @@
     s.runControls = ['buttons', 'tap', 'zones'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { ...o, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.opts = { ...o, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

@@ -50,43 +50,51 @@
     }
     return null;
   };
+  // Code couleur : tout ce qui blesse est rouge ou violet ; le cyan et le doré sont réservés à ce qui aide.
+  const DANGER = '#ff2e4c', DANGER2 = '#b44dff';
+  B.DANGER = DANGER; B.DANGER2 = DANGER2;
   B.drawHazards = function (g, clock) {
     const GY = E.GY;
     for (const h of hz) {
+      const col = h.k === 'orb' ? DANGER2 : DANGER;
       if (h.k === 'orb') {
         const y = GY - h.a;
-        glowAt(g, h.col, h.x, y, h.r * 3, 0.9);
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(h.x, y, h.r * 0.55, 0, Math.PI * 2); g.fill();
+        glowAt(g, col, h.x, y, h.r * 3, 0.9);
+        // Étoile à pointes : une forme qu'on ne confond pas avec les éclats ou les noyaux d'énergie.
+        g.fillStyle = DANGER; g.beginPath();
+        for (let i = 0; i < 16; i++) { const a = clock * 5 + i * Math.PI / 8, rad = i % 2 ? h.r * 0.75 : h.r * 1.3; g.lineTo(h.x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+        g.closePath(); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(h.x, y, h.r * 0.45, 0, Math.PI * 2); g.fill();
         if (h.bone) { g.save(); g.translate(h.x, y); g.rotate(clock * 12); g.fillStyle = '#f2ead2'; g.fillRect(-h.r, -2.5, h.r * 2, 5); g.beginPath(); g.arc(-h.r, 0, 4, 0, 7); g.arc(h.r, 0, 4, 0, 7); g.fill(); g.restore(); }
       } else if (h.k === 'beam') {
         const y0 = GY - h.a1, hh = h.a1 - h.a0, x0 = Math.max(-20, h.x0), x1 = Math.min(E.VW + 20, h.x1);
         if (h.t < h.tele) {
           const k = Math.floor(h.t * 10) % 2;
-          g.strokeStyle = rgba(h.col, 0.35 + 0.4 * k); g.lineWidth = 2; g.setLineDash([10, 8]);
+          g.strokeStyle = rgba(col, 0.35 + 0.4 * k); g.lineWidth = 2; g.setLineDash([10, 8]);
           g.strokeRect(x0, y0, x1 - x0, hh); g.setLineDash([]);
-          g.fillStyle = rgba(h.col, 0.08); g.fillRect(x0, y0, x1 - x0, hh);
+          g.fillStyle = rgba(col, 0.08); g.fillRect(x0, y0, x1 - x0, hh);
         } else {
           g.globalCompositeOperation = 'lighter';
-          g.fillStyle = rgba(h.col, 0.35); g.fillRect(x0, y0, x1 - x0, hh);
+          g.fillStyle = rgba(col, 0.35); g.fillRect(x0, y0, x1 - x0, hh);
           g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x0, y0 + hh * 0.4, x1 - x0, Math.max(2, hh * 0.2));
           g.globalCompositeOperation = 'source-over';
         }
       } else if (h.k === 'strike') {
         if (h.t < h.tele) {
           const p = h.t / h.tele;
-          g.strokeStyle = rgba(h.col, 0.5 + 0.5 * Math.abs(Math.sin(p * 20))); g.lineWidth = 2;
+          g.strokeStyle = rgba(col, 0.5 + 0.5 * Math.abs(Math.sin(p * 20))); g.lineWidth = 2;
           g.beginPath(); g.ellipse(h.x, GY + 2, h.w * (0.9 - p * 0.3), 6, 0, 0, Math.PI * 2); g.stroke();
-          g.fillStyle = rgba(h.col, 0.9); g.font = `900 16px ${E.FONT}`; g.textAlign = 'center'; g.fillText('!', h.x, GY - 10);
+          g.fillStyle = rgba(col, 0.9); g.font = `900 16px ${E.FONT}`; g.textAlign = 'center'; g.fillText('!', h.x, GY - 10);
         } else {
           const top = Math.max(-20, GY - h.h), f = 1 - (h.t - h.tele) / h.act;
           g.globalCompositeOperation = 'lighter';
-          g.fillStyle = rgba(h.col, 0.5 * f); g.fillRect(h.x - h.w / 2, top, h.w, GY - top);
+          g.fillStyle = rgba(col, 0.5 * f); g.fillRect(h.x - h.w / 2, top, h.w, GY - top);
           g.fillStyle = `rgba(255,255,255,${0.8 * f})`; g.fillRect(h.x - h.w / 6, top, h.w / 3, GY - top);
           g.globalCompositeOperation = 'source-over';
         }
       } else if (h.k === 'wave') {
-        glowAt(g, h.col, h.x, GY - h.h / 2, h.h, 0.8);
-        g.fillStyle = rgba(h.col, 0.85); g.beginPath(); g.moveTo(h.x - h.w / 2, GY); g.quadraticCurveTo(h.x, GY - h.h * 2, h.x + h.w / 2, GY); g.fill();
+        glowAt(g, col, h.x, GY - h.h / 2, h.h, 0.8);
+        g.fillStyle = rgba(col, 0.85); g.beginPath(); g.moveTo(h.x - h.w / 2, GY); g.quadraticCurveTo(h.x, GY - h.h * 2, h.x + h.w / 2, GY); g.fill();
       }
     }
   };
@@ -276,7 +284,10 @@
       const k = b.windup / WINDUP;
       g.strokeStyle = rgba('#ffffff', 0.85 - k * 0.5); g.lineWidth = 2.5;
       g.beginPath(); g.arc(x, cy, b.w * 0.55 + 46 * k, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = col; g.font = `900 22px ${E.FONT}`; g.textAlign = 'center'; g.fillText('!', x, cy - b.h / 2 - 22);
+      // Triangle d'alerte rouge, identique pour tous les boss.
+      const ty = cy - b.h / 2 - 30;
+      g.fillStyle = DANGER; g.beginPath(); g.moveTo(x, ty - 18); g.lineTo(x + 18, ty + 12); g.lineTo(x - 18, ty + 12); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.font = `900 18px ${E.FONT}`; g.textAlign = 'center'; g.fillText('!', x, ty + 8);
       const sq = 1 + 0.06 * Math.sin(clock * 40);
       g.translate(x, cy); g.scale(sq, 2 - sq); g.translate(-x, -cy);
     }

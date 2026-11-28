@@ -547,3 +547,35 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-color: var(--gold); font-weight: 800; font-size: 13px; }
 .update-bar[hidden] { display: none; }
 .update-bar .btn { min-height: 44px; }
+
+/* ───── Lot 3 : lisibilité, premier lancement, tutoriel, avis ───── */
+.mode .go { justify-self: start; order: 9; margin-top: 4px; padding: 5px 12px; border-radius: 99px; background: #fff; color: #14063a; font: 900 12px var(--font); letter-spacing: .12em; }
+#startBtn { min-height: 60px; animation: pulse-go 1.8s ease-in-out infinite; }
+@keyframes pulse-go { 50% { transform: scale(1.025); filter: brightness(1.15); } }
+@media (orientation: landscape) and (max-height: 560px) { .mode .go { display: none; } }
+#touchBattle .tc-btn { border-color: rgba(255, 255, 255, .7); background: rgba(10, 4, 30, .72); text-shadow: 0 1px 3px #000; }
+#touchBattle .tc-attack { border-color: var(--theme); display: grid; place-content: center; justify-items: center; line-height: 1; }
+.tc-attack small { font-size: 9px; letter-spacing: .08em; }
+.tabs button { min-height: 44px; }
+.sheet h3 { margin-top: 18px; }
+.sheet .setline { row-gap: 10px; }
+.ob-name { width: 100%; font: 800 18px var(--font); text-align: center; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--ink); user-select: text; -webkit-user-select: text; touch-action: auto; }
+#onboard { background: rgba(5, 1, 18, .82); }
+.tuto { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); top: calc(max(12px, var(--safe-t)) + 92px); width: min(92vw, 420px); display: grid; gap: 6px; text-align: center; border-color: var(--cyan); }
+.tuto[hidden] { display: none; }
+.tuto b { font: italic 900 20px var(--display); } .tuto p { margin: 0; font-size: 14px; line-height: 1.4; } .tuto small { color: var(--gold); font-weight: 800; }
+.tuto .btn { min-height: 44px; }
+@media (orientation: landscape) and (max-height: 560px) { .tuto { top: max(6px, var(--safe-t)); width: min(60vw, 420px); padding: 8px 12px; gap: 3px; } .tuto b { font-size: 15px; } .tuto p { font-size: 12px; } }
+#fbText { width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--ink); font: 600 16px var(--font); resize: vertical; user-select: text; -webkit-user-select: text; touch-action: auto; }
+#settings.in-pause .menu-only { display: none; }
+#pause .row { flex-direction: column; align-items: stretch; }
+/* Barre du boss */
+#bossPct { display: block; font: 900 12px var(--font); font-style: normal; text-shadow: 0 1px 3px #000; margin-top: 2px; }
+#bossBar.hurt .boss-track { border-color: #fff; box-shadow: 0 0 16px #fff; }
+.boss-track i { background: linear-gradient(90deg, #b44dff, #ff2e4c); }
+/* Succès */
+.ach.tier-bronze { --tier: #e09a5f; } .ach.tier-silver { --tier: #cfd9ee; } .ach.tier-gold { --tier: #ffd34d; }
+.ach { border-left: 5px solid var(--tier, var(--line)); }
+.ach .rw { display: grid; gap: 3px; justify-items: end; }
+.ach .tier { color: var(--tier); font-size: 10px; letter-spacing: .14em; }
+.ach-count { display: block; margin-top: 2px; }

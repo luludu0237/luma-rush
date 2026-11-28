@@ -33,11 +33,11 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -50,6 +50,16 @@
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = 'rgba(255,255,255,0.08)'; g.beginPath(); g.ellipse(35, 60, 18, 4, 0, 0, Math.PI * 2); g.fill();
     E.drawChar(g, charId, 35, 60, Object.assign({ st: 'idle', t: 0.4, runT: 0.6, ant: 0.35, facing: 1 }, pose || {}), E.palette(charId, skinId || 'default', 3.75));
+    return c;
+  }
+  function bossCanvas(def, hidden, size) {
+    const c = E.makeCanvas(size * 2, size * 2), g = c.getContext('2d');
+    c.style.width = c.style.height = size + 'px'; c.setAttribute('aria-label', hidden ? 'Boss inconnu' : def.name);
+    const b = LR.B.create(def, 'battle', 1, 1); b.x = 0; b.alt = 0; b.state = 'fight'; b.t = 1.2;
+    const k = (size * 2) / (Math.max(b.w, b.h) * 1.75), cy = E.GY - b.alt - (LR.B.box(b).y === b.alt ? b.h / 2 : 0);
+    g.setTransform(k, 0, 0, k, size, size - cy * k);
+    LR.B.draw(g, b, 1.2);
+    if (hidden) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#0b0618'; g.fillRect(0, 0, c.width, c.height); }
     return c;
   }
   const gem = (r, size) => E.gemEl(r, size || 22);
@@ -285,8 +295,7 @@
     }
     if (colTab === 'boss') for (const b of D.BOSSES) {
       const st = save.bosses[b.id] || { kills: 0, seen: 0 }; tot++; if (st.kills) n++;
-      const art = el('div'); art.style.cssText = `width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,${b.col}88,transparent 70%);display:grid;place-items:center;font:italic 900 30px var(--display);color:#fff;text-shadow:0 0 18px ${b.col}`;
-      art.textContent = st.seen ? b.name.split(' ').map(w => w[0]).join('').slice(0, 2) : '?';
+      const art = bossCanvas(b, !st.seen, 96);
       grid.append(card({ art, name: st.seen ? b.name : '???', rarity: b.secret ? 'mythic' : b.rare ? 'legendary' : 'epic', desc: st.seen ? b.lore : b.secret ? 'On dit qu’une salle cachée existe…' : 'Pas encore rencontré.',
         perk: st.seen ? `Rencontré ${st.seen}× · vaincu ${st.kills}×` : '', cls: st.kills ? '' : 'locked', status: st.kills ? 'VAINCU' : st.seen ? 'À VAINCRE' : 'INCONNU' }));
     }
@@ -309,16 +318,24 @@
 
   // ───────────── Succès ─────────────
   const rewardText = r => [r.coins ? `+${fmt(r.coins)} ◆` : '', r.loot ? `objet ${RNAME(r.loot === 'boss' ? 'rare' : r.loot)}+` : '', r.skin ? 'skin' : '', r.char ? 'personnage' : '', r.theme ? 'thème' : '', r.xp ? `+${r.xp} XP` : ''].filter(Boolean).join(' · ');
+  const TIER = { bronze: 'BRONZE', silver: 'ARGENT', gold: 'OR' };
   RENDER.achievements = function () {
     const host = $('achList'); host.textContent = '';
     let n = 0;
-    for (const a of D.ACHIEVEMENTS) {
-      const done = !!save.ach[a.id]; if (done) n++;
-      const row = el('div', 'ach' + (done ? ' done' : '')), m = el('div', 'medal');
-      m.append(E.wingEl(a.secret ? 3 : done ? 1 : 0, 54));
-      const body = el('div'); body.append(el('b', null, a.secret && !done ? '???' : a.name), el('small', null, a.secret && !done ? 'Succès secret : continue d’explorer' : a.desc));
-      row.append(m, body, el('div', 'rw', done ? '✓ OBTENU' : a.secret ? '???' : rewardText(a.reward)));
-      host.append(row);
+    for (const [cat, catName] of D.ACH_CATEGORIES) {
+      const list = D.ACHIEVEMENTS.map(a => [a, D.achInfo(a, save)]).filter(x => x[1].cat === cat);
+      host.append(el('h3', null, `${catName} · ${list.filter(x => x[1].done).length}/${list.length}`));
+      list.sort((x, y) => x[1].done - y[1].done || y[1].cur / y[1].goal - x[1].cur / x[1].goal); // les plus proches d'abord
+      for (const [a, info] of list) {
+        const done = info.done, hidden = a.secret && !done; if (done) n++;
+        const row = el('div', 'ach tier-' + info.tier + (done ? ' done' : '')), m = el('div', 'medal');
+        m.append(E.wingEl({ bronze: 0, silver: 1, gold: 3 }[info.tier], 54));
+        const body = el('div'); body.append(el('b', null, hidden ? '???' : a.name), el('small', null, hidden ? 'Succès secret : continue d’explorer' : a.desc));
+        if (!done && !hidden && info.goal > 1) { const bar = el('div', 'bar'), fill = el('i'); fill.style.width = (info.cur / info.goal) * 100 + '%'; bar.append(fill); body.append(bar, el('small', 'ach-count', `${fmt(info.cur)} / ${fmt(info.goal)}`)); }
+        const rw = el('div', 'rw'); rw.append(el('span', 'tier', TIER[info.tier]), el('span', null, done ? '✓ OBTENU' : hidden ? '???' : rewardText(a.reward)));
+        row.append(m, body, rw);
+        host.append(row);
+      }
     }
     $('achTotal').textContent = `${n}/${D.ACHIEVEMENTS.length}`;
   };
@@ -358,6 +375,8 @@
   // ───────────── Réglages ─────────────
   RENDER.settings = function () {
     renderInstall();
+    $('settings').classList.toggle('in-pause', state === 'pause');
+    $('vibrateChk').checked = save.opts.vibrate; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -460,6 +479,7 @@
   }
   function toMenu() {
     C.unmount(); if (E.touchMode) { E.touchMode = null; E.resize(); }
+    tutoStep = -1; $('tuto').hidden = true;
     mode = null; state = 'menu'; Run.start(true); E.override = null; E.setZone(0, true); E.music.hot = false; E.music.boss = false;
     clearBanner(); UI.bossBar(null); LR.B.clear();
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on');
@@ -539,7 +559,11 @@
       s.btn.classList.toggle('ready', !s.passive && s.cd <= 0); s.btn.classList.toggle('active', s.active > 0);
     }
     if (E.touchMode) C.visible(state === 'play' || state === 'resume');
-    if (bossRef) $('bossFill').style.width = Math.max(0, (bossRef.hp / bossRef.maxHp) * 100) + '%';
+    if (bossRef) {
+      const k = Math.max(0, (bossRef.hp / bossRef.maxHp) * 100), bar = $('bossBar');
+      $('bossFill').style.width = k + '%'; setT('bossPct', Math.ceil(k) + ' %');
+      bar.classList.toggle('hurt', bossRef.hurt > 0);
+    }
   }
 
   // ───────────── Commandes ─────────────
@@ -590,6 +614,8 @@
     }
     if (state === 'resume' || state === 'dying' || state === 'modal') { if (action || k === 'Space') e.preventDefault(); return; }
     if (state === 'preview') { if (k === 'Escape') closeTouchEditor(); return; }
+    if (screen === 'onboard' && $('onboard').classList.contains('on')) return;
+    if (state === 'pause' && !$('pause').classList.contains('on')) { if (k === 'Escape') show('pause'); return; }
     if (state === 'menu') secretKeys(e);
     const onBtn = document.activeElement && document.activeElement.tagName === 'BUTTON';
     if ((k === 'Space' || k === 'Enter') && onBtn) return; // le bouton focalisé gère lui-même l'activation
@@ -687,7 +713,72 @@
   $('groupBoardBtn').onclick = () => groupBoard(false);
   $('resGroupBtn').onclick = () => { if (!overReady) return; toMenu(); groupBoard(true); };
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
-  document.querySelectorAll('[data-back]').forEach(b => { b.onclick = () => { E.sfx('click'); RENDER.hub(); show('hub'); }; });
+  // Retour : vers la pause si l'écran a été ouvert pendant une partie, sinon vers le menu.
+  function back() { E.sfx('click'); if (state === 'pause') { show('pause'); return; } RENDER.hub(); show('hub'); }
+  document.querySelectorAll('[data-back]').forEach(b => { b.onclick = back; });
+  $('pauseSettingsBtn').onclick = () => go('settings');
+  $('pauseFeedbackBtn').onclick = () => openFeedback();
+  $('feedbackBtn').onclick = () => openFeedback();
+  $('fbBack').onclick = back;
+  $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
+  $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
+  $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };
+
+  // ───────────── Avis ─────────────
+  let fbType = 'bug';
+  function openFeedback() { renderFeedback(); go('feedback'); }
+  const fbDevice = () => D.deviceLabel(navigator.userAgent, innerWidth, innerHeight, navigator.maxTouchPoints || 0);
+  function renderFeedback() {
+    tabs($('fbTabs'), [['bug', 'SIGNALER UN BUG'], ['idea', 'PROPOSER UNE IDÉE']], fbType, t => { fbType = t; renderFeedback(); });
+    $('fbMeta').textContent = `Ajouté au message : ${save.profile.name} · version ${D.VERSION} · ${fbDevice()}`;
+  }
+  const fbMessage = () => { if ($('fbText').value.trim().length < 5) { E.sfx('nope'); UI.toast('Écris d’abord ton message', '✕'); return null; } return D.feedbackText({ type: fbType, text: $('fbText').value, name: save.profile.name, device: fbDevice() }); };
+  const copyText = (text, ok) => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).then(() => UI.toast(ok, '✓'), () => UI.toast('Copie impossible', '✕')) : UI.toast('Copie impossible', '✕'));
+  $('fbCopy').onclick = () => { const t = fbMessage(); if (t) copyText(t, 'Message copié'); };
+  $('fbShare').onclick = () => { const t = fbMessage(); if (!t) return; if (navigator.share) navigator.share({ text: t }).catch(e => { if (e.name !== 'AbortError') copyText(t, 'Message copié'); }); else copyText(t, 'Partage indisponible : message copié'); };
+
+  // ───────────── Premier lancement : pseudo obligatoire, puis tutoriel ─────────────
+  function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
+  function boot() {
+    if (!save.flags.pseudoOk && D.checkName(save.profile.name).ok) { save.flags.pseudoOk = true; P.persist(); }
+    if (!save.flags.pseudoOk) { show('onboard'); return; }
+    welcome(); if (UI.afterBoot) UI.afterBoot();
+  }
+  function confirmName() {
+    const r = D.checkName($('obName').value);
+    if (!r.ok) { $('obError').textContent = r.reason; E.sfx('nope'); return; }
+    save.profile.name = r.name; save.flags.pseudoOk = true; P.persist(); E.sfx('power');
+    RENDER.hub(); show('hub'); welcome();
+    if (!save.stats.games) startTutorial(); else if (UI.afterBoot) UI.afterBoot();
+  }
+  $('obOk').onclick = confirmName;
+  $('obName').onkeydown = e => { if (e.key === 'Enter') confirmName(); };
+
+  let tutoStep = -1;
+  function startTutorial() {
+    E.unlockAudio();
+    mode = 'run'; lastOpts = {}; P.game = null; // aucune partie comptée : ni statistiques, ni missions, ni record
+    G.begin('run'); C.unmount(); E.touchMode = touchModeFor('run'); E.resize();
+    Run.tapControls = isTouch && save.runControls === 'tap';
+    Run.start(false, false); Run.get().tutorial = true; E.clearFx(); clearBanner();
+    state = 'play'; show(null); $('hud').classList.add('on'); $('hHearts').hidden = true; $('hPows').hidden = true; $('hLives').hidden = true;
+    setupControls(); for (const k in hudCache) delete hudCache[k];
+    tutoStep = 0; renderTutorial();
+  }
+  function renderTutorial() {
+    const s = D.TUTORIAL[tutoStep];
+    $('tuto').hidden = false; $('tutoHello').textContent = `Bienvenue ${save.profile.name} !`; $('tutoDone').hidden = !!s;
+    $('tutoTitle').textContent = s ? `${tutoStep + 1}/${D.TUTORIAL.length} · ${s.title}` : 'Bravo, tu es prêt !';
+    $('tutoText').textContent = s ? (isTouch ? s.touch : s.keys + ` (${C.keysText('run', s.key === 'slide' ? 'slide' : 'jump')})`)
+      : 'En BATTLE : le joystick pour bouger, ⚔ pour attaquer, ESQUIVE pour éviter. Rouge et violet blessent ; cyan et doré t’aident.';
+  }
+  function stepTutorial() {
+    const s = D.TUTORIAL[tutoStep];
+    if (s && s.done(Run.player(), G.mods.airJumps)) { tutoStep++; E.sfx('mission'); renderTutorial(); }
+  }
+  function endTutorial() { if (tutoStep < 0) return; tutoStep = -1; $('tuto').hidden = true; toMenu(); }
+  $('tutoSkip').onclick = endTutorial; $('tutoDone').onclick = endTutorial;
+  $('tutoBtn').onclick = startTutorial;
   $('settingsBtn').onclick = () => go('settings');
   $('profile').onclick = () => go('profilePage');
   $('profileBtn').onclick = () => go('profilePage');
@@ -728,7 +819,7 @@
   });
   function applyOpts() {
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
-    Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake });
+    Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale });
     E.applyMusic();
   }
   function showBoosts() {
@@ -766,6 +857,7 @@
       for (let i = 0; i < n; i++) M.update(dt / n);
     }
     if (state === 'play' && mode === 'battle' && Bt.needsBoost()) showBoosts();
+    if (state === 'play' && tutoStep >= 0) stepTutorial();
     if (state === 'play' && E.watchFrame(rdt)) UI.toast('Rendu allégé pour rester fluide', '⚡');
     if (mode && state !== 'menu' && state !== 'over' && state !== 'preview') { if (hintT > 0 && state === 'play') hintT -= rdt; updHUD(); }
     if (overAnim) {
@@ -840,7 +932,7 @@
   const t0 = performance.now();
   const hideSplash = () => setTimeout(() => $('splash').classList.add('gone'), Math.max(0, 700 - (performance.now() - t0)));
   setTimeout(hideSplash, 8000); // filet de sécurité si une image tarde
-  E.loadAssets(() => { if (E.assetErrors.length) UI.toast('Images manquantes : dessin de secours utilisé', '⚠'); if (state === 'menu') RENDER[screen](); hideSplash(); },
+  E.loadAssets(() => { if (E.assetErrors.length) UI.toast('Images manquantes : dessin de secours utilisé', '⚠'); if (state === 'menu' && RENDER[screen]) RENDER[screen](); hideSplash(); },
     k => { $('spFill').style.width = Math.round(k * 100) + '%'; });
   applyOpts();
   E.resize();
@@ -848,5 +940,6 @@
   Run.start(true);
   for (const w of P.warnings) UI.toast(w, 'ℹ');
   RENDER.hub(); show('hub');
+  boot();
   requestAnimationFrame(frame);
 })(window.LR = window.LR || {});
