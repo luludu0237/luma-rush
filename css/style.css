@@ -603,3 +603,12 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 #news { background: rgba(5, 1, 18, .78); z-index: 8; }
 .news ul { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; text-align: left; }
 #hub .logo { filter: drop-shadow(0 0 14px rgba(62, 242, 255, .25)); }
+.ach { grid-template-columns: 56px minmax(0, 1fr) auto; }
+.ach .rw { max-width: 34vw; }
+@media (max-width: 360px) { .ach { gap: 8px; padding: 10px 8px; grid-template-columns: 40px minmax(0, 1fr) auto; } .ach .medal { width: 40px; } }
+/* Neuf boutons au menu (AVIS ajouté) : 5 par ligne sur grand écran et en paysage, 3 par ligne en portrait étroit. */
+@media (min-width: 561px) { .navgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 560px) {
+  .navgrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  #hubDiff { order: 1; } /* sous les trois modes, qui restent côte à côte */
+}
