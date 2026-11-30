@@ -23,3 +23,7 @@ Aucun ne contacte le projet en ligne. Activation réelle : voir `ACTIVATION-COMP
 Tout nouveau texte affiché doit être ajouté à `js/lang-en.js` : `tests/langues.test.js` vérifie le catalogue et la page.
 
 À chaque nouvelle version : `VERSION` (`js/data.js` et `sw.js`), les `?v=` d'`index.html` et la liste `NEWS`.
+
+`node tests/save-chrome.js` sauvegarde une partie dans Chrome, **quitte puis relance** Chrome avec le même profil
+et vérifie la reprise (BATTLE dès la vague 1, RUN, abandon). `tests/gameplay36.test.js` (inclus dans `node --test`)
+couvre les ennemis hors écran ou coincés, les plateformes, les maps toutes les 10 vagues et le squelette.

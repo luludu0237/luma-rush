@@ -81,15 +81,16 @@ const $ = id => `document.getElementById('${id}')`;
     await c.run(`${$('resumeGameBtn')}.click(); return 1;`);
     await c.until("LR.UI.state() === 'play' && LR.Battle.get().wave === 2", 'reprise à la vague 2', 20000);
     assert.deepEqual(await c.run('const W = LR.Battle.get(), s = LR.Battle.snapshot(2); return { wave: W.wave, score: W.score >= ' + kept.score + ', coins: W.coins >= ' + kept.coins + ', boost: JSON.stringify(s.boost) };'), { wave: 2, score: true, coins: true, boost: kept.boost });
-    await c.reload(); await c.until(`${$('hub')}.classList.contains('on')`, 'menu');
-    assert.equal(await c.run(`return ${$('resumeBox')}.hidden === false && !LR.P.save.resume.used;`), false, 'le même point ne se reprend pas deux fois');
-    step('actualisation en pleine partie : reprise une seule fois, même vague, même build ; ensuite la partie est comptée');
+    await c.reload(); await c.until(`!${$('resumeBox')}.hidden && ${$('hub')}.classList.contains('on')`, 'toujours reprenable après une 2e fermeture');
+    await c.run(`${$('settleBtn')}.click(); return 1;`);
+    assert.equal(await c.run('return LR.P.save.resume;'), null);
+    step('actualisation en pleine partie : même vague, même build, aucune perte après deux fermetures');
     await closeReveals();
 
     // Chaque arme tire réellement et blesse, à l'écran.
     const fired = await c.run(`const out = {}; for (const w of LR.D.WEAPONS) { LR.P.save.weapon = w.id; LR.P.save.char = 'luma'; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 80)); ${$('startBtn')}.click(); await new Promise(r => setTimeout(r, 120));
       const Bt = LR.Battle, W = Bt.get(), P = Bt.player(); P.inv = 999; Bt.preview(); const V = Bt.get(), Q = Bt.player(); Q.inv = 999; V.phase = 'preview'; const hp0 = V.enemies.reduce((a, e) => a + e.hp, 0); Bt.pressAttack(); await new Promise(r => setTimeout(r, 1300)); Bt.releaseAttack(); out[w.id] = Math.round(hp0 - V.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0));
-      ${$('pauseBtn')}.click(); await new Promise(r => setTimeout(r, 120)); ${$('quitBtn')}.click(); for (let i = 0; i < 60 && LR.UI.state() !== 'over'; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 1100)); while (${$('reveal')}.classList.contains('on')) { ${$('rvOk')}.click(); await new Promise(r => setTimeout(r, 50)); } ${$('resMenuBtn')}.click(); await new Promise(r => setTimeout(r, 150)); } return out;`);
+      ${$('pauseBtn')}.click(); await new Promise(r => setTimeout(r, 120)); ${$('quitBtn')}.click(); if (${$('confirm')}.classList.contains('on')) ${$('cfYes')}.click(); for (let i = 0; i < 60 && LR.UI.state() !== 'over'; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 1100)); while (${$('reveal')}.classList.contains('on')) { ${$('rvOk')}.click(); await new Promise(r => setTimeout(r, 50)); } ${$('resMenuBtn')}.click(); await new Promise(r => setTimeout(r, 150)); } return out;`);
     for (const [id, dmg] of Object.entries(fired)) assert.ok(dmg > 0, `${id} n’a rien touché`);
     step(`armes : les ${Object.keys(fired).length} tirent et blessent à l’écran`);
 

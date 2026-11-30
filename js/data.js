@@ -676,12 +676,14 @@
   // demanderait d'enregistrer tout le terrain.
   const finite = (v, max = 1e9) => (Number.isFinite(v) && v >= 0 ? Math.min(max, v) : 0);
   L.cleanCheckpoint = function (c) {
-    if (!isObj(c) || c.v !== 1 || !isObj(c.battle) || !isObj(c.game) || typeof c.game.id !== 'string') return null;
-    const b = c.battle;
-    if (!(finite(b.wave) >= 1) || !isObj(b.boost) || !(finite(b.maxHp, 60) >= 1) || !(finite(b.hp, 60) >= 1) || !byId(CHARACTERS, b.char)) return null;
+    if (!isObj(c) || c.v !== 1 || !isObj(c.game) || typeof c.game.id !== 'string') return null;
+    const b = c.run || c.battle;
+    if (!isObj(b) || !byId(CHARACTERS, b.char)) return null;
+    if (c.run) return isObj(b.sum) && isObj(b.keep) && b.sum.mode === 'run' && Number.isFinite(b.keep.dist) && b.keep.dist >= 0 ? c : null;
+    if (!(finite(b.wave) >= 1) || !isObj(b.boost) || !(finite(b.maxHp, 60) >= 1) || !(finite(b.hp, 60) >= 1)) return null;
     return c;
   };
-  L.checkpointSummary = c => ({ mode: 'battle', score: finite(c.battle.score), wave: finite(c.battle.wave), kills: finite(c.battle.kills), coins: finite(c.battle.coins), greed: !!c.battle.boost.greed, bosses: finite(c.battle.bossCount), perfect: finite(c.battle.perfect), rankStart: finite(c.battle.rankStart) || 1 });
+  L.checkpointSummary = c => (c.run ? Object.assign({}, c.run.sum) : ({ mode: 'battle', score: finite(c.battle.score), wave: finite(c.battle.wave), kills: finite(c.battle.kills), coins: finite(c.battle.coins), greed: !!c.battle.boost.greed, bosses: finite(c.battle.bossCount), perfect: finite(c.battle.perfect), rankStart: finite(c.battle.rankStart) || 1 }));
   // Progression comparable de deux sauvegardes : sert à ne jamais remplacer une copie de secours par moins avancé.
   L.progressScore = s => (isObj(s) ? finite(s.xp) + finite(isObj(s.stats) ? s.stats.games : 0) * 10 + (Array.isArray(s.chars) ? s.chars.length : 0) * 50 + (Array.isArray(s.items) ? s.items.length : 0) * 20 : -1);
 

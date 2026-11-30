@@ -58,7 +58,7 @@ const on = id => `${$(id)}.classList.contains('on')`;
     await A.sees('/différents/', 'mots de passe différents');
     const before = server.mail.count();
     await A.submit({ acEmail: 'ana@luma.test', acPseudo: 'Ancien_Pro', acPassword: 'motdepasse-123', acPassword2: 'motdepasse-123' });
-    await A.sees('/Vérifie ta boîte e-mail/', 'e-mail envoyé');
+    await A.sees('/Demande enregistrée/', 'demande prise en compte'); await A.sees('/Serveur de test local : aucun e-mail réel n’est envoyé/', 'mode local signalé');
     step('Mac : inscription par l’interface (mots de passe différents refusés), e-mail de confirmation envoyé');
     const link = await server.mail.link('ana@luma.test', before);
     await mac.send('Page.navigate', { url: link }); await sleep(800); await mac.ready();
@@ -97,7 +97,7 @@ const on = id => `${$(id)}.classList.contains('on')`;
     // Une partie reste jouable sans serveur.
     await phone.run(`${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 150)); ${$('startBtn')}.click(); await new Promise(r => setTimeout(r, 400)); return 1;`);
     await phone.until("LR.UI.state() === 'play'", 'partie hors ligne');
-    await phone.run(`${$('pauseBtn')}.click(); await new Promise(r => setTimeout(r, 150)); ${$('quitBtn')}.click(); for (let i = 0; i < 100 && LR.UI.state() !== 'over'; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 1300)); while (${$('reveal')}.classList.contains('on')) { ${$('rvOk')}.click(); await new Promise(r => setTimeout(r, 60)); } ${$('resMenuBtn')}.click(); return 1;`);
+    await phone.run(`${$('pauseBtn')}.click(); await new Promise(r => setTimeout(r, 150)); ${$('quitBtn')}.click(); if (${$('confirm')}.classList.contains('on')) ${$('cfYes')}.click(); for (let i = 0; i < 100 && LR.UI.state() !== 'over'; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 1300)); while (${$('reveal')}.classList.contains('on')) { ${$('rvOk')}.click(); await new Promise(r => setTimeout(r, 60)); } ${$('resMenuBtn')}.click(); return 1;`);
     assert.equal(server.sql(online), '4321', 'rien n’a pu partir');
     server.gateway.offline = false;
     await phone.run("dispatchEvent(new Event('online')); return 1;"); await B.synced();
@@ -142,7 +142,7 @@ const on = id => `${$(id)}.classList.contains('on')`;
     // ───── Mot de passe oublié ─────
     await B.button('MOT DE PASSE OUBLIÉ ?');
     const n = server.mail.count(); await sleep(1200);
-    await B.submit({ acEmail: 'ana@luma.test' }); await B.sees('/Vérifie ta boîte e-mail/', 'lien envoyé');
+    await B.submit({ acEmail: 'ana@luma.test' }); await B.sees('/Demande enregistrée/', 'demande de lien'); await B.sees('/aucun e-mail réel/', 'mode local signalé');
     await phone.send('Page.navigate', { url: await server.mail.link('ana@luma.test', n) }); await sleep(800); await phone.ready();
     await phone.until(`${on('account')} && /Nouveau mot de passe/.test(${$('accountBox')}.innerText)`, 'nouveau mot de passe', 30000);
     assert.ok(!(await phone.run('return location.href;')).includes('token'));

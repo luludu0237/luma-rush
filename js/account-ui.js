@@ -4,6 +4,10 @@
   const A = LR.Account, D = LR.D, E = LR.E, P = LR.P, UI = LR.UI, U = (LR.AccountUI = {});
   const $ = E.$, save = P.save;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  // Le jeu sait seulement que le serveur a accepté la demande : il ne peut pas savoir si un e-mail est parti ni arrivé.
+  const mailNote = () => (/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(LR.CONFIG.supabaseUrl || '')
+    ? el('p', 'ac-error', 'Serveur de test local : aucun e-mail réel n’est envoyé. Les messages sont capturés sur cet ordinateur et n’arrivent dans aucune boîte.')
+    : el('p', 'hint', 'Le jeu ne peut pas confirmer qu’un e-mail est parti ni qu’il est arrivé. Attends quelques minutes et regarde aussi les courriers indésirables.'));
   const mine = (node) => { node.setAttribute('translate', 'no'); return node; }; // donnée du joueur : jamais traduite
 
   // Lien d'e-mail : lu puis retiré de l'adresse immédiatement (il contient la session).
@@ -160,9 +164,9 @@
         button('J’AI DÉJÀ UN COMPTE', 'ac-link', () => to('login')));
     },
     sent(box) {
-      box.append(el('h3', null, 'Vérifie ta boîte e-mail'), el('p', 'ac-intro', 'Si cette adresse peut être inscrite, un e-mail de confirmation vient d’être envoyé. Ouvre le lien, puis reviens te connecter. Pense au dossier des courriers indésirables.'), mine(el('p', 'ac-email', email)));
+      box.append(el('h3', null, 'Confirme ton adresse'), el('p', 'ac-intro', 'Demande enregistrée. Si cette adresse peut être inscrite, le serveur doit envoyer un lien de confirmation : ouvre-le, puis reviens te connecter.'), mailNote(), mine(el('p', 'ac-email', email)));
       const err = el('p', 'field-error'); err.id = 'acError';
-      box.append(err, button('SE CONNECTER', 'primary', () => to('login')), button('RENVOYER L’E-MAIL', '', () => act(async () => { await client.resend(email, redirect()); UI.toast('E-mail renvoyé', '✓'); })));
+      box.append(err, button('SE CONNECTER', 'primary', () => to('login')), button('RENVOYER L’E-MAIL', '', () => act(async () => { await client.resend(email, redirect()); UI.toast('Nouvelle demande transmise au serveur', '✓'); })));
     },
     forgot(box) {
       box.append(el('p', 'ac-intro', 'Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.'));
@@ -170,7 +174,7 @@
       box.append(button('RETOUR À LA CONNEXION', 'ac-link', () => to('login')));
     },
     'recover-sent'(box) {
-      box.append(el('h3', null, 'Vérifie ta boîte e-mail'), el('p', 'ac-intro', 'Si un compte existe avec cette adresse, un lien vient d’être envoyé. Après avoir choisi ton nouveau mot de passe, connecte-toi dans le jeu.'), button('SE CONNECTER', 'primary', () => to('login')));
+      box.append(el('h3', null, 'Nouveau mot de passe'), el('p', 'ac-intro', 'Demande enregistrée. Si un compte existe avec cette adresse, le serveur doit envoyer un lien. Après avoir choisi ton nouveau mot de passe, connecte-toi dans le jeu.'), mailNote(), button('SE CONNECTER', 'primary', () => to('login')));
     },
     // Arrivée par le lien de confirmation : le joueur voit de quel compte il s'agit avant tout.
     'confirm-link'(box) {

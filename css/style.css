@@ -64,6 +64,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
 #pause, #results, #boost, #confirm { background: rgba(5, 1, 18, .66); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 #reveal { background: rgba(3, 0, 12, .82); z-index: 8; }
 #confirm { z-index: 9; }
+#pauseNote { margin: 0; max-width: 320px; font-size: 13px; line-height: 1.35; text-align: center; color: #4dffb8; } #pauseNote.error { color: #ffb13e; font-weight: 800; } #pauseNote[hidden] { display: none; }
 
 /* Hub */
 .hub { width: min(100%, 1120px); display: grid; gap: 14px; }

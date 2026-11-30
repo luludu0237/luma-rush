@@ -173,32 +173,38 @@
     return got;
   };
   // ───────────── Partie en cours ─────────────
-  // Écrit au début de chaque vague ; l'identifiant de partie est repris, donc aucune récompense ne peut être touchée deux fois.
-  P.checkpoint = function (battle) {
-    const g = P.game; if (!g || g.ended) return;
-    // Une vague déjà reprise reste marquée : le jeu réécrit son point au redémarrage de la vague, sans rendre un nouvel essai.
-    const prev = save.resume, used = !!(prev && prev.used && prev.game.id === g.id && prev.battle.wave === battle.wave);
-    save.resume = { v: 1, at: Date.now(), used, game: { id: g.id, stats: Object.assign({}, g.stats), elapsed: Math.round(performance.now() - g.t0) }, battle };
-    P.persist();
+  // BATTLE : écrit au début de chaque vague. RUN : à la pause, à la mise en arrière-plan et toutes les quelques secondes.
+  // L'identifiant de partie est repris, donc aucune récompense ne peut être touchée deux fois. Renvoie false si rien n'a pu être écrit.
+  P.checkpoint = function (data) {
+    const g = P.game; if (!g || g.ended) return false;
+    const c = { v: 1, at: Date.now(), game: { id: g.id, easy: !!g.easy, stats: Object.assign({}, g.stats), elapsed: Math.round(performance.now() - g.t0) } };
+    c[g.mode === 'run' ? 'run' : 'battle'] = data;
+    save.resume = c;
+    return P.persist();
   };
-  const revive = c => { P.game = { mode: 'battle', easy: false, id: c.game.id, stats: Object.assign({}, c.game.stats), t0: performance.now() - (c.game.elapsed || 0), bosses: 0 }; };
-  // Reprendre : une seule fois par point de reprise, pour qu'on ne puisse pas rejouer une vague perdue à volonté.
+  const revive = c => { P.game = { mode: c.run ? 'run' : 'battle', easy: !!c.game.easy, id: c.game.id, stats: Object.assign({}, c.game.stats), t0: performance.now() - (c.game.elapsed || 0), bosses: 0 }; };
+  // La sauvegarde reste en place jusqu'à la fin de la partie : refermer le jeu ne fait jamais perdre la progression.
   P.resume = function () {
-    const c = save.resume; if (!c || c.used) return null;
-    c.used = true; revive(c); P.persist();
-    return c.battle;
+    const c = save.resume; if (!c || c.dead) return null;
+    revive(c); P.persist();
+    return c.run || c.battle;
   };
-  // Abandonner (ou point de reprise déjà utilisé) : la partie est comptée normalement, les gains ne sont pas perdus.
+  // La partie est perdue : sa sauvegarde ne peut plus être reprise, même si le jeu est fermé pendant l'animation.
+  P.noteDeath = function () {
+    const c = save.resume, g = P.game; if (!c || !g || c.game.id !== g.id) return;
+    c.dead = true; P.persist();
+  };
+  // Terminer une partie sauvegardée : elle est comptée normalement, les gains ne sont pas perdus.
   P.settle = function (mods) {
     const c = save.resume; if (!c) return null;
     revive(c); save.resume = null;
-    return P.endGame(D.checkpointSummary(c), mods || D.mods(save, c.battle.char));
+    return P.endGame(D.checkpointSummary(c), mods || D.mods(save, (c.run || c.battle).char));
   };
   // Fin de partie : éclats (avec bonus), XP, statistiques, records, classement. Renvoie le résumé affiché.
   P.endGame = function (sum, mods) {
     const g = P.game; if (!g || g.ended) return null;
     g.ended = true;
-    if (g.mode === 'battle' && save.resume && save.resume.game.id === g.id) save.resume = null;
+    if (save.resume && save.resume.game.id === g.id) save.resume = null;
     const tip = D.noteDefeat(save, sum);
     if (g.easy) return Object.assign(endEasy(g, sum, mods), { tip });
     const hard = !!sum.hard, gains = hard ? D.DIFFICULTIES.hard.gains : 1;

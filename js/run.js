@@ -73,7 +73,8 @@
       slideQ: false, fast: false, runT: 0, squash: 0, blinkT: 2, blink: 0, ant: 0.35, antV: 0, spin: 0, trail: [], dead: false, jet: 0, deadT: 0, victoryT: 0,
     };
     B.clear();
-    if (!demo) { E.setZone(0); E.override = null; }
+    E.override = null; E.setScene(); // le décor d'une map de BATTLE ne suit ni au menu ni en RUN
+    if (!demo) E.setZone(0);
   };
   const mult = () => R.mult * (R.power.x2 > 0 ? 2 : 1) * (R.power.star > 0 ? 3 : 1) * (R.event && R.event.id === 'warp' ? 2 : 1);
   Run.mult = mult;
@@ -523,6 +524,13 @@
     LR.UI.onDeath();
   }
   // Résumé transmis à l'écran de fin.
+  // Sauvegarde d'une course : ce qui définit la progression. La piste (obstacles, tirs) repart vide à la reprise.
+  const KEEP = ['t', 'dist', 'score', 'coins', 'tier', 'livesUsed', 'nextPower', 'nextEvent', 'lastEvent', 'nextMilestone', 'nextBoss', 'bossCount', 'recordDone', 'usedShieldPower', 'eggDone', 'capsules', 'eclipse', 'greed'];
+  Run.snapshot = () => ({ char: G.charId, loadout: (G.slots || []).map(s => (s ? s.id : null)), relics: save().relics.slice(), sum: Run.summary(), keep: Object.fromEntries(KEEP.map(k => [k, R[k]])) });
+  Run.restore = function (c) {
+    for (const k of KEEP) if (c.keep[k] !== undefined) R[k] = c.keep[k];
+    R.speed = D.speedAt(R.dist * R.diff.ramp) * 0.6; R.grace = 3; R.sinceSpawn = 0; R.nextSpawn = 1200;
+  };
   Run.summary = () => ({ mode: 'run', easy: R.easy, hard: R.hard, livesUsed: R.livesUsed, score: Math.floor(R.score), dist: Math.floor(R.dist / UNITS_PER_M), coins: R.coins, near: P.game.stats.near || 0, bosses: R.bossCount, rankStart: R.rankStart });
   Run.hud = () => ({ easy: R.easy, hard: R.hard, livesUsed: R.livesUsed, score: Math.floor(R.score), mult: mult(), base: R.mult, coins: R.coins, power: R.power, skShield: R.skShield, boss: R.boss });
 

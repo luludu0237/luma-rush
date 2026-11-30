@@ -83,7 +83,7 @@ const cachesNow = "return (await caches.keys()).filter(k => k.startsWith('luma-r
     await c.sleep(1500);
     assert.deepEqual(await c.run('return [window.__partie, LR.UI.state(), LR.D.VERSION];'), [1, 'play', NEW], 'la partie continue, sans rechargement');
     step('une nouvelle version arrive pendant une partie : aucune interruption');
-    await c.run("document.getElementById('pauseBtn').click(); await new Promise(r => setTimeout(r, 200)); document.getElementById('quitBtn').click(); return 1;");
+    await c.run("document.getElementById('pauseBtn').click(); await new Promise(r => setTimeout(r, 200)); document.getElementById('quitBtn').click(); const cf = document.getElementById('confirm'); if (cf && cf.classList.contains('on')) document.getElementById('cfYes').click(); return 1;");
     await c.until("LR.UI.state() === 'over'", 'fin de partie');
     assert.equal(await c.run("return document.getElementById('resUpdate').hidden;"), false, 'proposée après la partie');
     await c.run("await new Promise(r => setTimeout(r, 1300)); while (document.getElementById('reveal').classList.contains('on')) { document.getElementById('rvOk').click(); await new Promise(r => setTimeout(r, 80)); } document.getElementById('resMenuBtn').click(); return 1;");

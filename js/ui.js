@@ -492,11 +492,19 @@
   }
   function startGame(m, opts) {
     if (state === 'play' || state === 'dying' || state === 'resume') return;
+    if (P.isStale()) { location.reload(); return; } // un autre onglet a joué depuis : on repart de la sauvegarde la plus récente
+    // Une nouvelle partie remplace la partie sauvegardée : jamais sans prévenir.
+    if (save.resume && !save.resume.dead && !(opts && (opts.resume || opts.replace))) {
+      confirmBox('Remplacer la partie sauvegardée ?', 'Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés et elle ne pourra plus être reprise.', null, () => startGame(m, Object.assign({}, opts, { replace: true })));
+      return;
+    }
     E.unlockAudio();
     mode = m; lastOpts = opts || {};
     const easy = m === 'run' && !!lastOpts.easy, hard = m === 'run' && !!lastOpts.hard, resume = lastOpts.resume || null;
+    const again1 = easy ? { easy: true } : hard ? { hard: true } : {};
     const assist = easy && D.assistReady(save);
-    if (resume) lastOpts = {}; // « Revanche » relancera une partie neuve, jamais le même point de reprise
+    delete lastOpts.replace;
+    if (resume) lastOpts = again1; // « Revanche » relancera une partie neuve, jamais le même point de reprise
     else if (save.resume) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
     G.begin(m); if (!resume) P.startGame(m, easy);
     LR.Online.begin(easy || hard || resume ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
@@ -504,7 +512,7 @@
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(lastOpts);
-    if (resume) Bt.restore(resume);
+    if (resume) (m === 'run' ? Run : Bt).restore(resume);
     if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
     E.clearFx(); clearBanner(); victory = false;
     state = 'play'; hintT = 3.5; show(null); $('hud').classList.add('on');
@@ -524,18 +532,24 @@
   }
   function settleSaved() { if (P.settle()) UI.toast('Partie interrompue comptée : gains conservés', '✓'); }
   function renderResume() {
-    const c = save.resume, show1 = !!c && !c.used;
+    const c = save.resume, show1 = !!c && !c.dead;
     $('resumeBox').hidden = !show1;
-    if (show1) $('resumeText').textContent = `BATTLE en cours · vague ${c.battle.wave} · ${fmt(c.battle.score)} points. La reprise repart au début de la vague, une seule fois, hors classement entre amis.`;
+    if (!show1) return;
+    $('resumeText').textContent = c.run
+      ? `RUN sauvegardé · ${fmt(c.run.sum.dist)} m · ${fmt(c.run.sum.score)} points. La course reprend à cette distance, piste dégagée, hors classement entre amis.`
+      : `BATTLE sauvegardé · vague ${c.battle.wave} · ${fmt(c.battle.score)} points. La reprise repart au début de la vague, hors classement entre amis.`;
   }
   $('resumeGameBtn').onclick = () => {
+    if (P.isStale()) { location.reload(); return; }
     const c = P.resume(); if (!c) return;
+    const m = P.game.mode, opts = { resume: c };
+    if (m === 'run') Object.assign(opts, { easy: c.sum.easy, hard: c.sum.hard });
     // Le build enregistré est remis en place (uniquement avec ce que le joueur possède).
     if (save.chars.includes(c.char)) save.char = c.char;
     if (save.weapons.includes(c.weapon)) save.weapon = c.weapon;
     save.loadout = [0, 1, 2].map(i => (save.skills.includes((c.loadout || [])[i]) ? c.loadout[i] : null));
     save.relics = [0, 1].map(i => (save.items.includes((c.relics || [])[i]) ? c.relics[i] : null));
-    P.persist(); startGame('battle', { resume: c });
+    P.persist(); startGame(m, opts);
   };
   $('settleBtn').onclick = () => { settleSaved(); RENDER.hub(); openReveals(); };
   function toMenu() {
@@ -546,13 +560,40 @@
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on');
     RENDER.hub(); show('hub');
   }
+  // Une partie peut-elle être sauvegardée ? (ni le tutoriel ni la salle cachée)
+  const savable = () => !!(mode && P.game && !P.game.ended && tutoStep < 0 && !(mode === 'battle' && Bt.get().secret));
+  // Écrit la partie en cours. Renvoie true seulement si elle est réellement enregistrée sur l'appareil.
+  function saveGame() {
+    if (!savable()) return false;
+    if (mode === 'run') return P.checkpoint(Run.snapshot());
+    const W = Bt.get(), kept = save.resume && save.resume.game.id === P.game.id;
+    if (!kept) return P.checkpoint(Bt.snapshot(Math.max(1, W.wave + (W.phase === 'intro' ? 1 : 0))));
+    return P.persist(); // le point du début de la vague est déjà écrit
+  }
+  const autoSave = () => { if (state === 'play' || state === 'pause' || state === 'resume') saveGame(); };
+  function showPause() {
+    const can = savable();
+    $('saveQuitBtn').hidden = !can; $('pauseNote').hidden = !can;
+    $('quitBtn').textContent = can ? 'ABANDONNER' : 'MENU';
+    if (can) {
+      const ok = saveGame();
+      $('pauseNote').textContent = !ok ? 'Sauvegarde impossible : le jeu est ouvert dans un autre onglet, ou le stockage est plein ou bloqué.'
+        : mode === 'run' ? 'Course enregistrée. Tu peux fermer le jeu et la reprendre plus tard.' : `Partie enregistrée au début de la vague ${save.resume.battle.wave}. Tu peux fermer le jeu et la reprendre plus tard.`;
+      $('pauseNote').classList.toggle('error', !ok);
+    }
+    show('pause');
+  }
   function pause() {
-    if (state === 'resume') { state = 'pause'; $('count').className = ''; show('pause'); return; }
+    if (state === 'resume') { state = 'pause'; $('count').className = ''; showPause(); return; }
     if (state !== 'play') return;
-    state = 'pause'; releaseInputs(); show('pause'); E.sfx('click');
+    state = 'pause'; releaseInputs(); showPause(); E.sfx('click');
+  }
+  function saveAndQuit() {
+    if (state !== 'pause' || !saveGame()) { refuse($('saveQuitBtn')); return; } // on ne quitte jamais sans confirmation d'écriture
+    P.game = null; toMenu(); UI.toast('Partie sauvegardée', '✓');
   }
   function resume() { if (state !== 'pause') return; show(null); state = 'resume'; countT = 1.5; lastCount = 0; }
-  UI.onDeath = function (won) { if (state !== 'play') return; state = 'dying'; deathT = 0; timeScale = mode === 'run' ? 0.25 : 0.4; victory = !!won; releaseInputs(); };
+  UI.onDeath = function (won) { if (state !== 'play') return; P.noteDeath(); state = 'dying'; deathT = 0; timeScale = mode === 'run' ? 0.25 : 0.4; victory = !!won; releaseInputs(); };
   function finish() {
     state = 'over';
     const sum = (mode === 'run' ? Run : Bt).summary(), out = P.endGame(sum, G.mods);
@@ -732,7 +773,7 @@
     if ((k === 'Space' || k === 'Enter') && onBtn) return; // le bouton focalisé gère lui-même l'activation
     if (k === 'Space') e.preventDefault();
     if (state === 'over') { if ((k === 'Space' || k === 'Enter' || action === 'jump') && !e.repeat) again(); else if (k === 'Escape') toMenu(); }
-    else if (state === 'pause') { if (k === 'Escape' || k === 'Enter' || k === 'Space' || action === 'pause') resume(); }
+    else if (state === 'pause') { if ($('confirm').classList.contains('on')) return; if (k === 'Escape' || k === 'Enter' || k === 'Space' || action === 'pause') resume(); }
     else if (state === 'menu') {
       if (k === 'Escape' && screen !== 'hub') { E.sfx('click'); if (screen === 'keys') go('settings'); else { RENDER.hub(); show('hub'); } }
       else if ((k === 'Enter' || (k === 'Space' && screen === 'hub')) && (screen === 'hub' || screen === 'prep')) startGame(screen === 'prep' ? prepMode : 'run', screen === 'prep' ? prepOpts() : diffOpts(save.difficulty));
@@ -786,8 +827,9 @@
     C.unmount(); P.persist(); E.touchMode = null; E.battleView = false; E.resize();
     mode = null; state = 'menu'; Run.start(true); LR.B.clear(); go('settings');
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); E.suspendAudio(); P.flush(); } else E.unlockAudio(); });
-  addEventListener('pagehide', () => P.flush());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); autoSave(); E.suspendAudio(); P.flush(); } else E.unlockAudio(); });
+  addEventListener('pagehide', () => { autoSave(); P.flush(); });
+  setInterval(() => { if (state === 'play' && mode === 'run') saveGame(); }, 5000); // fermeture brutale : 5 s perdues au plus
   const reloadIfStale = () => { if (!document.hidden && P.isStale() && state === 'menu') location.reload(); };
   addEventListener('focus', reloadIfStale); document.addEventListener('visibilitychange', reloadIfStale);
   addEventListener('blur', pause);
@@ -882,7 +924,7 @@
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
   function arrive() {
     RENDER.hub(); show('hub'); welcome();
-    if (save.resume && save.resume.used) { settleSaved(); RENDER.hub(); }
+    if (save.resume && save.resume.dead) { settleSaved(); RENDER.hub(); }
     openInvite();
   }
   function askName() {
@@ -964,7 +1006,13 @@
     if (logoTaps.length >= 7) { logoTaps = []; UI.toast('Une porte s’ouvre quelque part…', '???'); E.sfx('alarm'); setTimeout(() => startGame('battle', { secret: true }), 600); }
   };
   $('resumeBtn').onclick = resume;
-  $('quitBtn').onclick = () => { if (mode && P.game && !P.game.ended) { state = 'dying'; deathT = 9; } else toMenu(); }; // quitter = fin de partie comptée normalement
+  const giveUp = () => { P.noteDeath(); state = 'dying'; deathT = 9; }; // fin de partie comptée normalement
+  $('quitBtn').onclick = () => {
+    if (!mode || !P.game || P.game.ended) toMenu();
+    else if (savable()) confirmBox('Abandonner la partie ?', 'La partie se termine et ses gains sont comptés. Elle ne pourra pas être reprise.', null, giveUp);
+    else giveUp();
+  };
+  $('saveQuitBtn').onclick = saveAndQuit;
   $('againBtn').onclick = again;
   $('resMenuBtn').onclick = toMenu;
   $('resUpdate').onclick = () => $('updateBtn').click();

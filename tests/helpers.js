@@ -17,7 +17,7 @@ const battle = () => {
   const E = absorb({ W: 390, H: 844, VW: 640, VH: 1385, GY: 997, safeL: 0, safeR: 0, rand: (a, b) => (a + b) / 2, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), parts: [] });
   const save = L.freshSave(), mods = L.mods(save, 'luma');
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
-  const LR = load('js/battle.js', { D: L, E, B: absorb({ hz: [], hitTest: () => null }), P: absorb({ save }), UI: absorb(),
+  const LR = load('js/battle.js', { D: L, E, Maps: require('../js/maps.js'), B: absorb({ hz: [], hitTest: () => null }), P: absorb({ save }), UI: absorb(),
     G: absorb({ mods, boost: { dmg: 1, rate: 1, speed: 1, cd: 1, crit: 0 }, slots: [] }) });
   const Bt = LR.Battle; Bt.start();
   const W = Bt.get(), PL = Bt.player(); W.phase = 'preview';

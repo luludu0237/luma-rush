@@ -196,19 +196,27 @@ t('transfert : le code d’export ne contient pas la partie en cours', () => {
 
 // ───── Reprise d'une partie ─────
 const snap = wave => ({ wave, score: 5000, coins: 120, kills: 60, bossCount: 1, perfect: 2, boost: L.newBoost(), hp: 3, maxHp: 5, char: 'luma', weapon: 'blaster', loadout: ['shield', null, null], relics: [null, null], rankStart: 1 });
-t('reprise : survit à la fermeture du jeu, une seule fois, avec la même identité de partie', () => {
-  const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); const id = a.P.game.id; a.P.checkpoint(snap(7));
+t('reprise : survit à plusieurs fermetures du jeu, avec la même identité de partie', () => {
+  const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); const id = a.P.game.id; assert.equal(a.P.checkpoint(snap(7)), true);
   const b = boot({}, a.disk); assert.equal(b.P.save.resume.battle.wave, 7);
-  assert.equal(b.P.resume().wave, 7); assert.equal(b.P.game.id, id); assert.equal(b.P.resume(), null, 'une seule reprise');
-  const c = boot({}, b.disk); assert.equal(c.P.save.resume.used, true);
+  assert.equal(b.P.resume().wave, 7); assert.equal(b.P.game.id, id);
+  const c = boot({}, b.disk); assert.equal(c.P.resume().wave, 7, 'refermé pendant la vague reprise : rien n’est perdu');
+  c.P.checkpoint(snap(8)); assert.equal(boot({}, c.disk).P.resume().wave, 8);
 });
-t('reprise : le redémarrage de la vague reprise ne redonne pas un nouvel essai ; la vague suivante, si', () => {
-  const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); a.P.checkpoint(snap(7));
-  const b = boot({}, a.disk); b.P.resume();
-  b.P.checkpoint(snap(7)); assert.equal(b.P.save.resume.used, true, 'réécrit par la vague qui redémarre');
-  assert.equal(boot({}, b.disk).P.resume(), null);
-  const c = boot({ 'luma-rush-v2': old33() }); c.P.startGame('battle'); c.P.checkpoint(snap(7)); c.P.resume(); c.P.checkpoint(snap(8));
-  assert.equal(c.P.save.resume.used, false);
+t('reprise : la vague 1 et le RUN se sauvegardent aussi', () => {
+  const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); a.P.checkpoint(snap(1));
+  assert.equal(boot({}, a.disk).P.resume().wave, 1);
+  const r = boot({ 'luma-rush-v2': old33() }); r.P.startGame('run', false);
+  const run = { char: 'luma', loadout: ['shield', null, null], relics: [null, null], sum: { mode: 'run', easy: false, hard: true, score: 900, dist: 420, coins: 33, bosses: 0, near: 0, livesUsed: 0, greed: false, rankStart: 1 }, keep: { dist: 9000, score: 900, coins: 33 } };
+  r.P.checkpoint(run);
+  const b = boot({}, r.disk); assert.equal(b.P.resume().keep.dist, 9000); assert.equal(b.P.game.mode, 'run');
+  const before = b.P.save.coins, out = boot({}, b.disk).P.settle({ coins: 1, xp: 1 });
+  assert.ok(out.coins >= 33 && before >= 0, 'les éclats d’une course abandonnée sont crédités');
+});
+t('reprise : une partie perdue n’est plus reprenable, même fermée pendant l’animation de défaite', () => {
+  const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); a.P.checkpoint(snap(7)); a.P.noteDeath();
+  const b = boot({}, a.disk); assert.equal(b.P.resume(), null);
+  assert.equal(b.P.settle({ coins: 1, xp: 1 }).coins, 120, 'gains conservés');
 });
 t('reprise : abandonner crédite les gains une seule fois', () => {
   const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); a.P.checkpoint(snap(7));

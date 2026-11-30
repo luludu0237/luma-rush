@@ -444,7 +444,8 @@
     const line = pts => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
     const head = (x, y) => { g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fillStyle = '#0a0418'; g.fill(); g.stroke(); };
     g.strokeStyle = pal.body; g.lineWidth = 3.4; g.lineCap = 'round'; g.lineJoin = 'round';
-    if (p.st === 'slide') { head(14, -15); line([[8, -13], [-6, -9]]); line([[-6, -9], [-20, -3]]); line([[-6, -9], [-4, -2], [10, -2]]); line([[3, -12], [-8, -19]]); line([[3, -12], [20, -5]]); return; }
+    // Glissade pieds en avant (+x = sens du déplacement) : tête et buste penchés en arrière, un bras traîne au sol.
+    if (p.st === 'slide') { head(-13, -15); line([[-8, -12], [3, -6]]); line([[3, -6], [22, -3]]); line([[3, -6], [11, -13], [15, -3]]); line([[-5, -10], [-17, -3]]); line([[-5, -10], [1, -18], [9, -19]]); return; }
     bodyT(g, p);
     const run = p.st === 'run' ? Math.sin(p.runT) : 0, air = p.st === 'jump' || p.st === 'fall', arm = p.st === 'attack';
     head(1, -40);
@@ -657,7 +658,7 @@
   }
   function buildTheme() {
     if (!E.LK) return;
-    const T = E.theme, type = T.sky, city = type === 'city' || type === 'future';
+    const type = skyType(), city = type === 'city' || type === 'future';
     layerFar = buildSkyline(7, FAR_H, 50, 165, type === 'future' ? 'rgba(230,240,255,0.18)' : 'rgba(8,2,24,0.45)', 0.35, city ? 0.22 : 0.4, false, type);
     layerNear = buildSkyline(42, NEAR_H, 28, 112, type === 'future' ? 'rgba(14,24,40,0.92)' : 'rgba(5,1,16,0.9)', 0.75, city ? 0.16 : 0.6, true, type);
     backC = buildBackdrop(type);
@@ -676,6 +677,15 @@
     document.documentElement.style.setProperty('--theme', E.theme.accent);
     buildTheme(); E.setZone(0, true);
   };
+  // Décor imposé par une map du BATTLE ; sans argument, retour au thème choisi par le joueur.
+  let scene = null;
+  const skyType = () => (scene && scene.sky) || E.theme.sky;
+  const ambType = () => (scene && scene.sky ? scene.amb : E.theme.amb);
+  E.setScene = function (sky, amb) {
+    const next = sky ? { sky, amb } : null;
+    if ((next && next.sky) === (scene && scene.sky)) return;
+    scene = next; buildTheme();
+  };
   E.override = null; // palette spéciale (éclipse dorée, faille, boss)
   E.stepPalette = function (dt) {
     const z = E.override || zoneT; if (!z) return;
@@ -690,14 +700,14 @@
     sky.addColorStop(0, css(pal.s0)); sky.addColorStop(0.55, css(pal.s1)); sky.addColorStop(1, css(pal.s2));
     g.fillStyle = sky; g.fillRect(-20, -20, VW + 40, GY + 22);
     g.fillStyle = '#fff';
-    const span = VW + 40, many = E.theme.sky === 'galaxy';
+    const span = VW + 40, many = skyType() === 'galaxy';
     for (const s of stars) {
       const x = (((s.x * span - bgX * 0.015 * s.z) % span) + span) % span - 20;
       g.globalAlpha = s.z * (0.35 + 0.65 * Math.abs(Math.sin(clock * s.tw + s.p))) * (many ? 1 : 0.9);
       g.fillRect(x, s.y * GY * 0.8, s.r * (many ? 1.3 : 1), s.r * (many ? 1.3 : 1));
     }
     g.globalAlpha = 1;
-    if (E.theme.sky === 'ice') { // aurore boréale animée
+    if (skyType() === 'ice') { // aurore boréale animée
       g.globalCompositeOperation = 'lighter';
       for (let b = 0; b < 2; b++) {
         g.beginPath();
@@ -738,7 +748,7 @@
   };
   // Particules d'ambiance du thème (neige, braises, lucioles, poussière d'étoiles).
   E.drawAmbient = function (g, clock, dxRate) {
-    const t = E.theme.amb; if (!t || E.low()) return;
+    const t = ambType(); if (!t || E.low()) return;
     const VW = E.VW, GY = E.GY;
     g.globalCompositeOperation = 'lighter';
     for (const p of amb) {

@@ -3,7 +3,7 @@
 (function (LR) {
   const D = LR.D, E = LR.E, B = LR.B, G = LR.G, P = LR.P, Bt = (LR.Battle = {});
   const { rand, clamp, rgba, rr, glowAt, HZ, HZ2, GOLD, M1, M2, FONT } = E;
-  const { GRAVITY, JUMP_V, DBL_V, RISE_CUT, ENEMIES, MINIBOSSES } = D;
+  const { GRAVITY, JUMP_V, DBL_V, RISE_CUT, ENEMIES, MINIBOSSES } = D, Maps = LR.Maps;
 
   let W = null, PL = null;
   // ax / ay : joystick analogique (-1..1, ay positif vers le bas) ; les booléens viennent du clavier.
@@ -13,16 +13,24 @@
   Bt.player = () => PL;
   const save = () => P.save;
   // Hauteurs adaptées aux arènes basses (téléphone en paysage) tout en restant atteignables au saut puis au double saut.
-  const plats = () => { const lo = Math.min(118, E.GY * 0.38), hi = Math.min(228, E.GY * 0.68); return [{ x: E.VW * 0.2, w: 150, alt: lo }, { x: E.VW * 0.8, w: 150, alt: lo }, { x: E.VW * 0.5, w: 130, alt: hi }]; };
+  // Disposition de la map en cours, recalculée seulement quand la map ou l'écran change.
+  let arenaKey = '', arenaNow = null;
+  const arena = () => {
+    const i = W ? W.mapIndex : 0, key = [i, E.VW, E.GY, E.safeL, E.safeR].join();
+    if (key !== arenaKey) { arenaKey = key; arenaNow = Maps.layout(i, E.VW, E.GY, E.safeL, E.safeR); }
+    return arenaNow;
+  };
+  const blockAt = (x, pad) => arena().blocks.find(b => Math.abs(x - b.x) < b.w / 2 + pad);
   // Bords de l'arène : on reste hors de l'encoche et des coins arrondis du téléphone.
   const inArena = (x, margin) => clamp(x, E.safeL + margin, E.VW - E.safeR - margin);
   const flyAlt = () => Math.min(rand(150, 240), E.GY - 70);
 
   Bt.start = function (opts = {}) {
+    E.override = null; E.setScene();
     const mods = G.mods;
     W = {
       wave: 0, score: 0, coins: 0, kills: 0, enemies: [], bullets: [], drops: [], queue: [], spawnT: 0, boss: null, bossHit: false, bossWonT: 0,
-      phase: 'intro', phaseT: 1.2, t: 0, secret: !!opts.secret, laser: 0, shield: 0, hyper: 0, magnet: 0, drone: 0, droneT: 0, ammo: 0,
+      phase: 'intro', phaseT: 1.2, t: 0, mapIndex: 0, secret: !!opts.secret, laser: 0, shield: 0, hyper: 0, magnet: 0, drone: 0, droneT: 0, ammo: 0,
       swing: 0, leechCount: 0, bossCount: 0, eliteCount: 0, weapon: D.byId(D.WEAPONS, save().weapon) || D.WEAPONS[0], picks: [],
       streak: 0, streakT: 0, bestStreak: 0, perfect: 0, waveHit: false, waveTotal: 0, freeze: 0, arcs: [],
     };
@@ -42,8 +50,18 @@
     W.weapon = D.byId(D.WEAPONS, c.weapon) || W.weapon;
     Object.assign(G.boost, D.newBoost(), c.boost);
     PL.maxHp = c.maxHp; PL.hp = Math.min(c.maxHp, c.hp); PL.inv = 2; G.second = c.second || 0;
+    setMap(Maps.indexFor(c.wave));
     E.setZone(Math.max(0, W.wave), true);
   };
+  // Nouvelle map : tirs, dangers et arcs de l'ancienne sont effacés, le joueur repart d'un point sûr.
+  function setMap(index) {
+    W.mapIndex = index;
+    const m = arena();
+    W.bullets.length = 0; W.arcs.length = 0; W.slash = null; B.clear();
+    Object.assign(PL, { x: m.start, alt: 0, vx: 0, vy: 0, onGround: true, plat: null, drop: 0, jet: 0, dashT: 0, inv: Math.max(PL.inv, 2) });
+    for (const d of W.drops) d.x = inArena(d.x, 10);
+    E.override = m.pal; E.setScene(m.sky, m.amb);
+  }
   const melee = () => G.mods.ch.attack === 'melee';
   const pbox = () => ({ x: PL.x - 13, y: PL.alt + 2, w: 26, h: 42 });
 
@@ -53,7 +71,7 @@
   Bt.releaseAttack = () => { input.attack = false; };
   Bt.pressJump = () => { if (!PL || PL.dead) return; PL.held = true; PL.buf = 0.14; PL.fresh = true; };
   Bt.releaseJump = () => { if (PL) PL.held = false; };
-  Bt.pressDown = () => { if (!PL || PL.dead) return; input.down = true; if (PL.onGround && PL.plat) { PL.drop = 0.25; PL.onGround = false; PL.plat = null; } else if (!PL.onGround) PL.vy = Math.min(PL.vy, -200); };
+  Bt.pressDown = () => { if (!PL || PL.dead) return; input.down = true; if (PL.onGround && PL.plat && !PL.plat.solid) { PL.drop = 0.25; PL.onGround = false; PL.plat = null; } else if (!PL.onGround) PL.vy = Math.min(PL.vy, -200); };
   Bt.releaseDown = () => { input.down = false; };
   Bt.dash = function () {
     if (!PL || PL.dead || PL.dashCd > 0) return;
@@ -87,7 +105,10 @@
     if (PL.coyote > 0) PL.coyote -= dt;
     if (PL.dashT > 0) { PL.dashT -= dt; PL.vx = PL.facing * 900; }
     else { const acc = PL.onGround ? 2600 : 1500; PL.vx += clamp(dir * sp - PL.vx, -acc * dt, acc * dt); }
+    const fromX = PL.x;
     PL.x = inArena(PL.x + PL.vx * dt, 16);
+    const wall = blockAt(PL.x, 12);
+    if (wall && PL.alt < wall.alt - 4) { PL.x = inArena(wall.x + (fromX < wall.x ? -1 : 1) * (wall.w / 2 + 12), 16); PL.vx = 0; }
     if (PL.jet > 0) {
       PL.jet -= dt; PL.onGround = false; PL.plat = null;
       // En vol, le joystick pilote réellement dans toutes les directions.
@@ -103,7 +124,7 @@
       if (!PL.onGround) {
         let g = GRAVITY; if (PL.vy > 0 && !PL.held) g *= RISE_CUT; if (input.down && PL.vy < 0) g *= 1.8;
         const prev = PL.alt; PL.vy -= g * dt; PL.alt += PL.vy * dt;
-        if (PL.vy < 0 && PL.drop <= 0) for (const p of plats()) { // plateformes traversables par-dessous
+        if (PL.vy < 0 && PL.drop <= 0) for (const p of arena().surfaces) { // plateformes traversables par-dessous
           if (prev >= p.alt && PL.alt <= p.alt && Math.abs(PL.x - p.x) < p.w / 2) { PL.alt = p.alt; PL.plat = p; landP(); break; }
         }
         if (PL.alt <= 0) { PL.alt = 0; PL.plat = null; landP(); }
@@ -231,24 +252,60 @@
 
   // ───────────── Ennemis ─────────────
   function spawnEnemy(type, opts = {}) {
-    const def = ENEMIES[type], scale = D.enemyScale(W.wave), VW = E.VW, side = opts.x != null ? opts.x : Math.random() < 0.5 ? -30 : VW + 30;
+    const def = ENEMIES[type], scale = D.enemyScale(W.wave), VW = E.VW, m = arena();
+    let side = opts.x != null ? opts.x : Math.random() < 0.5 ? -30 : VW + 30, portal = false;
+    // Certaines maps ouvrent des portails dans l'arène, jamais près du joueur, avec un délai d'avertissement.
+    if (opts.x == null && !def.fly && Math.random() < 0.35) {
+      const free = m.portals.filter(x => Math.abs(x - PL.x) > 200);
+      if (free.length) { side = free[Math.floor(Math.random() * free.length)]; portal = true; }
+    }
     const elite = !opts.mini && type !== 'goldbat' && Math.random() < D.eliteChance(W.wave);
     const hp = def.hp * scale * (elite ? 2.4 : 1);
     const e = { type, def, x: side, alt: def.fly ? flyAlt() : 0, vx: 0, va: 0, hp, maxHp: hp, facing: side < VW / 2 ? 1 : -1, t: rand(0, 3),
       atkT: rand(1, 2.5), state: 'move', stT: 0, elite, mini: opts.mini || null, sc: opts.scale || 1, hitT: 0, dead: false, deadT: 0, swings: new Set(), life: type === 'goldbat' ? 9 : 1e9,
       speed: def.speed * (elite ? 1.25 : 1) * (opts.speedK || 1), w: def.w * (opts.scale || 1), h: def.h * (opts.scale || 1) };
-    e.born = 0.3;
+    e.born = portal ? 0.9 : 0.3; e.portal = portal;
     E.emit(clamp(e.x, 14, VW - 14), E.GY - e.alt - e.h / 2, 1, { c: elite ? GOLD : '#b44dff', life: 0.3, size: 26 * e.sc, kind: 2 }); // portail d'arrivée
-    if (type === 'turret') { e.x = rand(80 + E.safeL, VW - 80 - E.safeR); e.alt = 0; e.facing = e.x < PL.x ? 1 : -1; E.emit(e.x, E.GY, 20, { c: HZ, sp: 200, life: 0.5, size: 10, ang: -Math.PI / 2, spread: 1 }); }
+    if (type === 'turret') {
+      const pick = list => list[Math.floor(Math.random() * list.length)];
+      // Emplacement libre : loin du joueur, hors blocs et dangers, jamais sur un autre pylône (empilés, on n'en verrait qu'un).
+      const gap = x => Math.min(1e9, ...W.enemies.filter(o => o.type === 'turret' && !o.dead).map(o => Math.abs(o.x - x)));
+      let spots = m.turrets.filter(x => Math.abs(x - PL.x) > 150 && gap(x) >= 60);
+      // Écran étroit : on accepte d'abord un pylône un peu plus près du joueur (70 au lieu de 120) plutôt que de les serrer.
+      for (const away of [120, 70]) {
+        if (spots.length) break;
+        const open = [];
+        for (let x = E.safeL + 40; x <= VW - E.safeR - 40; x += 8) if (Math.abs(x - PL.x) >= away && !blockAt(x, 20) && !m.hazards.some(h => Math.abs(x - h.x) < h.w / 2 + 20)) open.push(x);
+        spots = open.filter(x => gap(x) >= 60);
+        if (!spots.length && away === 70) { const best = Math.max(0, ...open.map(gap)); spots = open.filter(x => gap(x) === best); }
+      }
+      e.x = spots.length ? pick(spots) : rand(80 + E.safeL, VW - 80 - E.safeR);
+      e.alt = 0; e.facing = e.x < PL.x ? 1 : -1; E.emit(e.x, E.GY, 20, { c: HZ, sp: 200, life: 0.5, size: 10, ang: -Math.PI / 2, spread: 1 }); }
     if (opts.mini) { const mb = MINIBOSSES[opts.mini]; e.hp = e.maxHp = mb.hp * D.enemyScale(W.wave); e.speed = mb.speed; e.name = mb.name; e.mcoins = mb.coins; e.mscore = mb.score; e.summonT = 6; }
     W.enemies.push(e);
     return e;
   }
+  const CORPSE = 0.9; // durée d'affichage d'un ennemi vaincu (animation de chute puis fondu)
+  // Une fois entré dans l'arène, un ennemi ne peut plus en sortir : il reste visible et touchable.
+  function keepInside(e) {
+    const m = e.w / 2;
+    if (!e.inside) e.inside = e.x === inArena(e.x, m);
+    else e.x = inArena(e.x, m);
+  }
+  // Dangers du terrain : ils ne blessent que le joueur.
+  function stepMapHazards() {
+    for (const hz of arena().hazards) {
+      if (Math.abs(PL.x - hz.x) > hz.w / 2 + 8) continue;
+      if (hz.kind === 'lava' ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < ARC_H) hurtPlayer(1);
+    }
+  }
+  const ARC_H = 120, MAX_TURRETS = 3; // au-delà, un petit écran n'a plus la place de les séparer
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
     e.hp -= n; e.hitT = 0.12;
-    if (!e.mini && e.type !== 'golem') { e.vx = dir * 160; if (!e.def.fly) e.va = 120; }
+    // Le pylône est fixé au sol et un bond en cours garde sa trajectoire : le recul ne les déplace pas.
+    if (!e.mini && e.type !== 'golem' && e.type !== 'turret' && !e.leap) { e.vx = dir * 160; if (!e.def.fly) e.va = 120; }
     E.floatText(Math.round(n), e.x + rand(-10, 10), E.GY - e.alt - e.h - 6, n >= 40 ? GOLD : '#ffffff', n >= 40 ? 17 : 13);
     E.emit(e.x, E.GY - e.alt - e.h / 2, 5, { c: e.elite ? GOLD : HZ, sp: 200, life: 0.3, size: 7 });
     E.sfx('hit');
@@ -289,40 +346,114 @@
     const GY = E.GY, dx = PL.x - e.x, adx = Math.abs(dx), dir = Math.sign(dx) || 1, d = e.def;
     e.t += dt; if (e.hitT > 0) e.hitT -= dt; e.stT += dt;
     if ((e.life -= dt) <= 0) { e.dead = true; e.deadT = 1; return; }
-    if (e.type !== 'turret' && e.state !== 'charge') e.facing = dir;
+    // Le regard est verrouillé pendant une attaque ou un bond, et ne tremble pas quand le joueur est au même endroit.
+    if (e.type !== 'turret' && !['charge', 'atk', 'crouch'].includes(e.state) && !e.leap && adx > 6) e.facing = dir;
     if (d.fly) {
       let tx = PL.x, ta = PL.alt + 70;
-      if (e.type === 'drone') { tx = PL.x - dir * 220; ta = 190; }
+      if (e.type === 'drone') {
+        tx = PL.x - dir * 220; ta = 190;
+        if (tx !== inArena(tx, e.w)) tx = PL.x + dir * 220; // pas de place de ce côté : il passe de l'autre
+      }
       if (e.type === 'goldbat') { tx = PL.x - dir * 400; ta = 200 + Math.sin(e.t * 2) * 60; }
       if (e.type === 'bat' && e.state === 'dive') { tx = e.dx; ta = e.da; if (e.stT > 0.8) e.state = 'move'; }
       else if (e.type === 'bat' && (e.atkT -= dt) <= 0) { e.state = 'dive'; e.stT = 0; e.dx = PL.x; e.da = PL.alt + 20; e.atkT = rand(2, 3.5); }
+      tx = inArena(tx, e.w / 2);
       const k = e.state === 'dive' ? 3 : 1, sp = e.speed * k;
       const vx = clamp(tx - e.x, -sp, sp), va = clamp(ta + Math.sin(e.t * 4) * 20 - e.alt, -sp, sp);
       e.x += (vx + e.vx) * dt; e.alt = clamp(e.alt + va * dt, 30, GY - 20); e.vx *= 0.9;
-      if (e.type === 'drone' && (e.atkT -= dt) <= 0) { e.atkT = rand(2, 2.8) / (1 + W.wave * 0.03); const ax = PL.x - e.x, aa = PL.alt + 22 - e.alt, dd = Math.hypot(ax, aa) || 1; B.orb(e.x, e.alt, (ax / dd) * 300, (aa / dd) * 300, { col: HZ, r: 7, life: 3 }); E.sfx('shoot'); }
+      if (e.type === 'drone' && e.inside && (e.atkT -= dt) <= 0) { e.atkT = rand(2, 2.8) / (1 + W.wave * 0.03); const ax = PL.x - e.x, aa = PL.alt + 22 - e.alt, dd = Math.hypot(ax, aa) || 1; B.orb(e.x, e.alt, (ax / dd) * 300, (aa / dd) * 300, { col: HZ, r: 7, life: 3 }); E.sfx('shoot'); }
       return;
     }
     // Ennemis au sol
-    if (e.va || e.alt > 0) { e.va -= GRAVITY * dt; e.alt = Math.max(0, e.alt + e.va * dt); if (e.alt === 0) e.va = 0; }
-    e.x += e.vx * dt; e.vx *= Math.pow(0.02, dt);
+    fall(e, dt);
+    e.x += e.vx * dt; if (!e.leap) e.vx *= Math.pow(0.02, dt);
     if (e.type === 'turret') {
-      if ((e.atkT -= dt) <= 0) { e.atkT = 3.6; e.facing = dir; B.beam(6, 36, 1.0, 0.3, HZ, e.facing > 0 ? e.x : -40, e.facing > 0 ? E.VW + 40 : e.x); }
+      if ((e.atkT -= dt) <= 0) {
+        e.atkT = 3.6; e.facing = dir;
+        const base = PL.onGround ? PL.alt : 0; // vise l'étage où se tient le joueur : une plateforme n'abrite plus
+        B.beam(base + 6, base + 36, 1.0, 0.3, HZ, e.facing > 0 ? e.x : -40, e.facing > 0 ? E.VW + 40 : e.x);
+      }
       return;
     }
-    if (e.type === 'bomber' && adx < 70 && e.state !== 'fuse') { e.state = 'fuse'; e.stT = 0; }
-    if (e.state === 'fuse') { if (e.stT > 0.7) { e.dead = true; e.deadT = 0; explode(e.x, 15, 0); } return; }
-    if ((e.type === 'golem') && e.state === 'move' && adx < 320 && Math.abs(PL.alt) < 40 && (e.atkT -= dt) <= 0) { e.state = 'wind'; e.stT = 0; e.cdir = dir; }
+    if (e.leap) return; // en plein bond
+    const above = PL.alt - e.alt; // hauteur du joueur par rapport à cet ennemi
+    if (e.type !== 'golem') {
+      if (e.leapCd > 0) e.leapCd -= dt;
+      if (e.state === 'crouch') {
+        if (e.stT > 0.45) {
+          e.state = 'move'; e.leapCd = 1.4;
+          const s = PL.plat;
+          if (s) leap(e, clamp(PL.x, s.x - s.w / 2 + 12, s.x + s.w / 2 - 12), s.alt, s.alt + 40);
+        }
+        return;
+      }
+      // Joueur posé plus haut : l'ennemi se ramasse (signal visible), puis bondit sur sa plateforme.
+      if (e.state === 'move' && PL.onGround && PL.plat && above > 40 && adx < 260 && e.inside && !(e.leapCd > 0) && (e.alt === 0 || e.plat)) { e.state = 'crouch'; e.stT = 0; E.sfx('shoot'); return; }
+    }
+    // Joueur plus bas : l'ennemi redescend de sa plateforme.
+    if (e.plat && !e.plat.solid && above < -40 && adx < e.plat.w) { e.plat = null; e.drop = 0.35; }
+    if (e.type === 'bomber' && adx < 70 && Math.abs(above) < 80 && e.state !== 'fuse') { e.state = 'fuse'; e.stT = 0; }
+    if (e.state === 'fuse') { if (e.stT > 0.7) { e.dead = true; e.deadT = 0; explode(e.x, e.alt + 15, 0); } return; }
+    // Le golem est trop lourd pour bondir : il lance un rocher en cloche vers le joueur perché.
+    if (e.type === 'golem' && e.state === 'move' && e.inside && above > 70 && (e.rockT = (e.rockT == null ? 1.2 : e.rockT) - dt) <= 0) { e.state = 'throw'; e.stT = 0; }
+    if (e.state === 'throw') {
+      if (e.stT > 0.7) {
+        const T = 0.95, from = e.alt + e.h;
+        B.orb(e.x, from, (PL.x - e.x) / T, (PL.alt + 22 - from) / T + 700 * T, { g: 1400, r: 13, col: '#ffb13e', life: 2 });
+        E.sfx('smash'); e.state = 'move'; e.rockT = rand(2.4, 3.4);
+      }
+      return;
+    }
+    if ((e.type === 'golem') && e.state === 'move' && adx < 320 && Math.abs(above) < 40 && (e.atkT -= dt) <= 0) { e.state = 'wind'; e.stT = 0; e.cdir = dir; }
     if (e.state === 'wind') { if (e.stT > 0.6) { e.state = 'charge'; e.stT = 0; } return; }
-    if (e.state === 'charge') { e.x += e.cdir * 460 * dt; e.facing = e.cdir; if (e.stT > 0.8 || e.x < 20 || e.x > E.VW - 20) { e.state = 'move'; e.atkT = rand(2.5, 4); if (e.mini === 'alpha') { B.wave(e.x, -1, 340, 28, '#ffb13e', false); B.wave(e.x, 1, 340, 28, '#ffb13e', false); E.shake(8, 0.3); } } return; }
+    if (e.state === 'charge') { e.x += e.cdir * 460 * dt; e.facing = e.cdir; if (e.stT > 0.8 || e.x < 20 || e.x > E.VW - 20 || blockAt(e.x, e.w / 2)) { e.state = 'move'; e.atkT = rand(2.5, 4); if (e.mini === 'alpha') { B.wave(e.x, -1, 340, 28, '#ffb13e', false); B.wave(e.x, 1, 340, 28, '#ffb13e', false); E.shake(8, 0.3); } } return; }
     if (e.type === 'skel') {
-      if (e.state === 'atk') { if (e.stT > 0.45 && !e.struck) { e.struck = true; const hb = { x: e.facing > 0 ? e.x : e.x - 50 * e.sc, y: 0, w: 50 * e.sc, h: 46 * e.sc }; if (D.overlap(hb, pbox())) hurtPlayer(e.mini ? 2 : 1); } if (e.stT > 0.8) { e.state = 'move'; e.atkT = 1.2; } return; }
-      if (adx < 44 * e.sc && (e.atkT -= dt) <= 0) { e.state = 'atk'; e.stT = 0; e.struck = false; return; }
+      if (e.state === 'atk') { if (e.stT > 0.45 && !e.struck) { e.struck = true; const hb = { x: e.facing > 0 ? e.x : e.x - 50 * e.sc, y: e.alt, w: 50 * e.sc, h: 46 * e.sc }; if (D.overlap(hb, pbox())) hurtPlayer(e.mini ? 2 : 1); } if (e.stT > 0.8) { e.state = 'move'; e.atkT = 1.2; } return; }
+      if (adx < 44 * e.sc && Math.abs(above) < 50 && e.inside && (e.atkT -= dt) <= 0) { e.state = 'atk'; e.stT = 0; e.struck = false; return; }
       if (e.mini && (e.summonT -= dt) <= 0) { e.summonT = 8; spawnEnemy('skel', { x: e.x - 40 }); spawnEnemy('skel', { x: e.x + 40 }); E.sfx('alarm'); }
       if (e.mini && Math.random() < dt * 0.4) { const T = 1, vx = (PL.x - e.x) / T; B.orb(e.x, 80, vx, 0.5 * 1400 * T - 80 / T, { g: 1400, r: 10, bone: true, col: '#e8e0c8' }); }
     }
-    if (e.type === 'scarab' && PL.alt > 60 && e.alt === 0 && Math.random() < dt * 0.8) e.va = 520;
-    if (adx > 8) e.x += dir * e.speed * dt * (e.state === 'move' ? 1 : 0);
+    // Perché sur un bloc au-dessus du joueur : il avance jusqu'au bord, du côté du joueur, et redescend.
+    if (e.state === 'move' && e.plat && e.plat.solid && above < -40) {
+      const off = Math.sign(PL.x - e.plat.x) || 1;
+      e.walking = true; e.facing = off; e.x += off * e.speed * dt;
+      return;
+    }
+    // Le squelette s'arrête à portée de lame au lieu de marcher dans le joueur.
+    e.walking = e.state === 'move' && adx > (e.type === 'skel' ? 28 * e.sc : 8);
+    if (!e.walking) return;
+    const way = Math.sign(dx) || 1, step = e.speed * dt;
+    // Un bloc devant : on saute par-dessus, donc personne ne reste coincé contre lui.
+    const wall = blockAt(e.x + way * (e.w / 2 + 10), 0);
+    if (wall && e.alt < wall.alt - 4 && (e.alt === 0 || e.plat)) {
+      const over = wall.x + way * (wall.w / 2 + e.w / 2 + 14);
+      leap(e, over, 0, wall.alt + 34);
+      return;
+    }
+    e.x += way * step;
   }
+  // Bond en cloche vers (tx, ta) avec un sommet à l'altitude demandée.
+  function leap(e, tx, ta, apex) {
+    const top = Math.max(apex, e.alt + 20, ta + 20), va = Math.sqrt(2 * GRAVITY * (top - e.alt));
+    const air = va / GRAVITY + Math.sqrt((2 * (top - ta)) / GRAVITY);
+    e.va = va; e.vx = (tx - e.x) / air; e.leap = true; e.plat = null;
+  }
+  // Gravité des ennemis au sol : mêmes plateformes que le joueur, traversées en montant, solides en descendant.
+  function fall(e, dt) {
+    if (e.drop > 0) e.drop -= dt;
+    if (e.plat) {
+      if (e.va > 0 || Math.abs(e.x - e.plat.x) > e.plat.w / 2 || !arena().surfaces.includes(e.plat)) e.plat = null;
+      else return;
+    }
+    if (!e.va && e.alt <= 0) return;
+    const prev = e.alt;
+    e.va -= GRAVITY * dt; e.alt += e.va * dt;
+    if (e.va < 0 && !(e.drop > 0)) for (const s of arena().surfaces) {
+      if (prev >= s.alt && e.alt <= s.alt && Math.abs(e.x - s.x) < s.w / 2) { e.alt = s.alt; e.plat = s; e.va = 0; if (e.leap) { e.leap = false; e.vx = 0; } return; }
+    }
+    if (e.alt <= 0) { e.alt = 0; e.va = 0; if (e.leap) { e.leap = false; e.vx = 0; } }
+  }
+
 
   // Les ennemis au sol se repoussent doucement : une file reste lisible au lieu d'un seul tas.
   function separate(dt) {
@@ -340,6 +471,8 @@
     if (!W || !PL) return;
     PL.x = inArena(PL.x, 16); PL.alt = Math.min(PL.alt, E.GY - 30);
     if (PL.plat) { PL.plat = null; PL.onGround = false; }
+    const wall = blockAt(PL.x, 12); if (wall && PL.alt < wall.alt) { PL.alt = wall.alt; PL.onGround = false; }
+    for (const e of W.enemies) { e.plat = null; if (e.inside) e.x = inArena(e.x, e.w / 2); }
     for (const e of W.enemies) { if (e.type === 'turret') e.x = inArena(e.x, 60); if (e.def.fly) e.alt = Math.min(e.alt, E.GY - 30); }
   };
   // Scène figée pour l'éditeur de commandes : le joueur voit où se placent ses boutons par rapport à l'action.
@@ -372,11 +505,16 @@
   // ───────────── Vagues et boss ─────────────
   function nextWave() {
     // Point de reprise écrit AVANT que la vague commence (pas dans la salle cachée).
-    if (!W.secret && W.wave >= 1 && P.checkpoint) P.checkpoint(Bt.snapshot(W.wave + 1));
+    if (!W.secret && P.checkpoint) P.checkpoint(Bt.snapshot(W.wave + 1));
     W.wave++; W.waveHit = false; W.waveTotal = 0;
     const VW = E.VW;
     if (W.secret) { W.phase = 'boss'; startBoss(D.byId(D.BOSSES, 'neant')); return; }
     P.stat('wave', W.wave, true);
+    const next = Maps.indexFor(W.wave);
+    if (next !== W.mapIndex) {
+      setMap(next);
+      E.floatText('NOUVELLE ZONE : ' + arena().name, E.VW / 2, E.GY - 260, '#4dffb8', 20); E.flash = 0.5;
+    }
     if (D.damageBonus(W.wave) > D.damageBonus(W.wave - 1)) LR.UI.banner('MENACE ACCRUE', 'Les ennemis frappent plus fort', '#ff2e4c');
     if (W.wave % 5 === 0) { W.phase = 'boss'; startBoss(D.pickBoss(save(), Math.random)); return; }
     W.queue = D.waveList(W.wave, Math.random);
@@ -497,7 +635,9 @@
     if (W.phase === 'fight') {
       if (W.queue.length && (W.spawnT -= dt) <= 0) {
         const alive = W.enemies.filter(e => !e.dead && e.type !== 'goldbat').length;
-        if (alive < Math.min(10, 4 + Math.floor(W.wave / 2))) { spawnEnemy(W.queue.shift()); W.spawnT = rand(0.5, 1.2) / (1 + W.wave * 0.04); }
+        const full = W.queue[0] === 'turret' && W.enemies.filter(e => e.type === 'turret' && !e.dead).length >= MAX_TURRETS;
+        if (full && W.queue.some(k => k !== 'turret')) W.queue.push(W.queue.shift()); // le pylône passe son tour
+        else if (!full && alive < Math.min(10, 4 + Math.floor(W.wave / 2))) { spawnEnemy(W.queue.shift()); W.spawnT = rand(0.5, 1.2) / (1 + W.wave * 0.04); }
         else W.spawnT = 0.4;
       }
       if (!W.queue.length && !W.enemies.some(e => !e.dead && e.type !== 'goldbat')) waveCleared();
@@ -514,14 +654,18 @@
       // Givre : tout ce que fait l'ennemi ralentit (marche, élan, préparation de ses attaques).
       if (e.slowT > 0) e.slowT -= dt;
       if (e.born > 0) e.born -= dt;
+      if (e.portal && e.born > 0) continue; // portail intérieur : ni action ni contact avant la fin de l'avertissement
       enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt);
+      keepInside(e);
       // Contact : hitbox réduite de 15 % par rapport au dessin, pour ne pas être touché « de peu ».
       const hb = ebox(e), inset = hb.w * 0.075;
       hb.x += inset; hb.w -= inset * 2;
       if (e.type !== 'goldbat' && D.overlap(pbox(), hb) && W.hyper <= 0) hurtPlayer(e.mini ? 2 : e.def.dmg);
     }
     separate(dt);
-    W.enemies = W.enemies.filter(e => !e.dead || e.deadT < 0.6);
+    for (const e of W.enemies) if (!e.dead && e.inside) e.x = inArena(e.x, e.w / 2);
+    stepMapHazards();
+    W.enemies = W.enemies.filter(e => !e.dead || e.deadT < CORPSE);
     // Projectiles du joueur
     for (let i = W.bullets.length - 1; i >= 0; i--) if (stepShot(W.bullets[i], dt)) W.bullets.splice(i, 1);
     for (let i = W.arcs.length - 1; i >= 0; i--) if ((W.arcs[i].t -= dt) <= 0) W.arcs.splice(i, 1);
@@ -531,7 +675,7 @@
       const d = W.drops[i]; d.t += dt;
       const dist = Math.hypot(PL.x - d.x, PL.alt + 22 - d.alt);
       if (d.k === 'coin' && dist < magR && d.t > 0.3) { d.x += (PL.x - d.x) * Math.min(1, dt * 10); d.alt += (PL.alt + 22 - d.alt) * Math.min(1, dt * 10); }
-      else { d.va -= 1400 * dt; d.x = inArena(d.x + d.vx * dt, 10); d.alt = Math.max(8, d.alt + d.va * dt); if (d.alt <= 8) { d.va = 0; d.vx *= 0.8; } }
+      else { d.va -= 1400 * dt; d.x = inArena(d.x + d.vx * dt, 10); const under = blockAt(d.x, 4), floor = (under ? under.alt : 0) + 8; d.alt = Math.max(floor, d.alt + d.va * dt); if (d.alt <= floor) { d.va = 0; d.vx *= 0.8; } }
       if (dist < 30 && d.t > 0.2) { W.drops.splice(i, 1); pickup(d); continue; }
       if (d.t > 14) W.drops.splice(i, 1);
     }
@@ -558,7 +702,8 @@
     E.beginFrame(g);
     E.drawBackdrop(g, E.bgX, clock);
     E.drawAmbient(g, clock, 20);
-    for (const p of plats()) { // plateformes néon
+    drawTerrain(g, clock, ac);
+    for (const p of arena().platforms) { // plateformes néon
       const y = GY - p.alt;
       glowAt(g, ac, p.x, y, p.w * 0.6, 0.25);
       rr(g, p.x - p.w / 2, y, p.w, 10, 4); g.fillStyle = 'rgba(10,4,30,0.85)'; g.fill(); g.strokeStyle = ac; g.lineWidth = 2; g.stroke();
@@ -604,6 +749,43 @@
     }
     E.vignette(g);
   };
+  // Blocs solides et dangers de la map. Rouge et orange : ce qui blesse.
+  function drawTerrain(g, clock, ac) {
+    const GY = E.GY, m = arena();
+    for (const b of m.blocks) {
+      const y = GY - b.alt, x = b.x - b.w / 2;
+      rr(g, x, y, b.w, b.alt, 5); g.fillStyle = 'rgba(14,8,36,0.96)'; g.fill(); g.strokeStyle = ac; g.lineWidth = 2; g.stroke();
+      g.fillStyle = rgba(ac, 0.8); g.fillRect(x + 3, y + 2, b.w - 6, 3);
+      g.strokeStyle = rgba(ac, 0.3); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 6, y + 10); g.lineTo(x + b.w - 6, GY - 5); g.moveTo(x + b.w - 6, y + 10); g.lineTo(x + 6, GY - 5); g.stroke();
+    }
+    for (const hz of m.hazards) {
+      const x = hz.x - hz.w / 2;
+      if (hz.kind === 'lava') {
+        glowAt(g, HZ2, hz.x, GY, hz.w * 0.8, 0.7);
+        g.fillStyle = HZ2; g.fillRect(x, GY - 5, hz.w, 12);
+        g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const u = (clock * 0.6 + i * 0.27) % 1; g.fillRect(x + ((i + 0.5) * hz.w) / 4 - 2, GY - 5 - u * 14, 4, 4 * (1 - u)); }
+        g.strokeStyle = HZ; g.lineWidth = 2; g.strokeRect(x, GY - 5, hz.w, 12);
+      } else {
+        const state = Maps.arcState(hz, W.t), top = GY - ARC_H;
+        g.fillStyle = M2; for (const y of [top - 10, GY - 10]) g.fillRect(x, y, hz.w, 10);
+        if (state === 'on') {
+          g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba(HZ, 0.4); g.fillRect(x, top, hz.w, ARC_H - 10);
+          g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(hz.x, top);
+          for (let y = top; y < GY - 10; y += 14) g.lineTo(hz.x + rand(-hz.w / 2, hz.w / 2), y);
+          g.lineTo(hz.x, GY - 10); g.stroke(); g.globalCompositeOperation = 'source-over';
+        } else { // éteint : le tracé reste visible ; il clignote juste avant de s'allumer
+          g.strokeStyle = rgba(HZ, state === 'warn' && Math.floor(clock * 10) % 2 ? 0.95 : 0.25); g.lineWidth = state === 'warn' ? 3 : 1.5;
+          g.setLineDash([5, 7]); g.beginPath(); g.moveTo(hz.x, top); g.lineTo(hz.x, GY - 10); g.stroke(); g.setLineDash([]);
+        }
+        glowAt(g, HZ, hz.x, top - 5, 16, state === 'off' ? 0.35 : 0.9);
+      }
+    }
+    for (const e of W.enemies) if (e.portal && e.born > 0 && !e.dead) { // portail intérieur en train de s'ouvrir
+      const k = 1 - e.born / 0.9;
+      glowAt(g, '#b44dff', e.x, GY - 28, 34, 0.5 + 0.4 * k);
+      g.strokeStyle = '#b44dff'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(e.x, GY - 28, 8 + 12 * k, 14 + 16 * k, 0, 0, Math.PI * 2); g.stroke();
+    }
+  }
   function drawShot(g, b, y, clock) {
     if (b.drone || !b.kind) { glowAt(g, b.drone ? '#3ef2ff' : '#ffd34d', b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); return; }
     glowAt(g, b.col, b.x, y, b.kind === 'mortar' ? 20 : 15, 1);
@@ -614,23 +796,46 @@
     else { g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fillStyle = '#1a0830'; g.fill(); g.stroke(); g.beginPath(); g.arc(0, 0, 3 + Math.sin(clock * 20), 0, Math.PI * 2); g.fillStyle = b.col; g.fill(); }
     g.restore();
   }
+  // La planche du squelette n'a que 4 images par animation : elles sont calées sur les temps du combat
+  // (le bras part au moment exact où le coup porte, à 0,45 s), avec recul, élan et chute lisibles.
+  function skelPose(e) {
+    const pose = (anim, frame, extra) => Object.assign({ anim, frame, dx: 0, rot: 0, sy: 0, slash: false }, extra);
+    if (e.dead) return pose('dead', Math.min(3, Math.floor(e.deadT * 8)), { rot: -e.facing * Math.min(1, e.deadT * 2.5) * 0.35 });
+    if (e.state === 'atk') {
+      if (e.stT < 0.4) return pose('attack', 1, { dx: -e.facing * 4, rot: -e.facing * 0.18 });
+      if (e.stT < 0.62) return pose('attack', 2, { dx: e.facing * 9, rot: e.facing * 0.2, slash: true });
+      return pose('attack', 3);
+    }
+    if (e.hitT > 0) return pose('idle', 0, { dx: -e.facing * 3, rot: -e.facing * 0.25 });
+    if (e.state === 'crouch') return pose('idle', 1, { sy: -0.22 });
+    if (e.leap) return pose('run', 1, { rot: e.facing * 0.12 });
+    return e.walking ? pose('run', Math.floor(e.t * 9) % 4) : pose('idle', Math.floor(e.t * 6) % 4);
+  }
+  Bt.skelPose = skelPose;
   function drawEnemy(g, e, clock) {
-    const GY = E.GY, yb = GY - e.alt, f = e.dead ? Math.max(0, 1 - e.deadT / 0.6) : 1;
+    if (e.portal && e.born > 0 && !e.dead) return;
+    // La chute se joue en entier à pleine opacité ; le fondu ne vient qu'après.
+    const GY = E.GY, yb = GY - e.alt, f = e.dead ? Math.min(1, Math.max(0, (CORPSE - e.deadT) / 0.35)) : 1;
     if (f <= 0) return;
     g.save(); g.globalAlpha = f;
-    if (e.born > 0 && !e.dead) { const k = 1 - e.born / 0.3, cx = e.x, cy = yb - (e.def.fly ? 0 : e.h / 2); g.translate(cx, cy); g.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); g.translate(-cx, -cy); }
+    if (e.born > 0 && !e.dead) { const k = Math.max(0, 1 - e.born / 0.3), cx = e.x, cy = yb - (e.def.fly ? 0 : e.h / 2); g.translate(cx, cy); g.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); g.translate(-cx, -cy); }
     if (e.slowT > 0 && !e.dead) glowAt(g, '#9fe6ff', e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 1.1, 0.75);
     if (e.elite || e.type === 'goldbat') glowAt(g, GOLD, e.x, yb - e.h / 2, e.w * 1.2, 0.5 + 0.2 * Math.sin(clock * 6));
     else glowAt(g, e.type === 'skel' || e.type === 'bat' ? '#a66bff' : HZ, e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 0.9, 0.3); // lisibilité sur le décor
     const flash = e.hitT > 0 ? '#ffffff' : null, tint = e.type === 'goldbat' ? GOLD : e.elite ? '#ffd34d' : null;
-    if (e.type === 'skel') E.drawSprite(g, 'skel', e.dead ? 'dead' : e.state === 'atk' ? 'attack' : 'run', e.dead ? e.deadT * 8 : e.state === 'atk' ? e.stT * 9 : e.t * 9, e.x, yb, { facing: e.facing, scale: e.sc, flash, tint: e.mini ? '#9dff8a' : tint });
+    if (e.type === 'skel') {
+      const p = skelPose(e);
+      E.drawSprite(g, 'skel', p.anim, p.frame, e.x + p.dx * e.sc, yb, { facing: e.facing, scale: e.sc, flash, tint, rot: p.rot, sy: p.sy });
+      if (p.slash) { g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3 * e.sc; g.beginPath(); g.arc(e.x + e.facing * 8 * e.sc, yb - 24 * e.sc, 28 * e.sc, e.facing > 0 ? -1 : Math.PI - 0.9, e.facing > 0 ? 0.9 : Math.PI + 1); g.stroke(); }
+    }
     else if (e.type === 'bat' || e.type === 'goldbat') E.drawSprite(g, 'bat', e.dead ? 'dead' : e.state === 'dive' ? 'attack' : 'run', (e.dead ? e.deadT : e.t) * 12, e.x, yb + e.h / 2 + 6, { facing: e.facing, flash, tint });
     else {
       g.translate(e.x, yb); if (e.facing > 0) g.scale(-1, 1); g.scale(e.sc, e.sc);
+      if (e.state === 'crouch') g.scale(1.12, 0.78);
       if (flash) g.globalAlpha *= 0.6;
       const t = e.t;
       if (e.type === 'scarab') { const o = { type: 'crawler', d: D.OT.crawler, x: -18, y: 0, w: 36, h: 26, t }; g.translate(0, -GY); LR.Run.drawObstacle(g, o); }
-      else if (e.type === 'drone') { const o = { type: 'droneLo', d: D.OT.droneLo, x: -24, y: 13, w: 48, h: 26, t }; g.translate(0, -GY); LR.Run.drawObstacle(g, o); }
+      else if (e.type === 'drone') { const o = { type: 'droneLo', d: D.OT.droneLo, x: -24, y: -13, w: 48, h: 26, t }; g.translate(0, -GY); LR.Run.drawObstacle(g, o); }
       else if (e.type === 'turret') {
         g.translate(0, -GY); LR.Run.drawObstacle(g, { type: 'spike', d: D.OT.spike, x: -15, y: 0, w: 30, h: 44, t });
         if (e.atkT < 1) { g.globalAlpha *= 0.5 + 0.5 * Math.sin(clock * 30); glowAt(g, HZ, 0, GY - 40, 22, 1); }
@@ -646,6 +851,7 @@
       }
     }
     g.restore();
+    if (!e.dead && (e.state === 'crouch' || e.state === 'throw')) { g.fillStyle = '#ffb13e'; g.font = `900 18px ${FONT}`; g.textAlign = 'center'; g.fillText('!', e.x, yb - e.h - 14); }
     if (!e.dead && (e.hp < e.maxHp || e.mini)) { // barre de vie
       const w = Math.max(30, e.w), y = yb - (e.def.fly ? e.h / 2 + 10 : e.h + 10);
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(e.x - w / 2, y, w, 4);

@@ -23,8 +23,10 @@ function serve(initial) {
   return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(Object.assign(state, { url: `http://127.0.0.1:${server.address().port}/luma-rush/`, close: () => { server.closeAllConnections(); server.close(); } }))));
 }
 
-async function launch() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-chrome-'));
+// keep : dossier de profil conservé d'un lancement à l'autre (pour vérifier qu'une sauvegarde survit à la fermeture).
+async function launch(keep) {
+  const profile = keep || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-chrome-'));
+  if (keep) fs.rmSync(path.join(profile, 'DevToolsActivePort'), { force: true });
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await sleep(100);
@@ -55,7 +57,9 @@ async function launch() {
   const go = async url => { await send('Page.navigate', { url }); await sleep(300); await ready(); };
   const reload = async () => { await run('window.__old = true; return 1;'); await send('Page.reload'); await sleep(300); await until('!window.__old', 'rechargement'); await ready(); };
   const shot = async file => fs.writeFileSync(file, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
-  const close = async () => { try { ws.close(); } catch (e) { /* déjà fermé */ } proc.kill(); await sleep(400); fs.rmSync(profile, { recursive: true, force: true }); };
-  return { send, run, until, ready, go, reload, shot, close, errors, sleep };
+  const close = async () => { try { ws.close(); } catch (e) { /* déjà fermé */ } proc.kill(); await sleep(400); if (!keep) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); };
+  // Fermeture normale de Chrome (comme quand le joueur quitte l'application).
+  const quit = async () => { const gone = new Promise(r => proc.once('exit', r)); send('Browser.close').catch(() => {}); await gone; };
+  return { send, run, until, ready, go, reload, shot, close, quit, errors, sleep };
 }
 module.exports = { serve, launch, sleep, available: () => fs.existsSync(CHROME) };
