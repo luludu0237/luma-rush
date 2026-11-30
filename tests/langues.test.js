@@ -10,7 +10,7 @@ const tr = makeTranslator(LANG);
 // Noms propres et mots identiques dans les deux langues.
 const SAME = new Set(['Luma', 'Pixel', 'Striker', 'Bastion', 'Kael', 'Volt', 'Nova', 'Ossian', 'Nocturne', 'Spectre', 'Original', 'Cyberpunk', 'Aurum', '8-bit', 'Secret', 'Secrets', 'Stickman', 'Boss', 'Jetpack', 'Laser', 'Railgun', 'Station',
   'Solaris', 'Supernova', 'Collection', 'Marathon', 'Rare', 'Kamikaze', 'Scarabot', 'Nature', 'Excalumen', 'LUMA', 'RUSH', 'Luma Rush', '@lulu__ptl', 'RUN MODE', 'BATTLE MODE', 'EASY MODE', 'RUN', 'BATTLE', 'MENU', 'PAUSE', 'GAME OVER',
-  'Combat', '· score', 'MISSIONS', 'COLLECTION', 'Audio', 'Volume', 'Records', 'POINTS', 'Vibrations', 'Confirmation', 'Pause', 'Skins', 'AUTO', 'Joystick', 'PHASE 2']);
+  'Combat', '· score', 'Arsenal', 'Tempo', 'Glacier', 'mini-boss', 'MISSIONS', 'COLLECTION', 'Audio', 'Volume', 'Records', 'POINTS', 'Vibrations', 'Confirmation', 'Pause', 'Skins', 'AUTO', 'Joystick', 'PHASE 2']);
 const translated = s => SAME.has(s) || tr(s) !== s;
 
 t('catalogue entier traduit : personnages, objets, boss, succès, titres, indices, missions, nouveautés', () => {
@@ -18,7 +18,10 @@ t('catalogue entier traduit : personnages, objets, boss, succès, titres, indice
   for (const list of [L.CHARACTERS, L.SKINS, L.SKILLS, L.UPGRADES, L.WEAPONS, L.THEMES, L.BOSSES, Object.values(L.ENEMIES), Object.values(L.MINIBOSSES), L.WAVE_BOOSTS, L.ACHIEVEMENTS, Object.values(L.RARITY), L.ITEMS])
     for (const x of list) { for (const k of ['name', 'desc', 'title', 'lore', 'text', 'style', 'effText']) add(x[k]); if (x.perk) add(x.perk.text); if (x.zones) x.zones.forEach(z => add(z[0])); }
   for (const def of [...L.MISSIONS, ...L.DAILY]) for (const g of def.goals) add(def.text(g));
-  [...Object.values(L.TITLES), ...Object.values(L.HINTS), ...L.NEWS].forEach(add);
+  [...Object.values(L.TITLES), ...Object.values(L.HINTS)].forEach(add);
+  for (const n of L.NEWS) { add(n.title); add(n.text); }
+  for (const s of [...L.RELIC_SYNERGIES, ...L.WEAPON_SYNERGIES]) { add(s.name); add(s.text); }
+  for (const v of Object.values(L.STYLES)) add(v[0]);
   for (const s of L.TUTORIAL) { add(s.title); add(s.touch); add(s.keys); }
   for (const c of L.ACH_CATEGORIES) add(c[1]);
   for (const r of Object.values(L.LEVEL_REWARDS)) add(r.note);

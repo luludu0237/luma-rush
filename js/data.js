@@ -2,17 +2,18 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '3.4.0';
+  const VERSION = '3.5.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
+  // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   const NEWS = [
-    'RUN : nouvelle difficulté HARDCORE, avec son propre record.',
-    'Boss plus lisibles : dangers en rouge et violet, nouvelles animations et nouveaux sons.',
-    'Jeton x2 éclats, calendrier de connexion et partage du score.',
-    'Succès classés avec leur progression, bestiaire illustré, nouveau skin Stickman.',
-    'Joystick, visée vers le bas, esquive et Striker corrigés.',
-    'Le jeu est disponible en français et en anglais.',
-    'Défie tes amis avec un lien d’invitation. Menus, affichage mobile et titres revus.',
+    { icon: 'rpg:6', title: 'Battle plus intense', text: 'Séries d’éliminations, vagues parfaites, paliers récompensés, arrivée des ennemis signalée.' },
+    { icon: 'gun:2,3', title: 'Difficulté revue', text: 'Ennemis et boss de plus en plus résistants, et qui frappent plus fort à partir des vagues 15 et 29. Les bonus ont un plafond.' },
+    { icon: 'gun:3,4', title: '4 nouvelles armes', text: 'Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité, chacune avec sa mécanique.' },
+    { icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison, synergies et équipement automatique.' },
+    { icon: 'rpg:19', title: 'Conseils de combat', text: 'Entre deux vagues, le jeu analyse ton build et t’indique le bonus le plus utile.' },
+    { icon: 'rpg:29', title: 'Sauvegarde renforcée', text: 'Copies de secours, et reprise d’un BATTLE interrompu au début de la vague.' },
+    { icon: 'rpg:57', title: 'Confort', text: 'Français et anglais, tutoriel, HARDCORE, menus revus, invitations entre amis, corrections de commandes.' },
   ];
   const DEFAULT_NAME = 'Coursier';
   // 3 à 16 caractères : lettres (accents compris), chiffres, espace, _ - ’. Renvoie null si invalide.
@@ -121,7 +122,7 @@
       desc: 'Coursier de lumière, fidèle depuis la première course.', perk: { id: 'cd', val: 0.1, text: 'Polyvalent : recharge des compétences −10 %' },
       col: { body: '#6ff7ff', body2: '#2b6bff', glow: '#3ef2ff' } },
     { id: 'pixel', name: 'Pixel', rarity: 'common', kind: 'vector', price: 600, attack: 'ranged', hp: 5, speed: 1,
-      desc: 'Un vieux robot 8-bit qui refuse la retraite.', perk: { id: 'none', text: 'Cosmétique : aucun bonus, tout le style' },
+      desc: 'Un vieux robot 8-bit qui refuse la retraite.', perk: { id: 'retro', val: 0.1, text: 'Rétro : cadence d’attaque +10 %' },
       col: { body: '#7dff8a', body2: '#1f8f4a', glow: '#7dff8a' } },
     { id: 'striker', name: 'Striker', rarity: 'rare', kind: 'sprite', sprite: 'striker', price: 1500, attack: 'melee', hp: 5, speed: 1.1,
       desc: 'Lame rapide à l’écharpe de feu. Frappe avant qu’on la voie.', perk: { id: 'agile', val: 0.2, text: 'Agile : double saut +20 %, esquive rechargée 30 % plus vite' },
@@ -145,8 +146,34 @@
       desc: 'Héritière de la Nuée. Ne touche presque jamais le sol.', perk: { id: 'flight', val: 1, text: 'Vol : un saut aérien supplémentaire' },
       col: { glow: '#b18cff', tint: '#c9a6ff' } },
     { id: 'spectre', name: 'Spectre', rarity: 'mythic', kind: 'vector', price: null, req: { secret: 'konami' }, secret: true, attack: 'ranged', hp: 5, speed: 1,
-      desc: 'Personne ne sait d’où il vient. Certains disent : d’un vieux code.', perk: { id: 'none', text: 'Cosmétique : traînée spectrale' },
+      desc: 'Personne ne sait d’où il vient. Certains disent : d’un vieux code.', perk: { id: 'phase', val: 0.2, text: 'Spectral : esquive rechargée 20 % plus vite, traînée spectrale' },
       col: { body: '#e9f2ff', body2: '#7c8cff', glow: '#bcd0ff' } },
+  ];
+
+  // Style de jeu de chaque personnage, et type de relique avec lequel il a le plus d'affinité (+30 % sur cette relique).
+  const STYLES = {
+    luma: ['Polyvalent', 'cd'], pixel: ['Tireur', 'coins'], striker: ['Duelliste', 'speed'], bastion: ['Rempart', 'shield'], kael: ['Bretteur', 'dmg'],
+    volt: ['Technicien', 'cd'], nova: ['Offensif', 'dmg'], ossian: ['Increvable', 'hp'], nocturne: ['Voltigeur', 'speed'], spectre: ['Insaisissable', 'xp'],
+  };
+  const AFFINITY_BONUS = 0.3;
+  // Synergies : deux reliques complémentaires, ou un personnage à distance avec son arme favorite.
+  const RELIC_SYNERGIES = [
+    { id: 'arsenal', name: 'Arsenal', effs: ['dmg', 'dmg'], text: 'Dégâts +6 %', apply: m => { m.dmg += 0.06; } },
+    { id: 'colosse', name: 'Colosse', effs: ['dmg', 'hp'], text: '+1 PV en Battle', apply: m => { m.hp += 1; } },
+    { id: 'duelliste', name: 'Duelliste', effs: ['dmg', 'speed'], text: 'Dégâts de mêlée +10 %', apply: m => { m.melee *= 1.1; } },
+    { id: 'forteresse', name: 'Forteresse', effs: ['hp', 'shield'], text: 'Durée du bouclier +20 %', apply: m => { m.shieldDur *= 1.2; } },
+    { id: 'gardien', name: 'Mage gardien', effs: ['cd', 'shield'], text: 'Recharge des compétences −6 %', apply: m => { m.cdMult *= 0.94; } },
+    { id: 'tempo', name: 'Tempo', effs: ['cd', 'speed'], text: 'Cadence d’attaque +8 %', apply: m => { m.rate *= 1.08; } },
+    { id: 'tresor', name: 'Chasseur de trésors', effs: ['coins', 'xp'], text: 'Éclats et expérience +6 %', apply: m => { m.coins += 0.06; m.xp += 0.06; } },
+  ];
+  const WEAPON_SYNERGIES = [
+    { id: 'luma_blaster', name: 'Fidèle compagnon', char: 'luma', weapons: ['blaster'], text: 'Dégâts de l’arme +12 %', apply: m => { m.weaponDmg += 0.12; } },
+    { id: 'pixel_smg', name: 'Salve 8-bit', char: 'pixel', weapons: ['smg'], text: 'Dégâts de l’arme +15 %', apply: m => { m.weaponDmg += 0.15; } },
+    { id: 'bastion_frost', name: 'Glacier', char: 'bastion', weapons: ['frost'], text: 'Le givre dure 1 s de plus', apply: m => { m.slowBonus += 1; } },
+    { id: 'volt_arc', name: 'Surtension', char: 'volt', weapons: ['voltarc'], text: 'La foudre rebondit une fois de plus', apply: m => { m.chainBonus += 1; } },
+    { id: 'nova_blast', name: 'Supernova', char: 'nova', weapons: ['mortar', 'rocket'], text: 'Rayon d’explosion +25 %', apply: m => { m.splashK *= 1.25; } },
+    { id: 'nocturne_disc', name: 'Aile tranchante', char: 'nocturne', weapons: ['disc'], text: 'Dégâts de l’arme +18 %', apply: m => { m.weaponDmg += 0.18; } },
+    { id: 'spectre_rail', name: 'Tir fantôme', char: 'spectre', weapons: ['railgun', 'laser'], text: 'Dégâts de l’arme +12 %', apply: m => { m.weaponDmg += 0.12; } },
   ];
 
   // ───────────── Skins (palettes applicables à tout personnage) ─────────────
@@ -204,12 +231,17 @@
   // ───────────── Armes (BATTLE, personnages à distance) — icônes du pack d'armes ─────────────
   const WEAPONS = [
     { id: 'blaster', name: 'Blaster néon', rarity: 'common', price: 0, icon: [5, 2], dmg: 12, rate: 0.24, speed: 950, desc: 'Fiable, équilibré.' },
-    { id: 'smg', name: 'Mitraillette pulse', rarity: 'rare', price: 900, icon: [2, 2], dmg: 6, rate: 0.085, speed: 1000, spread: 0.08, desc: 'Cadence infernale, faibles dégâts.' },
+    { id: 'smg', name: 'Mitraillette pulse', rarity: 'rare', price: 900, icon: [2, 2], dmg: 5.5, rate: 0.085, speed: 1000, spread: 0.08, desc: 'Cadence infernale, faibles dégâts.' },
     { id: 'revolver', name: 'Revolver lourd', rarity: 'rare', price: 1000, icon: [1, 0], dmg: 34, rate: 0.6, speed: 1200, desc: 'Lent mais chaque balle compte.' },
     { id: 'shotgun', name: 'Fusil à dispersion', rarity: 'epic', price: 1300, icon: [3, 0], dmg: 8, rate: 0.7, speed: 850, pellets: 5, spread: 0.35, desc: 'Cinq plombs : dévastateur de près.' },
     { id: 'laser', name: 'Pistolet laser', rarity: 'epic', price: 1700, icon: [2, 3], dmg: 16, rate: 0.3, speed: 1500, pierce: 2, desc: 'Traverse deux ennemis.' },
     { id: 'railgun', name: 'Railgun', rarity: 'legendary', price: 2600, icon: [3, 2], dmg: 70, rate: 1.0, speed: 2200, pierce: 99, desc: 'Transperce toute la ligne.' },
     { id: 'rocket', name: 'Lance-roquettes', rarity: 'legendary', price: 2400, icon: [4, 0], dmg: 40, rate: 1.1, speed: 650, splash: 80, desc: 'Explosion de zone.' },
+    // 3.5 : chaque nouvelle arme apporte une mécanique que les autres n'ont pas. shot = apparence du projectile.
+    { id: 'frost', name: 'Canon à givre', rarity: 'rare', price: 1400, icon: [4, 5], dmg: 7, rate: 0.2, speed: 820, slow: 1.6, shot: 'frost', col: '#9fe6ff', desc: 'Givre les ennemis : ils agissent 45 % plus lentement pendant 1,6 s. Les boss résistent.' },
+    { id: 'voltarc', name: 'Arc voltaïque', rarity: 'epic', price: 1900, icon: [3, 4], dmg: 15, rate: 0.42, speed: 900, chain: 2, shot: 'volt', col: '#ffe14d', desc: 'La foudre rebondit sur 2 ennemis proches (60 % des dégâts).' },
+    { id: 'disc', name: 'Disque boomerang', rarity: 'epic', price: 2100, icon: [0, 4], dmg: 24, rate: 0.8, speed: 720, boomer: 0.38, pierce: 99, shot: 'disc', col: '#4dffb8', desc: 'Traverse les ennemis puis revient : chacun peut être touché à l’aller et au retour.' },
+    { id: 'mortar', name: 'Mortier à gravité', rarity: 'legendary', price: 2700, icon: [4, 2], dmg: 52, rate: 1.15, speed: 520, lob: 1100, splash: 95, shot: 'mortar', col: '#c77dff', desc: 'Tir en cloche qui retombe et explose : atteint ce qui est en contrebas ou derrière une file.' },
   ];
 
   // ───────────── Objets rares (icônes du pack RPG 16x16, index = ligne*8 + colonne) ─────────────
@@ -315,6 +347,10 @@
     { id: 'leech', name: 'Vampirisme', text: '+1 PV tous les 20 ennemis', icon: 'rpg:35' },
     { id: 'greed', name: 'Cupidité', text: 'Éclats +25 % cette partie', icon: 'rpg:40' },
   ];
+
+  // Avant : « Puissance » et « Frénésie » se multipliaient sans fin (dix choix = ×6,2 dégâts, ×4 cadence).
+  // Désormais ils s'ajoutent et s'arrêtent à un plafond ; le joueur doit diversifier.
+  const BOOST_CAPS = { dmg: 2.5, rate: 1.75, speed: 1.36, cd: 0.55, crit: 0.6, extraHp: 5 };
 
   // ───────────── Missions, quotidien, hebdo, succès, niveaux ─────────────
   const MISSIONS = [
@@ -434,7 +470,7 @@
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
     VERSION, NEWS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
     WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
-    mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
+    STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
     // Palier de vitesse : un cran tous les +20 % par rapport à la vitesse de départ.
     speedTier: d => Math.floor((SPEED_BASE + (SPEED_MAX - SPEED_BASE) * (1 - Math.exp(-d / 60000))) / SPEED_BASE * 5 - 5 + 1e-9),
@@ -454,29 +490,50 @@
   L.byId = byId;
 
   // Effets cumulés : personnage + améliorations + reliques. Utilisé par les deux modes.
-  L.mods = function (save, charId) {
+  // relics et weaponId permettent d'évaluer un équipement sans le mettre sur la sauvegarde (conseils, comparaison).
+  L.mods = function (save, charId, relics, weaponId) {
     const ch = byId(CHARACTERS, charId) || CHARACTERS[0], up = id => save.upgrades[id] || 0, m = { dmg: 0, speed: 0, coins: 0, xp: 0, cd: 0, shield: 0, hp: 0 };
-    for (const rid of save.relics) { const it = rid && byId(ITEMS, rid); if (it && save.items.includes(rid)) m[it.eff] += it.val; }
-    const p = ch.perk;
-    return {
-      ch,
-      hp: ch.hp + m.hp + (p.id === 'tank' ? 2 : 0) + (p.id === 'blade' ? 1 : 0),
-      dmg: 1 + m.dmg / 100 + (p.id === 'power' ? p.val : 0),
-      melee: p.id === 'blade' ? 1 + p.val : 1,
+    const affinity = (STYLES[ch.id] || [])[1], equipped = [];
+    for (const rid of relics || save.relics) {
+      const it = rid && byId(ITEMS, rid);
+      if (!it || !save.items.includes(rid)) continue;
+      equipped.push(it);
+      m[it.eff] += L.relicVal(it, ch.id);
+    }
+    const p = ch.perk, is = id => p.id === id;
+    const out = {
+      ch, affinity,
+      hp: ch.hp + m.hp + (is('tank') ? 2 : 0) + (is('blade') ? 1 : 0),
+      dmg: 1 + m.dmg / 100 + (is('power') ? p.val : 0),
+      melee: is('blade') ? 1 + p.val : 1,
       speed: ch.speed * (1 + m.speed / 100),
+      rate: is('retro') ? 1 + p.val : 1,
       coins: 1 + 0.05 * up('coins') + m.coins / 100,
       xp: 1 + m.xp / 100,
-      cdMult: Math.max(0.5, (1 - 0.05 * up('cd')) * (1 - m.cd / 100) * (p.id === 'cd' ? 1 - p.val : 1)),
-      shieldDur: (1 + m.shield / 100) * (p.id === 'tank' ? 1 + p.val : 1),
-      laser: (1 + 0.2 * up('laser')) * (p.id === 'power' ? 1 + p.val : 1),
+      cdMult: (1 - 0.05 * up('cd')) * (1 - m.cd / 100) * (is('cd') ? 1 - p.val : 1),
+      shieldDur: (1 + m.shield / 100) * (is('tank') ? 1 + p.val : 1),
+      laser: (1 + 0.2 * up('laser')) * (is('power') ? 1 + p.val : 1),
       magnetR: 240 + 40 * up('magnet'),
       droneRate: 1 + 0.15 * up('drone'),
-      dblBoost: p.id === 'agile' ? 1 + p.val : 1,
-      dashCd: p.id === 'agile' ? 0.7 : 1,
-      airJumps: p.id === 'flight' ? 2 : 1,
-      freeSecond: p.id === 'undying',
-      permaDrone: p.id === 'drone',
+      dblBoost: is('agile') ? 1 + p.val : 1,
+      dashCd: is('agile') ? 0.7 : is('phase') ? 1 - p.val : 1,
+      airJumps: is('flight') ? 2 : 1,
+      freeSecond: is('undying'),
+      permaDrone: is('drone'),
+      // Bonus propres à l'arme (BATTLE seulement) : sans effet en RUN.
+      weaponDmg: 1, chainBonus: 0, slowBonus: 0, splashK: 1,
+      synergies: [],
     };
+    for (const syn of L.activeSynergies(ch.id, equipped, weaponId || save.weapon)) { syn.apply(out); out.synergies.push(syn.id); }
+    out.cdMult = Math.max(0.5, out.cdMult);
+    return out;
+  };
+  L.relicVal = (it, charId) => ((STYLES[charId] || [])[1] === it.eff ? Math.round(it.val * (1 + AFFINITY_BONUS)) : it.val);
+  const pairMatches = (effs, have) => { const left = have.slice(); return effs.every(e => { const i = left.indexOf(e); if (i < 0) return false; left.splice(i, 1); return true; }); };
+  L.activeSynergies = (charId, equippedItems, weaponId) => {
+    const ch = byId(CHARACTERS, charId) || CHARACTERS[0], effs = equippedItems.map(i => i.eff);
+    return RELIC_SYNERGIES.filter(s => pairMatches(s.effs, effs))
+      .concat(ch.attack === 'ranged' ? WEAPON_SYNERGIES.filter(s => s.char === ch.id && s.weapons.includes(weaponId)) : []);
   };
   L.skillStats = function (save, id, mods) {
     const s = byId(SKILLS, id), up = k => save.upgrades[k] || 0;
@@ -613,6 +670,20 @@
     }
     return out;
   };
+  // ───────────── Reprise d'un BATTLE : état au DÉBUT de la vague en cours ─────────────
+  // shortcut: seul le BATTLE se reprend (frontières de vague nettes) ; la course RUN est continue, la reprendre
+  // demanderait d'enregistrer tout le terrain.
+  const finite = (v, max = 1e9) => (Number.isFinite(v) && v >= 0 ? Math.min(max, v) : 0);
+  L.cleanCheckpoint = function (c) {
+    if (!isObj(c) || c.v !== 1 || !isObj(c.battle) || !isObj(c.game) || typeof c.game.id !== 'string') return null;
+    const b = c.battle;
+    if (!(finite(b.wave) >= 1) || !isObj(b.boost) || !(finite(b.maxHp, 60) >= 1) || !(finite(b.hp, 60) >= 1) || !byId(CHARACTERS, b.char)) return null;
+    return c;
+  };
+  L.checkpointSummary = c => ({ mode: 'battle', score: finite(c.battle.score), wave: finite(c.battle.wave), kills: finite(c.battle.kills), coins: finite(c.battle.coins), greed: !!c.battle.boost.greed, bosses: finite(c.battle.bossCount), perfect: finite(c.battle.perfect), rankStart: finite(c.battle.rankStart) || 1 });
+  // Progression comparable de deux sauvegardes : sert à ne jamais remplacer une copie de secours par moins avancé.
+  L.progressScore = s => (isObj(s) ? finite(s.xp) + finite(isObj(s.stats) ? s.stats.games : 0) * 10 + (Array.isArray(s.chars) ? s.chars.length : 0) * 50 + (Array.isArray(s.items) ? s.items.length : 0) * 20 : -1);
+
   // Titre affiché : celui choisi s'il est bien débloqué, sinon rien (le titre de niveau est alors utilisé).
   L.titleOf = save => (save.title && save.ach[save.title] && TITLES[save.title]) || '';
   L.unlockedTitles = save => ACHIEVEMENTS.filter(a => save.ach[a.id] && TITLES[a.id]).map(a => ({ id: a.id, title: TITLES[a.id] }));
@@ -625,6 +696,38 @@
     }
     return out;
   };
+
+  L.BOOST_CAPS = BOOST_CAPS;
+  L.newBoost = () => ({ dmg: 1, rate: 1, speed: 1, cd: 1, crit: 0, leech: 0, greed: false });
+  const round = v => Math.round(v * 1000) / 1000;
+  // Applique un bonus à { boost, hp, maxHp, baseHp }. Utilisé par le jeu ET par les recommandations.
+  L.applyBoost = (id, s) => {
+    const b = s.boost, C = BOOST_CAPS;
+    if (id === 'power') b.dmg = Math.min(C.dmg, round(b.dmg + 0.2));
+    else if (id === 'rate') b.rate = Math.min(C.rate, round(b.rate + 0.15));
+    else if (id === 'vital') { if (s.maxHp < s.baseHp + C.extraHp) s.maxHp++; s.hp = Math.min(s.maxHp, s.hp + 1); }
+    else if (id === 'heal') s.hp = s.maxHp;
+    else if (id === 'swift') b.speed = Math.min(C.speed, round(b.speed + 0.12));
+    else if (id === 'focus') b.cd = Math.max(C.cd, round(b.cd * 0.85));
+    else if (id === 'crit') b.crit = Math.min(C.crit, round(b.crit + 0.15));
+    else if (id === 'leech') b.leech = 1;
+    else if (id === 'greed') b.greed = true;
+    return s;
+  };
+  // Un bonus qui n'apporterait plus rien n'est plus proposé (le soin reste toujours possible).
+  L.boostMaxed = (id, s) => {
+    const b = s.boost, C = BOOST_CAPS;
+    return (id === 'power' && b.dmg >= C.dmg) || (id === 'rate' && b.rate >= C.rate) || (id === 'swift' && b.speed >= C.speed) || (id === 'focus' && b.cd <= C.cd) ||
+      (id === 'crit' && b.crit >= C.crit) || (id === 'leech' && !!b.leech) || (id === 'greed' && !!b.greed) || (id === 'vital' && s.maxHp >= s.baseHp + C.extraHp && s.hp >= s.maxHp);
+  };
+  L.offerBoosts = (s, rng) => { const pool = WAVE_BOOSTS.filter(x => !L.boostMaxed(x.id, s)), out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]); return out; };
+
+  // Paliers de vagues : une seule fois chacun, enregistrés dans la sauvegarde.
+  L.MILESTONES = { 10: { coins: 300, loot: 'rare' }, 15: { weapon: 'mortar' }, 20: { coins: 600, loot: 'epic' }, 30: { coins: 1200, loot: 'legendary' } };
+  L.milestone = (save, wave) => { const r = L.MILESTONES[wave], k = 'palier' + wave; if (!r || save.flags[k]) return null; save.flags[k] = true; return r; };
+  // Vague terminée sans le moindre coup reçu.
+  L.perfectBonus = wave => 10 + 2 * wave;
+  L.battleGrade = (wave, perfect) => { const p = wave + perfect * 0.5; return p >= 25 ? 'S' : p >= 15 ? 'A' : p >= 8 ? 'B' : 'C'; };
 
   // Boss : choix pondéré parmi ceux débloqués ; difficulté croissante mais plafonnée.
   L.pickBoss = function (save, rng) {
@@ -647,7 +750,8 @@
   // Composition d'une vague (budget croissant, ennemis débloqués progressivement).
   L.waveList = function (wave, rng) {
     if (wave % 5 === 0) return [];
-    let budget = 5 + Math.round(wave * 2.6);
+    // Au-delà d'une soixantaine d'unités, les vagues ne s'allongent plus : la difficulté vient de la résistance et des dégâts.
+    let budget = Math.min(64, 5 + Math.round(wave * 2.6));
     const types = Object.keys(ENEMIES).filter(k => ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];
     while (budget > 0) {
       const ok = types.filter(k => ENEMIES[k].cost <= budget);
@@ -659,7 +763,12 @@
   };
   L.miniBossFor = wave => (wave % 5 === 3 ? (Math.floor(wave / 5) % 2 ? 'alpha' : 'captain') : null);
   L.eliteChance = wave => Math.min(0.25, 0.02 + wave * 0.012);
-  L.enemyScale = wave => 1 + 0.09 * (wave - 1);
+  // PV des ennemis : comme avant jusqu'à la vague 8, puis de plus en plus résistants (plafond ×12).
+  L.enemyScale = wave => Math.min(12, 1 + 0.09 * (wave - 1) + 0.005 * Math.max(0, wave - 8) ** 2);
+  // Dégâts subis : +1 à partir de la vague 15, +2 à partir de la vague 29 (toutes sources, boss compris).
+  L.damageBonus = wave => Math.min(2, Math.max(0, Math.floor((wave - 1) / 14)));
+  // Boss du BATTLE : identiques pour les deux premiers, puis nettement plus résistants (plafond ×5).
+  L.battleBossScale = (encounter, level) => Math.min(5, L.bossScale(encounter, level) + 0.55 * Math.max(0, encounter - 1));
 
   // Défis du jour / de la semaine, tirés de façon reproductible à partir de la date.
   L.makeTasks = function (key, count, weekly) {
@@ -689,7 +798,7 @@
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
       upgrades: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
-      lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
+      saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
       opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false },
     };
@@ -710,6 +819,7 @@
     return !(o.state === 'menu' && o.screen !== 'hub' && o.frame % 2);
   };
   // Fenêtre « Nouveautés » : une seule fois par version, et jamais pour un joueur qui découvre le jeu.
+  L.isReturning = save => save.stats.games > 0 || save.xp > 0 || save.coins > 0 || save.chars.length > 1;
   L.takeNews = function (save) {
     if (save.seenVersion === VERSION) return false;
     const returning = save.stats.games > 0;
@@ -800,6 +910,9 @@
     s.lives = Math.min(LIFE_PACK.max, num(s.lives));
     for (const k of ['easy', 'hard']) { const x = isObj(s[k]) ? s[k] : {}; s[k] = { best: num(x.best), bestDist: num(x.bestDist), board: (Array.isArray(x.board) ? x.board : []).filter(isObj).slice(0, 10) }; }
     s.nameChangedAt = num(s.nameChangedAt);
+    s.saveId = typeof s.saveId === 'string' && /^[a-z0-9-]{8,48}$/.test(s.saveId) ? s.saveId : '';
+    s.rev = num(s.rev);
+    s.resume = L.cleanCheckpoint(s.resume);
     s.lang = s.lang === 'fr' || s.lang === 'en' ? s.lang : '';
     s.boosts = Math.min(BOOST.max, num(s.boosts));
     s.title = typeof s.title === 'string' ? s.title.slice(0, 40) : '';
@@ -849,7 +962,8 @@
     return s;
   };
   // Transfert de sauvegarde entre appareils : fichier JSON ou code (le même JSON en base64).
-  L.exportJson = save => JSON.stringify({ app: 'luma-rush', v: 2, date: new Date().toISOString(), save });
+  // La partie en cours ne se transfère pas : l'importer ailleurs permettrait de la rejouer plusieurs fois.
+  L.exportJson = save => JSON.stringify({ app: 'luma-rush', v: 2, date: new Date().toISOString(), save: Object.assign({}, save, { resume: null }) });
   L.encodeSave = save => { const b = new TextEncoder().encode(L.exportJson(save)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
   L.decodeSave = function (text) {
     text = String(text == null ? '' : text).trim();

@@ -134,7 +134,7 @@ t('un achat est inscrit au coffre dès l’enregistrement ; une partie neuve a u
   const s = L.sanitize(L.freshSave()); s.coins = 5000; assert.ok(L.buy(s, 'skill', 'laser').ok);
   L.syncVault(s); assert.ok(s.vault.skills.includes('laser'));
   assert.equal(L.freshSave().vault, undefined);
-  assert.ok(/D\.syncVault\(save\);\s*try \{ localStorage\.setItem\(KEY/.test(read('js/progress.js')));
+  assert.ok(/D\.syncVault\(save\);\s*save\.rev\+\+;\s*try \{ localStorage\.setItem\(KEY/.test(read('js/progress.js')));
 });
 t('coffre : valeurs trafiquées ignorées', () => {
   const s = L.sanitize({ vault: { skins: [5, null, 'x'.repeat(99), 'braise'], upgrades: { laser: 999, bad: 'abc' }, bosses: { omega: 'n' } } });

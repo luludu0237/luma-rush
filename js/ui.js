@@ -1,7 +1,7 @@
 /* Luma Rush — interface (menus, boutique, collection…), commandes et boucle principale. */
 'use strict';
 (function (LR) {
-  const D = LR.D, E = LR.E, P = LR.P, G = LR.G, I = LR.I, C = LR.C, Pr = LR.Pr, Run = LR.Run, Bt = LR.Battle;
+  const Bd = LR.Build, D = LR.D, E = LR.E, P = LR.P, G = LR.G, I = LR.I, C = LR.C, Pr = LR.Pr, Run = LR.Run, Bt = LR.Battle;
   const $ = E.$, fmt = n => E.fmt(n), save = P.save, UI = (LR.UI = {});
   E.clock = 0; E.bgX = 0;
   let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
@@ -26,18 +26,18 @@
     const n = bannerQ.shift(); if (!n) return;
     $('bTitle').textContent = n.title; $('bSub').textContent = n.sub; b.style.setProperty('--c', n.color); b.classList.add('show'); bannerT = 2.1;
   }
-  let bossRef = null, gameNo = 0, rotateTipShown = false;
+  let bossRef = null, gameNo = 0, rotateTipShown = false, resumed = false;
   UI.bossBar = function (b) {
     bossRef = b; $('bossBar').hidden = !b;
     if (b) { $('bossName').textContent = b.def.name; $('bossTitle').textContent = b.def.title; $('bossBar').style.setProperty('--bc', b.def.col); }
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -87,6 +87,7 @@
   let sideTab = 'missions', logoTaps = [];
   RENDER.hub = function () {
     LR.Online.focus(null, false);
+    renderResume();
     P.ensureTasks();
     const li = P.level();
     drawAvatar();
@@ -149,7 +150,7 @@
     $('easyLives').textContent = `♥ ${save.lives} vie${save.lives > 1 ? 's' : ''} en réserve · ${D.LIFE_PACK.perGame} utilisables par partie`;
     const chars = $('prepChars'); chars.textContent = '';
     for (const ch of D.CHARACTERS.filter(c => save.chars.includes(c.id))) {
-      chars.append(card({ art: charCanvas(ch.id, save.skinByChar[ch.id], 80, { st: 'idle' }), name: ch.name, rarity: ch.rarity, perk: ch.perk.text + (prepMode === 'battle' ? ` · ${ch.attack === 'melee' ? 'Mêlée' : 'Distance'} · ${D.mods(save, ch.id).hp} PV` : ''), cls: save.char === ch.id ? 'eq' : '',
+      chars.append(card({ art: charCanvas(ch.id, save.skinByChar[ch.id], 80, { st: 'idle' }), name: ch.name, rarity: ch.rarity, perk: `${D.STYLES[ch.id][0]} · ` + ch.perk.text + (prepMode === 'battle' ? ` · ${ch.attack === 'melee' ? 'Mêlée' : 'Distance'} · ${D.mods(save, ch.id).hp} PV` : ''), cls: save.char === ch.id ? 'eq' : '',
         onClick: () => { save.char = ch.id; P.persist(); E.sfx('click'); RENDER.prep(); } }));
     }
     const slots = D.skillSlots(save), sk = $('prepSkills'); sk.textContent = '';
@@ -207,6 +208,7 @@
   // ───────────── Boutique ─────────────
   let shopTab = 'char';
   const UPICON = { shield: 'rpg:25', jetpack: 'v:jetpack', laser: 'gun:2,3', magnet: 'v:magnet', drone: 'v:drone', coins: 'rpg:40', cd: 'rpg:70' };
+  const synergyHint = id => D.WEAPON_SYNERGIES.filter(x => x.weapons.includes(id)).map(x => ` · synergie : ${D.byId(D.CHARACTERS, x.char).name}`).join('');
   function tryBuy(kind, id, c, onOk) {
     const r = D.buy(save, kind, id);
     if (!r.ok) { refuse(c); UI.toast(r.reason, '✕'); return; }
@@ -240,7 +242,7 @@
     }
     if (shopTab === 'weapon') for (const w of D.WEAPONS) {
       const s = status('weapon', w);
-      grid.append(card({ art: E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 64), name: w.name, rarity: w.rarity, desc: w.desc, perk: `${w.pellets ? w.pellets + '×' : ''}${w.dmg} dégâts · ${(1 / w.rate).toFixed(1)} tirs/s${w.pierce ? ' · perforant' : ''}${w.splash ? ' · zone' : ''}`,
+      grid.append(card({ art: E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 64), name: w.name, rarity: w.rarity, desc: w.desc, perk: `${w.pellets ? w.pellets + '×' : ''}${w.dmg} dégâts · ${(1 / w.rate).toFixed(1)} tirs/s${w.pierce && !w.boomer ? ' · perforant' : ''}${w.splash ? ' · zone' : ''}${synergyHint(w.id)}`,
         cls: s.owned ? 'eq' : s.price != null && save.coins >= s.price ? 'buyable' : '', status: s.text || 'ACHETER', price: s.text ? null : s.price, onClick: c => (s.owned || s.text ? refuse(c) : tryBuy('weapon', w.id, c)) }));
     }
     if (shopTab === 'skin') for (const sk of D.SKINS) {
@@ -310,7 +312,7 @@
     if (colTab === 'item') for (const it of D.ITEMS) {
       const own = save.items.includes(it.id); tot++; if (own) n++;
       grid.append(card({ art: E.iconEl('rpg:' + it.idx, 56), name: own ? it.name : '???', rarity: it.rarity, desc: own ? 'Relique : ' + it.effText : 'Butin de boss, capsules, élites, succès', cls: own ? (save.relics.includes(it.id) ? 'eq' : '') : 'locked',
-        status: own ? (save.relics.includes(it.id) ? 'ÉQUIPÉE' : 'Équiper dans Préparation') : 'NON TROUVÉ', onClick: c => (own ? (prepMode = 'run', prepEasy = false, go('prep')) : refuse(c)) }));
+        status: own ? (save.relics.includes(it.id) ? 'ÉQUIPÉE' : 'VOIR LA FICHE') : 'NON TROUVÉ', onClick: c => (own ? openRelics('collection', it.id) : refuse(c)) }));
     }
     if (colTab === 'boss') for (const b of D.BOSSES) {
       const st = save.bosses[b.id] || { kills: 0, seen: 0 }; tot++; if (st.kills) n++;
@@ -492,16 +494,21 @@
     if (state === 'play' || state === 'dying' || state === 'resume') return;
     E.unlockAudio();
     mode = m; lastOpts = opts || {};
-    const easy = m === 'run' && !!lastOpts.easy, hard = m === 'run' && !!lastOpts.hard;
+    const easy = m === 'run' && !!lastOpts.easy, hard = m === 'run' && !!lastOpts.hard, resume = lastOpts.resume || null;
     const assist = easy && D.assistReady(save);
-    G.begin(m); P.startGame(m, easy); LR.Online.begin(easy || hard ? null : m); // seul le RUN normal rejoint le classement entre amis
+    if (resume) lastOpts = {}; // « Revanche » relancera une partie neuve, jamais le même point de reprise
+    else if (save.resume) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
+    G.begin(m); if (!resume) P.startGame(m, easy);
+    LR.Online.begin(easy || hard || resume ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
+    resumed = !!resume;
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(lastOpts);
+    if (resume) Bt.restore(resume);
     if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
     E.clearFx(); clearBanner(); victory = false;
     state = 'play'; hintT = 3.5; show(null); $('hud').classList.add('on');
-    $('hHearts').hidden = m !== 'battle'; $('hPows').hidden = m !== 'run'; $('hLives').hidden = !easy;
+    $('hHearts').hidden = m !== 'battle'; $('hPows').hidden = m !== 'run'; $('hLives').hidden = !easy; $('hWave').hidden = true;
     setupControls();
     // RUN en portrait : le conseil n'est donné qu'une fois par visite, sans bloquer le jeu.
     if (m === 'run' && isTouch && E.H > E.W * 1.2 && !rotateTipShown) { rotateTipShown = true; UI.toast('Astuce : en paysage, le RUN est affiché plus grand', '↻'); }
@@ -515,6 +522,22 @@
     if (touchModeFor(mode)) { $('skillBar').classList.remove('on'); $('skillBar').textContent = ''; C.mount(false, mode); }
     else { C.unmount(); buildSkillBar(); $('skillBar').classList.add('on'); }
   }
+  function settleSaved() { if (P.settle()) UI.toast('Partie interrompue comptée : gains conservés', '✓'); }
+  function renderResume() {
+    const c = save.resume, show1 = !!c && !c.used;
+    $('resumeBox').hidden = !show1;
+    if (show1) $('resumeText').textContent = `BATTLE en cours · vague ${c.battle.wave} · ${fmt(c.battle.score)} points. La reprise repart au début de la vague, une seule fois, hors classement entre amis.`;
+  }
+  $('resumeGameBtn').onclick = () => {
+    const c = P.resume(); if (!c) return;
+    // Le build enregistré est remis en place (uniquement avec ce que le joueur possède).
+    if (save.chars.includes(c.char)) save.char = c.char;
+    if (save.weapons.includes(c.weapon)) save.weapon = c.weapon;
+    save.loadout = [0, 1, 2].map(i => (save.skills.includes((c.loadout || [])[i]) ? c.loadout[i] : null));
+    save.relics = [0, 1].map(i => (save.items.includes((c.relics || [])[i]) ? c.relics[i] : null));
+    P.persist(); startGame('battle', { resume: c });
+  };
+  $('settleBtn').onclick = () => { settleSaved(); RENDER.hub(); openReveals(); };
   function toMenu() {
     C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
@@ -543,6 +566,9 @@
     $('resUnit').textContent = sum.easy ? 'POINTS · MODE EASY' : sum.hard ? 'POINTS · HARDCORE' : mode === 'run' ? 'POINTS' : 'POINTS · VAGUE ' + sum.wave;
     $('resRecord').textContent = sum.easy ? '★ NOUVEAU RECORD EASY ★' : sum.hard ? '★ NOUVEAU RECORD HARDCORE ★' : '★ NOUVEAU RECORD ★';
     $('resTip').hidden = !out.tip || victory; $('resTip').textContent = out.tip || '';
+    $('resGrade').hidden = sum.mode !== 'battle';
+    if (sum.mode === 'battle') $('resGrade').textContent = `Note de combat : ${D.battleGrade(sum.wave, sum.perfect || 0)} · Vagues parfaites : ${sum.perfect || 0} · Meilleure série : ${sum.bestStreak || 0}` + (resumed ? ' · Partie reprise : non classée entre amis' : '');
+    $('resUpdate').hidden = $('updateBar').hidden;
     lastResult = { sum, out }; renderDouble();
     $('resMissions').parentElement.hidden = !!sum.easy;
     const stats = mode === 'run' ? [[fmt(sum.dist) + ' m', 'Distance'], ['+' + fmt(out.coins), 'Éclats'], [sum.near, 'Frôlés']] : [[sum.wave, 'Vague'], [sum.kills, 'Ennemis'], ['+' + fmt(out.coins), 'Éclats']];
@@ -629,7 +655,9 @@
     } else {
       const h = Bt.hud();
       setT('hScore', fmt(h.score)); setT('hMult', 'V' + h.wave); setT('hCoins', fmt(h.coins));
-      setT('hSub', h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`);
+      setT('hSub', (h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`) + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : ''));
+      const bar = $('hWave'), done = h.boss || !h.waveTotal ? -1 : Math.max(0, Math.min(100, Math.round((1 - h.left / h.waveTotal) * 100)));
+      if (hudCache.wave !== done) { hudCache.wave = done; bar.hidden = done < 0; bar.firstElementChild.style.width = Math.max(0, done) + '%'; }
       const key = h.hp + '/' + h.maxHp + (h.shield > 0 ? 's' : '');
       if (hudCache.hearts !== key) {
         hudCache.hearts = key; const host = $('hHearts'); host.textContent = '';
@@ -696,8 +724,8 @@
     }
     if (state === 'resume' || state === 'dying' || state === 'modal') { if (action || k === 'Space') e.preventDefault(); return; }
     if (state === 'preview') { if (k === 'Escape') closeTouchEditor(); return; }
-    if (screen === 'onboard' && $('onboard').classList.contains('on')) return;
-    if ($('news').classList.contains('on')) { if (k === 'Escape') overlay('news', false); return; }
+    // Ces deux écrans ne se contournent pas au clavier ; Entrée active leur bouton.
+    if (($('onboard').classList.contains('on')) || $('news').classList.contains('on')) return;
     if (state === 'pause' && !$('pause').classList.contains('on')) { if (k === 'Escape') show('pause'); return; }
     if (state === 'menu') secretKeys(e);
     const onBtn = document.activeElement && document.activeElement.tagName === 'BUTTON';
@@ -760,6 +788,8 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); E.suspendAudio(); P.flush(); } else E.unlockAudio(); });
   addEventListener('pagehide', () => P.flush());
+  const reloadIfStale = () => { if (!document.hidden && P.isStale() && state === 'menu') location.reload(); };
+  addEventListener('focus', reloadIfStale); document.addEventListener('visibilitychange', reloadIfStale);
   addEventListener('blur', pause);
   // iOS annonce parfois les nouvelles dimensions en retard (rotation, barre de Safari, clavier) : on observe la taille
   // réellement affichée et on ne recalcule que lorsqu'elle (ou la zone sûre) change.
@@ -790,6 +820,10 @@
   $('easyShopBtn').onclick = () => { shopTab = 'life'; go('shop'); };
   $('battleBtn').onclick = () => { prepMode = 'battle'; go('prep'); };
   $('startBtn').onclick = () => startGame(prepMode, prepOpts());
+  $('prepRelicBtn').onclick = () => openRelics('prep');
+  $('prepAutoBtn').onclick = () => { if (autoRelics(prepMode)) RENDER.prep(); };
+  $('relicAuto').onclick = () => { if (autoRelics(relicMode)) RENDER.relics(); };
+  $('relicBack').onclick = () => { if (relicFrom === 'prep') go('prep'); else if (relicFrom === 'collection') go('collection'); else back(); };
   const groupBoard = (withPlay, m = 'battle') => { boardView = 'online'; boardTab = m; LR.Online.focus(m, withPlay); go('board'); };
   // Lien d'invitation : le code est lu une fois, retiré de l'adresse, puis proposé quand le joueur est arrivé au menu.
   let pendingInvite = LR.Online.codeFromSearch(location.search);
@@ -836,26 +870,42 @@
 
   // ───────────── Premier lancement : pseudo obligatoire, puis tutoriel ─────────────
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
-  UI.afterBoot = function () {
-    const show1 = D.takeNews(save); P.persist();
+  function showNews(then) {
+    $('newsVersion').textContent = `Version ${D.VERSION}`;
+    const host = $('newsList'); host.textContent = '';
+    for (const n of D.NEWS) { const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(E.iconEl(n.icon, 40, '#3ef2ff'), body); host.append(card); }
+    $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenVersion = D.VERSION; P.persist(); then(); };
+    show('news'); $('news').scrollTop = 0;
+  }
+  // ───────────── Premier lancement et retour après mise à jour ─────────────
+  function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
+  function arrive() {
+    RENDER.hub(); show('hub'); welcome();
+    if (save.resume && save.resume.used) { settleSaved(); RENDER.hub(); }
     openInvite();
-    if (!show1) return;
-    $('newsTitle').textContent = `NOUVEAUTÉS ${D.VERSION}`; $('newsList').textContent = '';
-    for (const line of D.NEWS) $('newsList').append(el('li', null, line));
-    overlay('news', true);
-  };
-  $('newsOk').onclick = () => { E.sfx('click'); overlay('news', false); };
+  }
+  function askName() {
+    if (save.flags.pseudoChosen) { arrive(); return; }
+    // Un ancien joueur retrouve son nom actuel : il peut le confirmer d'un geste, sans rien perdre.
+    const old = D.checkName(save.profile.name);
+    $('obName').value = old.ok ? old.name : '';
+    $('obIntro').textContent = D.isReturning(save) ? 'Confirme ou choisis ton pseudo. Ta progression est conservée.' : 'Choisis ton pseudo pour commencer.';
+    const av = $('obAvatar'); av.textContent = ''; av.append(charCanvas(save.profile.avatar, save.skinByChar[save.profile.avatar], 72));
+    show('onboard');
+  }
+  // Ordre pour un ancien joueur : sauvegarde chargée et migrée, nouveautés, pseudo si nécessaire, menu.
   function boot() {
-    if (!save.flags.pseudoOk && D.checkName(save.profile.name).ok) { save.flags.pseudoOk = true; P.persist(); }
-    if (!save.flags.pseudoOk) { show('onboard'); return; }
-    welcome(); UI.afterBoot();
+    if (D.isReturning(save) && save.seenVersion !== D.VERSION) { showNews(askName); return; }
+    if (!D.isReturning(save)) { save.seenVersion = D.VERSION; P.persist(); }
+    askName();
   }
   function confirmName() {
     const r = D.checkName($('obName').value);
     if (!r.ok) { $('obError').textContent = r.reason; E.sfx('nope'); return; }
-    save.profile.name = r.name; save.flags.pseudoOk = true; P.persist(); E.sfx('power');
-    RENDER.hub(); show('hub'); welcome();
-    if (!save.stats.games) { D.takeNews(save); P.persist(); startTutorial(); } else UI.afterBoot();
+    const returning = D.isReturning(save);
+    // Seul le nom change : la sauvegarde (et son identifiant) reste la même. Ce premier choix ne lance pas le délai de 7 jours.
+    save.profile.name = r.name; save.flags.pseudoOk = true; save.flags.pseudoChosen = true; P.persist(); E.sfx('power');
+    if (!returning) { RENDER.hub(); show('hub'); startTutorial(); } else arrive();
   }
   $('obOk').onclick = confirmName;
   $('obName').onkeydown = e => { if (e.key === 'Enter') confirmName(); };
@@ -916,6 +966,7 @@
   $('quitBtn').onclick = () => { if (mode && P.game && !P.game.ended) { state = 'dying'; deathT = 9; } else toMenu(); }; // quitter = fin de partie comptée normalement
   $('againBtn').onclick = again;
   $('resMenuBtn').onclick = toMenu;
+  $('resUpdate').onclick = () => $('updateBtn').click();
   $('pauseBtn').onclick = e => { e.currentTarget.blur(); pause(); };
   $('rvOk').onclick = () => openReveals();
   $('sfxBtn').onclick = () => { save.sfx = E.prefs.sfx = !save.sfx; P.persist(); RENDER.settings(); E.sfx('click'); };
@@ -931,13 +982,110 @@
   function showBoosts() {
     state = 'modal'; releaseInputs();
     const h = Bt.hud(); $('boostTitle').textContent = `VAGUE ${h.wave} TERMINÉE`;
+    const offered = Bt.offerBoosts(), build = Bt.buildState(), ranked = Bd.recommend(build, offered), best = ranked[0] && ranked[0].score > 0 ? ranked[0].id : null;
+    renderAdvice($('boostAdvice'), build);
     const host = $('boostList'); host.textContent = '';
-    for (const b of Bt.offerBoosts()) {
-      const btn = el('button'); btn.append(E.iconEl(b.icon, 48), el('b', null, b.name), el('small', null, b.text));
+    for (const b of offered) {
+      const r = ranked.find(x => x.id === b.id), btn = el('button', b.id === best ? 'best' : '');
+      if (b.id === best) btn.append(el('em', 'tag', '★ CONSEILLÉ'));
+      btn.append(E.iconEl(b.icon, 48), el('b', null, b.name), el('small', null, b.text), el('span', 'gain', r.gain), el('span', 'why', r.reason));
       btn.onclick = () => { E.sfx('power'); Bt.pickBoost(b.id); show(null); state = 'play'; };
       host.append(btn);
     }
     show('boost');
+  }
+  function renderAdvice(host, build) {
+    host.textContent = '';
+    const t = Bd.threat(build.wave), diag = Bd.diagnose(build);
+    const next = [`Prochaine vague ${t.wave}`, t.boss ? 'un boss arrive' : `${t.count} ennemis`, t.mini ? 'mini-boss' : '', !t.boss && t.turret ? 'pylônes à laser' : '', t.harder ? 'ils frappent plus fort' : ''].filter(Boolean).join(' · ');
+    host.append(el('p', 'adv-next' + (t.boss || t.harder ? ' alert' : ''), next), el('p', 'adv-dps', `Tes dégâts : ${fmt(diag.dps)} par seconde`));
+    const tags = el('div', 'adv-tags');
+    for (const v of diag.strong) tags.append(el('span', 'good', v));
+    for (const v of diag.weak) tags.append(el('span', 'bad', v));
+    host.append(tags);
+    if (build.mods.synergies.length) host.append(el('p', 'adv-syn', `Synergies actives : ${build.mods.synergies.map(synName).join(' · ')}`));
+  }
+  const synName = id => (D.RELIC_SYNERGIES.concat(D.WEAPON_SYNERGIES).find(x => x.id === id) || {}).name || id;
+
+  // ───────────── Reliques ─────────────
+  let relicMode = 'battle', relicFilter = 'all', relicPick = null, relicFrom = 'hub';
+  function openRelics(from, id) { relicFrom = from; relicPick = id || null; relicMode = from === 'prep' ? prepMode : relicMode; E.sfx('click'); RENDER.relics(); show('relics'); $('relics').scrollTop = 0; }
+  const relicCtx = () => ({ mode: relicMode, charId: save.char, weaponId: save.weapon, loadout: save.loadout });
+  function equipRelic(slot, id) {
+    const r = save.relics.slice();
+    if (id) { const other = r.indexOf(id); if (other >= 0) r[other] = r[slot] || null; }
+    r[slot] = id; save.relics = r; P.persist(); E.sfx('power'); RENDER.relics();
+  }
+  function autoRelics(mode) {
+    const best = Bd.best(save, { mode, charId: save.char, weaponId: save.weapon, loadout: save.loadout });
+    if (!best.relics[0]) { UI.toast(save.items.length ? 'Aucune relique n’améliore ce mode' : 'Aucune relique pour l’instant', 'ℹ'); return false; }
+    save.relics = best.relics; P.persist(); E.sfx('power'); UI.toast(`Équipement conseillé pour le ${mode === 'run' ? 'RUN' : 'BATTLE'}`, '✓'); return true;
+  }
+  const signed = (v, unit) => `${v > 0 ? '+' : ''}${v}${unit ? ' ' + unit : ''}`;
+  RENDER.relics = function () {
+    const slots = D.relicSlots(save), ctx = relicCtx(), ch = D.byId(D.CHARACTERS, save.char), w = D.byId(D.WEAPONS, save.weapon);
+    const item = id => D.byId(D.ITEMS, id);
+    $('relicCount').textContent = `${save.items.length}/${D.ITEMS.length}`;
+    tabs($('relicModes'), [['battle', 'BATTLE MODE'], ['run', 'RUN MODE']], relicMode, m => { relicMode = m; RENDER.relics(); });
+    $('relicContext').textContent = `Conseils calculés pour ${ch.name}` + (relicMode === 'battle' && ch.attack === 'ranged' ? ` · arme : ${w.name}` : '') + ` · Affinité : ${Bd.EFFECT_NAMES[D.STYLES[ch.id][1]]} +30 %`;
+    const box = $('relicSlotsBox'); box.textContent = '';
+    for (let i = 0; i < 2; i++) {
+      const it = i < slots && item(save.relics[i]), b = el('button', 'relic-slot' + (it ? ' r-' + it.rarity : ' empty'));
+      if (it) { const info = Bd.info(save, it, ctx); b.append(E.iconEl('rpg:' + it.idx, 40), el('b', null, it.name), el('small', null, info.text)); b.onclick = () => { relicPick = it.id; RENDER.relics(); }; }
+      else b.append(el('b', null, i < slots ? `Emplacement ${i + 1} libre` : 'Emplacement 2'), el('small', null, i < slots ? 'Choisis une relique ci-dessous' : 'Débloqué au niveau 12'));
+      box.append(b);
+    }
+    const totals = $('relicTotals'); totals.textContent = '';
+    totals.append(el('h4', null, 'Total avec cet équipement'));
+    const grid = el('div', 'stat-lines');
+    for (const [key, name, value, unit] of Bd.stats(save, save.relics, ctx)) if (value || key === 'hp') grid.append(el('span', null, name), el('b', null, key === 'hp' ? String(value) : signed(value, unit)));
+    totals.append(grid);
+    const active = D.mods(save, save.char, save.relics, save.weapon).synergies;
+    totals.append(el('p', 'adv-syn', active.length ? `Synergies actives : ${active.map(id => { const s = D.RELIC_SYNERGIES.concat(D.WEAPON_SYNERGIES).find(x => x.id === id); return `${s.name} (${s.text})`; }).join(' · ')}` : 'Aucune synergie active'));
+    if (ch.attack === 'ranged') { const mine = D.WEAPON_SYNERGIES.find(x => x.char === ch.id); if (mine && !active.includes(mine.id)) totals.append(el('p', 'hint', `Synergie d’arme possible : ${mine.name} avec ${mine.weapons.map(i => D.byId(D.WEAPONS, i).name).join(' / ')}`)); }
+    renderRelicDetail(slots, ctx);
+    tabs($('relicFilters'), [['all', 'TOUTES']].concat(Object.entries(Bd.EFFECT_NAMES).map(([k, v]) => [k, v.toUpperCase()])), relicFilter, f => { relicFilter = f; RENDER.relics(); });
+    const advised = Bd.best(save, ctx).relics, list = $('relicList'); list.textContent = '';
+    const owned = D.ITEMS.filter(i => save.items.includes(i.id) && (relicFilter === 'all' || i.eff === relicFilter))
+      .map(i => [i, Bd.score(save, [i.id], ctx)]).sort((a, b) => b[1] - a[1] || D.RARITY[b[0].rarity].order - D.RARITY[a[0].rarity].order);
+    for (const [it] of owned) {
+      const info = Bd.info(save, it, ctx), on = save.relics.indexOf(it.id), row = el('button', 'relic-row r-' + it.rarity + (relicPick === it.id ? ' picked' : ''));
+      const body = el('span', 'relic-body'); body.append(el('b', null, it.name), el('small', null, info.text), el('small', 'rare', RNAME(it.rarity)));
+      const marks = el('span', 'relic-marks');
+      if (on >= 0) marks.append(el('em', 'on', `Emplacement ${on + 1}`));
+      if (advised.includes(it.id)) marks.append(el('em', 'adv', '★ CONSEILLÉE'));
+      if (info.boosted) marks.append(el('em', 'aff', 'AFFINITÉ'));
+      row.append(E.iconEl('rpg:' + it.idx, 36), body, marks);
+      row.onclick = () => { E.sfx('click'); relicPick = it.id; RENDER.relics(); $('relicDetail').scrollIntoView({ block: 'nearest' }); };
+      list.append(row);
+    }
+    if (!owned.length) list.append(el('p', 'hint', save.items.length ? 'Aucune relique de ce type.' : 'Bats des boss ou ouvre des capsules pour obtenir ta première relique.'));
+  };
+  function renderRelicDetail(slots, ctx) {
+    const box = $('relicDetail'), it = relicPick && save.items.includes(relicPick) && D.byId(D.ITEMS, relicPick);
+    box.hidden = !it; box.textContent = ''; if (!it) return;
+    const info = Bd.info(save, it, ctx), head = el('div', 'rd-head'), title = el('div');
+    title.append(el('b', null, it.name), el('span', 'rlabel r-' + it.rarity, RNAME(it.rarity)), el('p', null, info.text + (info.boosted ? ' (affinité comprise)' : '')));
+    head.append(E.iconEl('rpg:' + it.idx, 56), title); box.append(head);
+    const lines = (cls, mark, arr) => { const ul = el('ul', cls); for (const v of arr) { const li = el('li'); li.append(el('i', null, mark), el('span', null, v)); ul.append(li); } return ul; };
+    box.append(el('h4', null, 'Avantages'), lines('pros', '✓', info.pros), el('h4', null, 'Limites'), lines('cons', '✕', info.cons));
+    const syn = el('ul', 'syn');
+    for (const s of info.synergies) { const have = D.ITEMS.some(x => x.id !== it.id && x.eff === s.with && save.items.includes(x.id)); syn.append(el('li', null, `${s.name} : avec une relique ${Bd.EFFECT_NAMES[s.with]} · ${s.text}${have ? '' : ' · à trouver'}`)); }
+    if (info.synergies.length) box.append(el('h4', null, 'Synergies possibles'), syn);
+    const on = save.relics.indexOf(it.id), actions = el('div', 'row');
+    for (let i = 0; i < slots; i++) {
+      if (on === i) continue;
+      const to = save.relics.slice(); const other = to.indexOf(it.id); if (other >= 0) to[other] = to[i] || null; to[i] = it.id;
+      const diff = Bd.compare(save, save.relics, to, ctx), cmp = el('div', 'rd-compare'), old = D.byId(D.ITEMS, save.relics[i]);
+      cmp.append(el('h4', null, old ? `En remplaçant ${old.name}` : `Dans l’emplacement ${i + 1}`));
+      const table = el('div', 'stat-lines');
+      for (const d2 of diff) table.append(el('span', null, d2.name), el('b', d2.better ? 'up' : 'down', `${d2.from} → ${d2.to}${d2.unit ? ' ' + d2.unit : ''}`));
+      cmp.append(diff.length ? table : el('p', 'hint', 'Aucune différence de statistiques.'));
+      box.append(cmp);
+      const b = el('button', 'btn primary', `ÉQUIPER (EMPLACEMENT ${i + 1})`); b.onclick = () => equipRelic(i, it.id); actions.append(b);
+    }
+    if (on >= 0) { const b = el('button', 'btn', 'RETIRER'); b.onclick = () => equipRelic(on, null); actions.append(b); }
+    box.append(actions);
   }
 
   // ───────────── Boucle principale ─────────────

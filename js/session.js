@@ -8,7 +8,7 @@
     G.charId = save.char;
     G.skin = save.skinByChar[save.char] || 'default';
     G.mods = D.mods(save, save.char);
-    G.boost = { dmg: 1, rate: 1, speed: 1, cd: 1, crit: 0, leech: 0, greed: false }; // bonus de vague (Battle)
+    G.boost = D.newBoost(); // bonus de vague (Battle)
     const slots = D.skillSlots(save);
     G.slots = save.loadout.slice(0, slots).map(id => {
       if (!id) return null;

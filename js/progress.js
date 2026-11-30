@@ -3,38 +3,64 @@
 (function (LR) {
   const D = LR.D, P = (LR.P = {});
   const KEY = 'luma-rush-v2', BACKUP = 'luma-rush-v2-backup', OLD = 'luma-rush-v1';
+  const BEFORE = 'luma-rush-v2-avant-' + D.VERSION, CORRUPT = 'luma-rush-v2-corrompu', OWNER = 'luma-rush-v2-onglet';
   P.warnings = [];
-  const read = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return undefined; } };
+  const raw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* copie facultative */ } };
+  const parse = v => { try { const o = v ? JSON.parse(v) : null; return o && typeof o === 'object' && !Array.isArray(o) ? o : v ? undefined : null; } catch (e) { return undefined; } };
+  const read = k => parse(raw(k));
 
-  // Chargement : v2 → copie de secours → migration v1 → partie neuve. Ne réinitialise jamais une progression existante.
+  // Chargement : v2 → copie de secours → copie d'avant mise à jour → migration v1 → partie neuve.
+  // Ne réinitialise jamais une progression existante, et n'écrase jamais des données illisibles sans les garder.
   function load() {
-    const cur = read(KEY);
-    if (cur && typeof cur === 'object') return D.sanitize(cur);
-    if (cur === undefined) P.warnings.push('Sauvegarde illisible : tentative de restauration.');
-    const bak = read(BACKUP);
-    if (bak && typeof bak === 'object') { P.warnings.push('Progression restaurée depuis la copie de secours.'); return D.sanitize(bak); }
+    const text = raw(KEY), cur = parse(text);
+    if (cur) {
+      // Copie intacte avant la première migration vers cette version ; elle n'est jamais réécrite ensuite.
+      if (cur.appVersion !== D.VERSION && raw(BEFORE) === null) keep(BEFORE, text);
+      return D.sanitize(cur);
+    }
+    if (cur === undefined) { if (raw(CORRUPT) === null) keep(CORRUPT, text); P.warnings.push('Sauvegarde illisible : tentative de restauration.'); }
+    for (const [k, msg] of [[BACKUP, 'Progression restaurée depuis la copie de secours.'], [BEFORE, 'Progression restaurée depuis la copie d’avant la mise à jour.']]) {
+      const o = read(k);
+      if (o) { P.warnings.push(msg); return D.sanitize(o); }
+    }
     const v1 = read(OLD);
-    if (v1 && typeof v1 === 'object') { P.warnings.push('Ancienne sauvegarde importée : tout est conservé.'); return D.sanitize(D.migrateV1(v1)); }
+    if (v1) { P.warnings.push('Ancienne sauvegarde importée : tout est conservé.'); return D.sanitize(D.migrateV1(v1)); }
     return D.freshSave();
   }
+  // Copie de secours au démarrage : seulement depuis une sauvegarde saine, et jamais par-dessus une copie plus avancée.
+  const healthy = read(KEY);
+  if (healthy && D.progressScore(healthy) >= D.progressScore(read(BACKUP))) keep(BACKUP, raw(KEY));
   const save = (P.save = load());
   D.refillMissions(save);
+  // Identifiant de la sauvegarde : le pseudo y est rattaché, il ne sert jamais à retrouver ou remplacer une sauvegarde.
+  if (!save.saveId) save.saveId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  save.appVersion = D.VERSION;
+
+  // Un seul onglet écrit : le dernier ouvert. Un onglet resté en retard n'écrase pas la progression plus récente.
+  const TAB = Math.random().toString(36).slice(2, 10);
+  keep(OWNER, TAB);
+  P.stale = false;
+  P.isStale = () => { const o = raw(OWNER); return o !== null && o !== TAB; };
   let failed = false, dirty = false;
   P.touch = () => { dirty = true; }; // écriture différée (progression fine)
   P.flush = () => { if (dirty) P.persist(); };
   P.persist = function () {
     dirty = false;
+    if (P.isStale()) {
+      if (!P.stale && LR.UI) LR.UI.toast('Le jeu est ouvert dans un autre onglet : celui-ci ne sauvegarde plus', '⚠');
+      P.stale = true; return false;
+    }
     D.syncVault(save);
+    save.rev++;
     try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; return true; }
     catch (e) { if (!failed && LR.UI) LR.UI.toast('Sauvegarde impossible (stockage plein ou bloqué)', '⚠'); failed = true; return false; }
   };
-  // Copie de secours au démarrage, uniquement depuis une sauvegarde saine.
-  try { const ok = read(KEY); if (ok && typeof ok === 'object') localStorage.setItem(BACKUP, JSON.stringify(ok)); } catch (e) { /* facultatif */ }
   P.persist();
   P.reset = function () {
-    const fresh = D.freshSave();
+    const fresh = D.freshSave(), id = save.saveId, rev = save.rev, prefs = { sfx: save.sfx, music: save.music };
     for (const k of Object.keys(save)) delete save[k];
-    Object.assign(save, fresh, { sfx: save.sfx, music: save.music });
+    Object.assign(save, fresh, prefs, { saveId: id, rev, appVersion: D.VERSION });
     D.refillMissions(save);
     try { localStorage.removeItem(BACKUP); } catch (e) { /* facultatif */ }
     P.persist();
@@ -43,7 +69,9 @@
   P.replace = function (next) {
     try { localStorage.setItem('luma-rush-v2-avant-import', JSON.stringify(save)); } catch (e) { /* copie facultative */ }
     for (const k of Object.keys(save)) delete save[k];
-    Object.assign(save, next);
+    const rev = save.rev;
+    Object.assign(save, next, { rev, appVersion: D.VERSION, resume: null });
+    if (!save.saveId) save.saveId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     D.refillMissions(save);
     P.persist();
   };
@@ -136,10 +164,31 @@
     P.checkAch(); P.persist();
     return got;
   };
+  // ───────────── Partie en cours ─────────────
+  // Écrit au début de chaque vague ; l'identifiant de partie est repris, donc aucune récompense ne peut être touchée deux fois.
+  P.checkpoint = function (battle) {
+    const g = P.game; if (!g || g.ended) return;
+    save.resume = { v: 1, at: Date.now(), used: false, game: { id: g.id, stats: Object.assign({}, g.stats), elapsed: Math.round(performance.now() - g.t0) }, battle };
+    P.persist();
+  };
+  const revive = c => { P.game = { mode: 'battle', easy: false, id: c.game.id, stats: Object.assign({}, c.game.stats), t0: performance.now() - (c.game.elapsed || 0), bosses: 0 }; };
+  // Reprendre : une seule fois par point de reprise, pour qu'on ne puisse pas rejouer une vague perdue à volonté.
+  P.resume = function () {
+    const c = save.resume; if (!c || c.used) return null;
+    c.used = true; revive(c); P.persist();
+    return c.battle;
+  };
+  // Abandonner (ou point de reprise déjà utilisé) : la partie est comptée normalement, les gains ne sont pas perdus.
+  P.settle = function (mods) {
+    const c = save.resume; if (!c) return null;
+    revive(c); save.resume = null;
+    return P.endGame(D.checkpointSummary(c), mods || D.mods(save, c.battle.char));
+  };
   // Fin de partie : éclats (avec bonus), XP, statistiques, records, classement. Renvoie le résumé affiché.
   P.endGame = function (sum, mods) {
     const g = P.game; if (!g || g.ended) return null;
     g.ended = true;
+    if (g.mode === 'battle' && save.resume && save.resume.game.id === g.id) save.resume = null;
     const tip = D.noteDefeat(save, sum);
     if (g.easy) return Object.assign(endEasy(g, sum, mods), { tip });
     const hard = !!sum.hard, gains = hard ? D.DIFFICULTIES.hard.gains : 1;

@@ -24,6 +24,7 @@
       wave: 0, score: 0, coins: 0, kills: 0, enemies: [], bullets: [], drops: [], queue: [], spawnT: 0, boss: null, bossHit: false, bossWonT: 0,
       phase: 'intro', phaseT: 1.2, t: 0, secret: !!opts.secret, laser: 0, shield: 0, hyper: 0, magnet: 0, drone: 0, droneT: 0, ammo: 0,
       swing: 0, leechCount: 0, bossCount: 0, eliteCount: 0, weapon: D.byId(D.WEAPONS, save().weapon) || D.WEAPONS[0], picks: [],
+      streak: 0, streakT: 0, bestStreak: 0, perfect: 0, waveHit: false, waveTotal: 0, freeze: 0, arcs: [],
     };
     PL = { x: E.VW * 0.3, alt: 0, vx: 0, vy: 0, facing: 1, onGround: true, plat: null, air: mods.airJumps, held: false, buf: 0, fresh: false,
       hp: mods.hp, maxHp: mods.hp, inv: 1, dashT: 0, dashCd: 0, atkCd: 0, atkT: 0, combo: 0, comboT: 0, hurtT: 0, runT: 0, squash: 0, spin: 0,
@@ -31,6 +32,17 @@
     resetInput();
     B.clear();
     E.setZone(Math.floor(Math.random() * 4), true);
+  };
+  // ───────────── Point de reprise : l'état au début de la vague qui commence ─────────────
+  Bt.snapshot = wave => ({ wave, score: W.score, coins: W.coins, kills: W.kills, bossCount: W.bossCount, perfect: W.perfect, bestStreak: W.bestStreak, picks: W.picks.slice(),
+    boost: Object.assign({}, G.boost), hp: PL.hp, maxHp: PL.maxHp, second: G.second || 0, char: G.charId, weapon: W.weapon.id,
+    loadout: (G.slots || []).map(s => (s ? s.id : null)), relics: save().relics.slice(), rankStart: D.rankFor(save().completed) });
+  Bt.restore = function (c) {
+    Object.assign(W, { wave: c.wave - 1, score: c.score, coins: c.coins, kills: c.kills, bossCount: c.bossCount, perfect: c.perfect || 0, bestStreak: c.bestStreak || 0, picks: (c.picks || []).slice() });
+    W.weapon = D.byId(D.WEAPONS, c.weapon) || W.weapon;
+    Object.assign(G.boost, D.newBoost(), c.boost);
+    PL.maxHp = c.maxHp; PL.hp = Math.min(c.maxHp, c.hp); PL.inv = 2; G.second = c.second || 0;
+    E.setZone(Math.max(0, W.wave), true);
   };
   const melee = () => G.mods.ch.attack === 'melee';
   const pbox = () => ({ x: PL.x - 13, y: PL.alt + 2, w: 26, h: 42 });
@@ -112,7 +124,7 @@
   function attack() {
     if (PL.atkCd > 0 || PL.dead) return;
     PL.atkBuf = 0;
-    const rateK = G.boost.rate * (W.ammo > 0 ? 1.6 : 1);
+    const rateK = G.boost.rate * (G.mods.rate || 1) * (W.ammo > 0 ? 1.6 : 1);
     if (melee()) {
       PL.combo = PL.comboT > 0 ? (PL.combo + 1) % 3 : 0; PL.comboT = 0.7;
       const big = PL.combo === 2 && G.mods.ch.perk.id === 'blade';
@@ -120,13 +132,17 @@
       const sw = { id: W.swing, t: 0, dmg: 26 * dmgMul() * G.mods.melee * (big ? 1.6 : 1), range: big ? 96 : 78 };
       W.slash = sw; E.sfx('slash');
     } else {
-      const w = W.weapon; PL.atkT = 0.12; PL.atkCd = w.rate / rateK;
+      const w = W.weapon, m = G.mods; PL.atkT = 0.12; PL.atkCd = w.rate / rateK;
       const n = w.pellets || 1, aim = aimAngle();
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
-        W.bullets.push({ x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * crit(), pierce: w.pierce || 0, splash: w.splash || 0, life: 1.2, hit: new Set() }); // part du centre : touche aussi un ennemi au contact
+        const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
+          kind: w.shot, col: w.col, t: 0, chain: w.chain ? w.chain + (m.chainBonus || 0) : 0, slow: w.slow ? w.slow + (m.slowBonus || 0) : 0, boomer: w.boomer || 0, back: false, g: 0 };
+        if (w.lob) Object.assign(shot, lobShot(w), { g: w.lob, life: 2.2 });
+        if (w.boomer) shot.life = 2.4;
+        W.bullets.push(shot);
       }
-      E.sfx('shoot');
+      PL.recoil = 0.1; E.sfx(w.lob ? 'dash' : w.chain ? 'laser' : 'shoot');
       E.emit(PL.x + PL.facing * 22, E.GY - PL.alt - 26, 3, { c: G.pal(E.clock).glow, sp: 120, life: 0.15, size: 8 });
     }
   }
@@ -138,6 +154,66 @@
     if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); consider(c.x, c.a); }
     return best ? clamp(Math.atan2(best[1], best[0]), -Math.PI / 2, 0.96) : 0;
   }
+  // Tir en cloche : la trajectoire est calculée pour retomber sur la cible la plus proche devant soi, même en contrebas.
+  function lobShot(w) {
+    let best = null, bd = 760;
+    const consider = (x, a) => { const dx = (x - PL.x) * PL.facing, d = Math.hypot(dx, a - PL.alt - 26); if (dx > -10 && d < bd) { bd = d; best = [x, a]; } };
+    for (const e of W.enemies) if (!e.dead) consider(e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
+    if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); consider(c.x, c.a); }
+    if (!best) return { vx: PL.facing * w.speed * 0.8, va: 320 };
+    const T = clamp(bd / w.speed, 0.4, 0.85);
+    return { vx: (best[0] - PL.x - PL.facing * 4) / T, va: (best[1] - PL.alt - 26 + 0.5 * w.lob * T * T) / T };
+  }
+  // Foudre : rebondit de proche en proche sur les ennemis pas encore touchés par ce tir.
+  function chainFrom(shot, from) {
+    let src = from;
+    for (let k = 0; k < shot.chain; k++) {
+      let next = null, best = 170;
+      for (const o of W.enemies) if (!o.dead && !shot.hit.has(o)) { const d = Math.hypot(o.x - src.x, o.alt - src.alt); if (d < best) { best = d; next = o; } }
+      if (!next) return;
+      shot.hit.add(next); W.arcs.push({ x0: src.x, a0: src.alt + src.h / 2, x1: next.x, a1: next.alt + next.h / 2, t: 0.16, col: shot.col });
+      hurtEnemy(next, shot.dmg * 0.6, Math.sign(next.x - src.x) || 1);
+      src = next;
+    }
+  }
+  function blast(x, a, radius, dmg, skip, col) {
+    for (const o of W.enemies) if (!o.dead && o !== skip && Math.hypot(o.x - x, o.alt + (o.def.fly ? 0 : o.h / 2) - a) < radius) hurtEnemy(o, dmg, Math.sign(o.x - x) || 1);
+    E.emit(x, E.GY - a, 1, { c: col || HZ2, life: 0.35, size: radius, kind: 2 }); E.emit(x, E.GY - a, 14, { c: col || HZ2, sp: 300, life: 0.45, size: 9 }); E.sfx('boom'); E.shake(4, 0.15);
+  }
+  // Un projectile du joueur, une image. Renvoie true quand il disparaît.
+  function stepShot(b, dt) {
+    b.t += dt; b.life -= dt;
+    if (b.boomer) {
+      if (!b.back && b.t >= b.boomer) { b.back = true; b.hit = new Set(); b.bossHit = false; }
+      if (b.back) { // retour vers le joueur : accélère vers sa position actuelle
+        const dx = PL.x - b.x, da = PL.alt + 26 - b.a, d = Math.hypot(dx, da) || 1;
+        b.vx += ((dx / d) * 900 - b.vx) * Math.min(1, dt * 7); b.va += ((da / d) * 900 - b.va) * Math.min(1, dt * 7);
+        if (d < 26) return true;
+      }
+    }
+    if (b.g) b.va -= b.g * dt;
+    b.x += b.vx * dt; b.a += b.va * dt;
+    if (b.g && b.a <= 6) { blast(b.x, 8, b.splash, b.dmg * 0.8, null, b.col); if (W.boss && W.boss.state === 'fight' && Math.hypot(W.boss.x - b.x, B.center(W.boss).a - 8) < b.splash) hitBoss(b.dmg * 0.8); return true; }
+    if (b.life <= 0) return true;
+    if (!b.boomer && !b.g && (b.x < -20 || b.x > E.VW + 20 || b.a < 0)) return true;
+    for (const e of W.enemies) {
+      if (e.dead || b.hit.has(e)) continue;
+      const eb = ebox(e);
+      if (!(b.x > eb.x && b.x < eb.x + eb.w && b.a > eb.y && b.a < eb.y + eb.h)) continue;
+      b.hit.add(e);
+      if (b.slow) { e.slowT = b.slow; E.emit(e.x, E.GY - e.alt - e.h / 2, 5, { c: b.col, sp: 90, life: 0.5, size: 6 }); }
+      hurtEnemy(e, b.dmg, Math.sign(b.vx) || 1);
+      if (b.chain) chainFrom(b, e);
+      if (b.splash) blast(b.x, b.a, b.splash, b.dmg * 0.6, e, b.col);
+      if (b.pierce-- <= 0) return true;
+    }
+    if (W.boss && W.boss.state === 'fight' && !b.bossHit) {
+      const bb = B.box(W.boss);
+      if (b.x > bb.x && b.x < bb.x + bb.w && b.a > bb.y && b.a < bb.y + bb.h) { hitBoss(b.dmg); if (!b.boomer) return true; b.bossHit = true; }
+    }
+    return false;
+  }
+
   function slashTick(dt) {
     const s = W.slash; if (!s) return;
     s.t += dt;
@@ -161,6 +237,8 @@
     const e = { type, def, x: side, alt: def.fly ? flyAlt() : 0, vx: 0, va: 0, hp, maxHp: hp, facing: side < VW / 2 ? 1 : -1, t: rand(0, 3),
       atkT: rand(1, 2.5), state: 'move', stT: 0, elite, mini: opts.mini || null, sc: opts.scale || 1, hitT: 0, dead: false, deadT: 0, swings: new Set(), life: type === 'goldbat' ? 9 : 1e9,
       speed: def.speed * (elite ? 1.25 : 1) * (opts.speedK || 1), w: def.w * (opts.scale || 1), h: def.h * (opts.scale || 1) };
+    e.born = 0.3;
+    E.emit(clamp(e.x, 14, VW - 14), E.GY - e.alt - e.h / 2, 1, { c: elite ? GOLD : '#b44dff', life: 0.3, size: 26 * e.sc, kind: 2 }); // portail d'arrivée
     if (type === 'turret') { e.x = rand(80 + E.safeL, VW - 80 - E.safeR); e.alt = 0; e.facing = e.x < PL.x ? 1 : -1; E.emit(e.x, E.GY, 20, { c: HZ, sp: 200, life: 0.5, size: 10, ang: -Math.PI / 2, spread: 1 }); }
     if (opts.mini) { const mb = MINIBOSSES[opts.mini]; e.hp = e.maxHp = mb.hp * D.enemyScale(W.wave); e.speed = mb.speed; e.name = mb.name; e.mcoins = mb.coins; e.mscore = mb.score; e.summonT = 6; }
     W.enemies.push(e);
@@ -188,13 +266,19 @@
     else if (r < 0.07) W.drops.push({ k: 'heart', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     else if (r < 0.12) W.drops.push({ k: 'ammo', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     else if (r < 0.16) W.drops.push({ k: 'battery', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
-    W.score += Math.round((e.mscore || e.def.score) * (e.elite ? 3 : 1) * (1 + 0.1 * W.wave));
+    // Série : éliminations enchaînées en moins de 2,5 s, jusqu'à +50 % de score.
+    W.streak = W.streakT > 0 ? W.streak + 1 : 1; W.streakT = 2.5; W.bestStreak = Math.max(W.bestStreak, W.streak);
+    if (W.streak >= 5 && W.streak % 5 === 0) { E.floatText(`SÉRIE x${W.streak}`, PL.x, E.GY - PL.alt - 96, '#ff9df5', 20); E.sfx('power'); }
+    W.score += Math.round((e.mscore || e.def.score) * (e.elite ? 3 : 1) * (1 + 0.1 * W.wave) * (1 + Math.min(0.5, 0.05 * (W.streak - 1))));
     W.kills++; P.stat('kills');
+    if (e.elite || e.mini) hitStop(0.06);
     if (e.elite) { P.stat('elites'); E.floatText('ÉLITE !', e.x, cy - 30, GOLD, 18); if (Math.random() < 0.12) P.reward({ loot: 'rare' }, `elite:${P.game.id}:${W.kills}`, 'Élite vaincue'); }
     if (e.type === 'goldbat') { E.sfx('rare'); E.floatText('JACKPOT !', e.x, cy - 30, GOLD, 20); }
     if (G.boost.leech && W.kills % 20 === 0 && PL.hp < PL.maxHp) { PL.hp++; E.floatText('+1 PV', PL.x, E.GY - PL.alt - 70, '#ff3e8a', 16); }
     E.sfx('smash');
   }
+  // Bref arrêt sur image sur les coups marquants (désactivé si l'appareil demande moins d'animations).
+  const hitStop = s => { if (!E.reduced) W.freeze = Math.max(W.freeze, s); };
   function explode(x, alt, fromEnemy) {
     E.sfx('boom'); E.shake(8, 0.3);
     E.emit(x, E.GY - alt, 30, { c: HZ2, sp: 420, life: 0.6, size: 12 }); E.emit(x, E.GY - alt, 1, { c: HZ2, life: 0.4, size: 90, kind: 2 });
@@ -270,6 +354,8 @@
     if (PL.dead || PL.inv > 0 || W.hyper > 0 || PL.dashT > 0) return;
     if (W.shield > 0) { E.sfx('shield'); E.emit(PL.x, E.GY - PL.alt - 24, 12, { c: '#7df9ff', sp: 200, life: 0.4, size: 8 }); PL.inv = 0.4; return; }
     if (W.boss) W.bossHit = true;
+    n += D.damageBonus(W.wave); // les ennemis frappent plus fort à partir des vagues 15 puis 29
+    W.waveHit = true; W.streakT = 0; W.streak = 0;
     PL.hp -= n; PL.inv = 1.0; PL.hurtT = 0.3; E.flash = 0.3; E.shake(8, 0.25); E.sfx('hurt'); E.buzz(60);
     PL.vx = -PL.facing * 260; if (PL.onGround) { PL.vy = 300; PL.onGround = false; PL.plat = null; }
     if (PL.hp <= 0) {
@@ -285,12 +371,16 @@
 
   // ───────────── Vagues et boss ─────────────
   function nextWave() {
-    W.wave++;
+    // Point de reprise écrit AVANT que la vague commence (pas dans la salle cachée).
+    if (!W.secret && W.wave >= 1 && P.checkpoint) P.checkpoint(Bt.snapshot(W.wave + 1));
+    W.wave++; W.waveHit = false; W.waveTotal = 0;
     const VW = E.VW;
     if (W.secret) { W.phase = 'boss'; startBoss(D.byId(D.BOSSES, 'neant')); return; }
     P.stat('wave', W.wave, true);
+    if (D.damageBonus(W.wave) > D.damageBonus(W.wave - 1)) LR.UI.banner('MENACE ACCRUE', 'Les ennemis frappent plus fort', '#ff2e4c');
     if (W.wave % 5 === 0) { W.phase = 'boss'; startBoss(D.pickBoss(save(), Math.random)); return; }
     W.queue = D.waveList(W.wave, Math.random);
+    W.waveTotal = W.queue.filter(k => k !== 'goldbat').length + (D.miniBossFor(W.wave) ? 1 : 0);
     const mb = D.miniBossFor(W.wave);
     if (mb) { const m = MINIBOSSES[mb]; spawnEnemy(m.base, { mini: mb, scale: m.scale, x: VW + 40 }); LR.UI.banner(`VAGUE ${W.wave}`, 'Mini-boss : ' + m.name, '#ffb13e'); E.sfx('alarm'); }
     else LR.UI.banner(`VAGUE ${W.wave}`, W.queue.length + ' ennemis', E.accentHex());
@@ -299,7 +389,7 @@
   }
   function startBoss(def) {
     // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
-    const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.bossScale(W.bossCount, P.level().level);
+    const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level);
     W.boss = B.create(def, 'battle', scale, W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level)); W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
@@ -318,7 +408,7 @@
     if (W.secret) { s.flags.room = true; s.stats.secrets++; }
     P.stat('bosses');
     P.reward(bundle, `boss:${P.game.id}:b${W.bossCount}`, 'Boss vaincu : ' + b.def.name);
-    W.score += 8000; W.bossCount++; W.bossWonT = 2; PL.victoryT = 1.8;
+    W.score += 8000; W.bossCount++; W.bossWonT = 2; PL.victoryT = 1.8; hitStop(0.14);
     for (const e of W.enemies) if (!e.dead) killEnemy(e);
     E.music.boss = false;
   }
@@ -331,14 +421,21 @@
     W.drops = W.drops.filter(d => d.k !== 'coin');
     E.floatText(`VAGUE ${W.wave} TERMINÉE · +${bonus} ◆`, E.VW / 2, E.GY - 200, '#4dffb8', 20); E.sfx('mission');
     if (W.secret) { W.phase = 'done'; LR.UI.onDeath(true); return; }
+    if (!W.waveHit) { // performance récompensée : aucun coup reçu pendant la vague
+      const extra = D.perfectBonus(W.wave); W.perfect++; W.coins += extra; P.stat('coins', extra);
+      E.floatText(`VAGUE PARFAITE ! +${extra} ◆`, E.VW / 2, E.GY - 236, GOLD, 20); E.sfx('rare');
+    }
+    const reward = D.milestone(save(), W.wave);
+    if (reward) { P.reward(reward, 'palier:' + W.wave, `Palier : vague ${W.wave}`); P.persist(); LR.UI.flushReveals(); }
   }
   // Choix d'un bonus entre deux vagues (appelé par l'interface).
-  Bt.offerBoosts = () => { const pool = D.WAVE_BOOSTS.slice(), out = []; while (out.length < 3) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); return out; };
+  const boostState = () => ({ boost: G.boost, hp: PL.hp, maxHp: PL.maxHp, baseHp: G.mods.hp });
+  Bt.offerBoosts = () => D.offerBoosts(boostState(), Math.random);
+  // État du build pour les recommandations (js/build.js).
+  Bt.buildState = () => ({ ...boostState(), boost: { ...G.boost }, charId: G.charId, mods: G.mods, weapon: W.weapon, skills: (G.slots || []).filter(Boolean).map(s => s.id), wave: W.wave });
   Bt.pickBoost = function (id) {
-    const b = G.boost; W.picks.push(id);
-    if (id === 'power') b.dmg *= 1.2; else if (id === 'rate') b.rate *= 1.15; else if (id === 'vital') { PL.maxHp++; PL.hp++; }
-    else if (id === 'heal') PL.hp = PL.maxHp; else if (id === 'swift') b.speed *= 1.12; else if (id === 'focus') b.cd *= 0.85;
-    else if (id === 'crit') b.crit = Math.min(0.6, b.crit + 0.15); else if (id === 'leech') b.leech = 1; else if (id === 'greed') b.greed = true;
+    W.picks.push(id);
+    const next = D.applyBoost(id, boostState()); PL.hp = next.hp; PL.maxHp = next.maxHp;
     W.phase = 'intro'; W.phaseT = 1.2;
   };
   Bt.needsBoost = () => W && W.phase === 'break' && W.phaseT <= 0;
@@ -389,7 +486,10 @@
   // ───────────── Mise à jour ─────────────
   Bt.update = function (dt) {
     const GY = E.GY;
+    if (W.freeze > 0) { W.freeze -= dt; return; }
     W.t += dt; E.bgX += 18 * dt;
+    if (W.streakT > 0) W.streakT -= dt;
+    if (PL.recoil > 0) PL.recoil -= dt;
     if (PL.dead) { PL.deadT += dt; E.stepFx(dt, 0); return; }
     G.step(dt);
     if (W.phase === 'intro' && (W.phaseT -= dt) <= 0) nextWave();
@@ -411,7 +511,10 @@
     slashTick(dt);
     for (const e of W.enemies) {
       if (e.dead) { e.deadT += dt; continue; }
-      enemyAI(e, dt);
+      // Givre : tout ce que fait l'ennemi ralentit (marche, élan, préparation de ses attaques).
+      if (e.slowT > 0) e.slowT -= dt;
+      if (e.born > 0) e.born -= dt;
+      enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt);
       // Contact : hitbox réduite de 15 % par rapport au dessin, pour ne pas être touché « de peu ».
       const hb = ebox(e), inset = hb.w * 0.075;
       hb.x += inset; hb.w -= inset * 2;
@@ -420,21 +523,8 @@
     separate(dt);
     W.enemies = W.enemies.filter(e => !e.dead || e.deadT < 0.6);
     // Projectiles du joueur
-    for (let i = W.bullets.length - 1; i >= 0; i--) {
-      const b = W.bullets[i]; b.x += b.vx * dt; b.a += b.va * dt; b.life -= dt;
-      let gone = b.life <= 0 || b.x < -20 || b.x > E.VW + 20 || b.a < 0;
-      if (!gone) for (const e of W.enemies) {
-        if (e.dead || b.hit.has(e)) continue;
-        const eb = ebox(e);
-        if (b.x > eb.x && b.x < eb.x + eb.w && b.a > eb.y && b.a < eb.y + eb.h) {
-          b.hit.add(e); hurtEnemy(e, b.dmg, Math.sign(b.vx));
-          if (b.splash) { for (const o of W.enemies) if (!o.dead && o !== e && Math.hypot(o.x - b.x, o.alt - b.a) < b.splash) hurtEnemy(o, b.dmg * 0.6, Math.sign(o.x - b.x) || 1); E.emit(b.x, GY - b.a, 1, { c: HZ2, life: 0.35, size: b.splash, kind: 2 }); E.sfx('boom'); }
-          if (b.pierce-- <= 0) { gone = true; break; }
-        }
-      }
-      if (!gone && W.boss && W.boss.state === 'fight') { const bb = B.box(W.boss); if (b.x > bb.x && b.x < bb.x + bb.w && b.a > bb.y && b.a < bb.y + bb.h) { hitBoss(b.dmg); gone = true; } }
-      if (gone) W.bullets.splice(i, 1);
-    }
+    for (let i = W.bullets.length - 1; i >= 0; i--) if (stepShot(W.bullets[i], dt)) W.bullets.splice(i, 1);
+    for (let i = W.arcs.length - 1; i >= 0; i--) if ((W.arcs[i].t -= dt) <= 0) W.arcs.splice(i, 1);
     // Butin au sol
     const magR = W.magnet > 0 ? G.mods.magnetR + 120 : 90;
     for (let i = W.drops.length - 1; i >= 0; i--) {
@@ -458,8 +548,8 @@
     if (d.k === 'ammo') { W.ammo = 8; E.floatText('MUNITIONS +60 %', PL.x, E.GY - PL.alt - 70, GOLD, 16); }
     if (d.k === 'battery') { G.refreshCooldowns(0.5); E.floatText('RECHARGE !', PL.x, E.GY - PL.alt - 70, '#3ef2ff', 16); }
   }
-  Bt.summary = () => ({ mode: 'battle', score: W.score, wave: W.wave, kills: W.kills, coins: W.coins, greed: G.boost.greed, bosses: W.bossCount, rankStart: D.rankFor(save().completed) });
-  Bt.hud = () => ({ hp: PL.hp, maxHp: PL.maxHp, wave: W.wave, left: W.queue.length + W.enemies.filter(e => !e.dead && e.type !== 'goldbat').length, score: W.score, coins: W.coins, boss: W.boss, shield: W.shield, weapon: W.weapon, melee: melee() });
+  Bt.summary = () => ({ mode: 'battle', perfect: W.perfect, bestStreak: W.bestStreak, score: W.score, wave: W.wave, kills: W.kills, coins: W.coins, greed: G.boost.greed, bosses: W.bossCount, rankStart: D.rankFor(save().completed) });
+  Bt.hud = () => ({ streak: W.streakT > 0 ? W.streak : 0, waveTotal: W.waveTotal, hp: PL.hp, maxHp: PL.maxHp, wave: W.wave, left: W.queue.length + W.enemies.filter(e => !e.dead && e.type !== 'goldbat').length, score: W.score, coins: W.coins, boss: W.boss, shield: W.shield, weapon: W.weapon, melee: melee() });
 
   // ───────────── Rendu ─────────────
   const DROP_ICON = { heart: 'gun:0,0', medkit: 'gun:2,1', ammo: 'gun:0,3', battery: 'gun:1,5' };
@@ -482,7 +572,18 @@
     for (const e of W.enemies) drawEnemy(g, e, clock);
     if (W.boss) B.draw(g, W.boss, clock);
     B.drawHazards(g, clock);
-    for (const b of W.bullets) { const y = GY - b.a; glowAt(g, b.drone ? '#3ef2ff' : '#ffd34d', b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); }
+    for (const b of W.bullets) drawShot(g, b, GY - b.a, clock);
+    for (const a of W.arcs) { // éclair en zigzag entre deux cibles
+      g.strokeStyle = a.col; g.lineWidth = 2.5; g.globalAlpha = Math.min(1, a.t / 0.1); g.beginPath(); g.moveTo(a.x0, GY - a.a0);
+      for (let i = 1; i < 5; i++) { const k = i / 5; g.lineTo(a.x0 + (a.x1 - a.x0) * k + rand(-7, 7), GY - a.a0 - (a.a1 - a.a0) * k + rand(-7, 7)); }
+      g.lineTo(a.x1, GY - a.a1); g.stroke(); g.globalAlpha = 1; glowAt(g, a.col, a.x1, GY - a.a1, 18, 0.9);
+    }
+    // Repère sur le bord de l'écran : un ennemi arrive de ce côté.
+    for (const e of W.enemies) if (!e.dead && (e.x < 0 || e.x > E.VW)) {
+      const left = e.x < 0, x = left ? E.safeL + 12 : E.VW - E.safeR - 12, y = GY - e.alt - e.h / 2, s = left ? 1 : -1;
+      g.fillStyle = e.elite || e.type === 'goldbat' ? GOLD : '#ff2e4c'; g.globalAlpha = 0.55 + 0.35 * Math.sin(clock * 9);
+      g.beginPath(); g.moveTo(x - 7 * s, y); g.lineTo(x + 5 * s, y - 8); g.lineTo(x + 5 * s, y + 8); g.closePath(); g.fill(); g.globalAlpha = 1;
+    }
     drawPlayer(g, clock);
     if (W.slash) {
       const s = W.slash, k = s.t / 0.2, cx = PL.x + PL.facing * 20, cy = GY - PL.alt - 26;
@@ -503,10 +604,22 @@
     }
     E.vignette(g);
   };
+  function drawShot(g, b, y, clock) {
+    if (b.drone || !b.kind) { glowAt(g, b.drone ? '#3ef2ff' : '#ffd34d', b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); return; }
+    glowAt(g, b.col, b.x, y, b.kind === 'mortar' ? 20 : 15, 1);
+    g.save(); g.translate(b.x, y); g.fillStyle = '#fff'; g.strokeStyle = b.col; g.lineWidth = 2;
+    if (b.kind === 'frost') { g.rotate(b.t * 8); g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(-Math.cos(a) * 7, -Math.sin(a) * 7); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7); } g.stroke(); }
+    else if (b.kind === 'volt') { g.rotate(Math.atan2(-b.va, b.vx)); g.beginPath(); g.moveTo(-11, 0); g.lineTo(-3, -4); g.lineTo(1, 3); g.lineTo(11, 0); g.stroke(); }
+    else if (b.kind === 'disc') { g.rotate(b.t * 26); g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 3; i++) { const a = i * 2.094; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); g.stroke(); } }
+    else { g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fillStyle = '#1a0830'; g.fill(); g.stroke(); g.beginPath(); g.arc(0, 0, 3 + Math.sin(clock * 20), 0, Math.PI * 2); g.fillStyle = b.col; g.fill(); }
+    g.restore();
+  }
   function drawEnemy(g, e, clock) {
     const GY = E.GY, yb = GY - e.alt, f = e.dead ? Math.max(0, 1 - e.deadT / 0.6) : 1;
     if (f <= 0) return;
     g.save(); g.globalAlpha = f;
+    if (e.born > 0 && !e.dead) { const k = 1 - e.born / 0.3, cx = e.x, cy = yb - (e.def.fly ? 0 : e.h / 2); g.translate(cx, cy); g.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); g.translate(-cx, -cy); }
+    if (e.slowT > 0 && !e.dead) glowAt(g, '#9fe6ff', e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 1.1, 0.75);
     if (e.elite || e.type === 'goldbat') glowAt(g, GOLD, e.x, yb - e.h / 2, e.w * 1.2, 0.5 + 0.2 * Math.sin(clock * 6));
     else glowAt(g, e.type === 'skel' || e.type === 'bat' ? '#a66bff' : HZ, e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 0.9, 0.3); // lisibilité sur le décor
     const flash = e.hitT > 0 ? '#ffffff' : null, tint = e.type === 'goldbat' ? GOLD : e.elite ? '#ffd34d' : null;
@@ -547,6 +660,13 @@
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.dashT > 0 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
     const pose = { st, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
     E.drawChar(g, G.charId, PL.x, y, pose, pal);
+    // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
+    if (!melee() && !PL.dead && st !== 'slide') {
+      const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0;
+      g.save(); g.translate(PL.x + PL.facing * (15 - kick), y - 20); g.scale(PL.facing, 1); g.rotate(-kick * 0.03);
+      if (w.col) glowAt(g, w.col, 0, 0, 14, 0.6);
+      E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, 22); g.restore();
+    }
     const cy = y - 24;
     if (W.shield > 0) { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); }
     if (W.hyper > 0) glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5);

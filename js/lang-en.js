@@ -848,11 +848,190 @@ Secret à découvrir|A secret to find
 Astuce : ESQUIVE te rend invulnérable un instant. Les plateformes permettent de souffler.|Tip: DODGE makes you invulnerable for a moment. Platforms give you room to breathe.
 Coup de pouce : ta prochaine partie EASY commence avec un bouclier.|A helping hand: your next EASY game starts with a shield.
 Astuce : maintiens SAUT pour aller plus haut, et garde le double saut pour la fin.|Tip: hold JUMP to go higher, and save the double jump for the end.
+Rétro : cadence d’attaque +10 %|Retro: attack speed +10%
+Spectral : esquive rechargée 20 % plus vite, traînée spectrale|Spectral: dodge recharges 20% faster, ghostly trail
+Canon à givre|Frost cannon
+Givre les ennemis : ils agissent 45 % plus lentement pendant 1,6 s. Les boss résistent.|Frosts enemies: they act 45% slower for 1.6 s. Bosses resist.
+Arc voltaïque|Volt arc
+La foudre rebondit sur 2 ennemis proches (60 % des dégâts).|Lightning bounces to 2 nearby enemies (60% damage).
+Disque boomerang|Boomerang disc
+Traverse les ennemis puis revient : chacun peut être touché à l’aller et au retour.|Passes through enemies then comes back: each can be hit going out and coming back.
+Mortier à gravité|Gravity mortar
+Tir en cloche qui retombe et explose : atteint ce qui est en contrebas ou derrière une file.|A lobbed shot that falls and explodes: reaches targets below or behind a line.
+Polyvalent|All-rounder
+Tireur|Gunner
+Duelliste|Duelist
+Rempart|Bulwark
+Bretteur|Swordmaster
+Technicien|Technician
+Offensif|Striker role
+Increvable|Unkillable
+Voltigeur|Skirmisher
+Insaisissable|Elusive
+Arsenal|Arsenal
+Colosse|Colossus
+Forteresse|Fortress
+Mage gardien|Guardian mage
+Tempo|Tempo
+Chasseur de trésors|Treasure hunter
+Fidèle compagnon|Faithful companion
+Salve 8-bit|8-bit salvo
+Glacier|Glacier
+Surtension|Overvoltage
+Supernova|Supernova
+Aile tranchante|Razor wing
+Tir fantôme|Phantom shot
++1 PV en Battle|+1 HP in Battle
+Dégâts de mêlée +10 %|Melee damage +10%
+Durée du bouclier +20 %|Shield duration +20%
+Recharge des compétences −6 %|Skill cooldowns −6%
+Cadence d’attaque +8 %|Attack speed +8%
+Éclats et expérience +6 %|Shards and experience +6%
+Dégâts +6 %|Damage +6%
+Dégâts de l’arme +12 %|Weapon damage +12%
+Dégâts de l’arme +15 %|Weapon damage +15%
+Dégâts de l’arme +18 %|Weapon damage +18%
+Le givre dure 1 s de plus|Frost lasts 1 s longer
+La foudre rebondit une fois de plus|Lightning bounces one more time
+Rayon d’explosion +25 %|Blast radius +25%
+Dégâts|Damage
+Points de vie|Health
+Vitesse|Speed
+Recharge|Cooldown
+Expérience|Experience
+Cadence|Attack speed
+PV en Battle|HP in Battle
+Vitesse en Battle|Speed in Battle
+Durée du bouclier|Shield duration
+TOUTES|ALL
+DÉGÂTS|DAMAGE
+POINTS DE VIE|HEALTH
+VITESSE|SPEED
+RECHARGE|COOLDOWN
+BOUCLIER|SHIELD
+ÉCLATS|SHARDS
+EXPÉRIENCE|EXPERIENCE
+Aucun gain de survie|No survival gain
+Sans effet en RUN : un seul coup suffit à perdre|No effect in RUN: a single hit ends the game
+Aucun gain de dégâts|No damage gain
+Sans effet en RUN : la vitesse de course est fixe|No effect in RUN: running speed is fixed
+Sans compétence active équipée, elle ne sert à rien|Useless without an active skill equipped
+Inutile sans la compétence Bouclier|Useless without the Shield skill
+Aucun effet au combat|No effect in combat
+Utile avec toutes les armes et en mêlée|Works with every weapon and in melee
+Renforce aussi les tirs au boss en RUN|Also boosts boss shots in RUN
+Permet d’encaisser plus de coups en Battle|Lets you take more hits in Battle
+Esquives et placement plus faciles en Battle|Easier dodging and positioning in Battle
+Toutes tes compétences reviennent plus vite, en RUN et en Battle|All your skills come back faster, in RUN and Battle
+Bouclier plus long, en RUN et en Battle|Longer shield, in RUN and Battle
+Progression plus rapide en boutique, dans tous les modes|Faster shop progress in every mode
+Niveaux et récompenses de palier plus vite|Faster levels and milestone rewards
+Gros dégâts|High damage
+Dégâts faibles pour cette vague|Low damage for this wave
+Efficace contre les groupes|Good against groups
+Peu efficace contre les groupes|Weak against groups
+Solide|Sturdy
+Santé critique|Critical health
+Peu de points de vie|Few hit points
+Les ennemis volants demandent de sauter|Flying enemies require jumping
+Seconde chance disponible|Second chance available
+Plafond atteint|Cap reached
+Ce bonus n’apporterait plus rien.|This boost would add nothing.
+Ton arme profite de chaque tir supplémentaire.|Your weapon benefits from every extra shot.
+Chaque tir touche plusieurs cibles : la puissance paie double.|Each shot hits several targets: power pays off twice.
+Tes dégâts sont justes face à la résistance des ennemis.|Your damage is tight against enemy toughness.
+Un boss arrive : les dégâts raccourcissent le combat.|A boss is coming: damage shortens the fight.
+Renforce tes attaques.|Strengthens your attacks.
+Tu es en pleine santé.|You are at full health.
+Ta santé est critique.|Your health is critical.
+Récupère les PV perdus.|Recovers lost HP.
++1 PV maximum et soin de 1|+1 max HP and heal 1
+Soin de 1 PV|Heal 1 HP
+Les ennemis frappent plus fort : chaque PV compte.|Enemies hit harder: every HP counts.
+Ton personnage est fragile.|Your character is fragile.
+Améliore ta survie durablement.|Improves survival for good.
+En mêlée, tu dois atteindre vite tes cibles.|In melee you must reach targets fast.
+Aide à esquiver les charges et les rayons.|Helps dodge charges and beams.
+Tes compétences reviendront plus vite.|Your skills will come back faster.
+Aucune compétence active équipée : inutile pour toi.|No active skill equipped: useless for you.
+Tu élimines des groupes : les PV reviendront souvent.|You clear groups: HP will return often.
+Utile surtout sur une longue partie.|Mostly useful in a long game.
+Éclats +25 %|Shards +25%
+Ton build tient bien : profite-en pour gagner plus.|Your build holds up: take the chance to earn more.
+Aucun effet sur le combat.|No effect on combat.
+★ CONSEILLÉ|★ ADVISED
+un boss arrive|a boss is coming
+mini-boss|mini-boss
+pylônes à laser|laser pylons
+ils frappent plus fort|they hit harder
+MENACE ACCRUE|THREAT RISING
+Les ennemis frappent plus fort|Enemies hit harder
+Emplacement 2|Slot 2
+Choisis une relique ci-dessous|Pick a relic below
+Débloqué au niveau 12|Unlocked at level 12
+Total avec cet équipement|Total with this loadout
+Aucune synergie active|No active synergy
+Aucune relique de ce type.|No relic of this type.
+Bats des boss ou ouvre des capsules pour obtenir ta première relique.|Beat bosses or open capsules to get your first relic.
+★ CONSEILLÉE|★ ADVISED
+AFFINITÉ|AFFINITY
+Avantages|Strengths
+Limites|Limits
+Synergies possibles|Possible synergies
+Aucune différence de statistiques.|No difference in stats.
+RETIRER|REMOVE
+VOIR LA FICHE|VIEW DETAILS
+Aucune relique n’améliore ce mode|No relic improves this mode
+Aucune relique pour l’instant|No relic yet
+Équipement conseillé pour le RUN|Advised loadout for RUN
+Équipement conseillé pour le BATTLE|Advised loadout for BATTLE
+RELIQUES|RELICS
+Ma collection|My collection
+ÉQUIPER AUTOMATIQUEMENT|EQUIP AUTOMATICALLY
+GÉRER ET COMPARER LES RELIQUES|MANAGE AND COMPARE RELICS
+ÉQUIPEMENT CONSEILLÉ|ADVISED LOADOUT
+Luma Rush a évolué !|Luma Rush has evolved!
+Ta progression, tes personnages et tes récompenses sont conservés.|Your progress, characters and rewards are kept.
+COMMENCER À JOUER|START PLAYING
+REPRENDRE LA PARTIE|RESUME GAME
+TERMINER ET GARDER LES GAINS|END IT AND KEEP REWARDS
+NOUVELLE VERSION PRÊTE : METTRE À JOUR|NEW VERSION READY: UPDATE
+Confirme ou choisis ton pseudo. Ta progression est conservée.|Confirm or choose your nickname. Your progress is kept.
+La reprise repart au début de la vague, une seule fois, hors classement entre amis.|Resuming restarts the wave, once only, outside the friends ranking.
+La reprise repart au début de la vague, une seule fois, hors classement entre amis|Resuming restarts the wave, once only, outside the friends ranking
+BATTLE en cours|BATTLE in progress
+Partie interrompue comptée : gains conservés|Interrupted game counted: rewards kept
+Partie reprise : non classée entre amis|Resumed game: not ranked with friends
+Progression restaurée depuis la copie d’avant la mise à jour.|Progress restored from the pre-update copy.
+Le jeu est ouvert dans un autre onglet : celui-ci ne sauvegarde plus|The game is open in another tab: this one no longer saves
+Battle plus intense|A more intense Battle
+Séries d’éliminations, vagues parfaites, paliers récompensés, arrivée des ennemis signalée.|Kill streaks, perfect waves, rewarded milestones, incoming enemy markers.
+Difficulté revue|Reworked difficulty
+Ennemis et boss de plus en plus résistants, et qui frappent plus fort à partir des vagues 15 et 29. Les bonus ont un plafond.|Enemies and bosses get tougher and hit harder from waves 15 and 29. Boosts are capped.
+4 nouvelles armes|4 new weapons
+Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité, chacune avec sa mécanique.|Frost cannon, Volt arc, Boomerang disc and Gravity mortar, each with its own mechanic.
+Reliques repensées|Relics redesigned
+Fiches détaillées, comparaison, synergies et équipement automatique.|Detailed cards, comparison, synergies and auto-equip.
+Conseils de combat|Combat advice
+Entre deux vagues, le jeu analyse ton build et t’indique le bonus le plus utile.|Between waves, the game analyses your build and shows the most useful boost.
+Sauvegarde renforcée|Stronger saving
+Copies de secours, et reprise d’un BATTLE interrompu au début de la vague.|Backup copies, and resume an interrupted BATTLE at the start of the wave.
+Confort|Comfort
+Français et anglais, tutoriel, HARDCORE, menus revus, invitations entre amis, corrections de commandes.|French and English, tutorial, HARDCORE, new menus, friend invites, control fixes.
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^Prochaine vague (\d+)$/, 'Next wave $1'], [/^(\d+) ennemis$/, '$1 enemies'], [/^Tes dégâts : (.+) par seconde$/, 'Your damage: $1 per second'], [/^Synergies actives : (.+)$/, 'Active synergies: $1'],
+  [/^\+(\d+) % de dégâts par seconde$/, '+$1% damage per second'], [/^\+(\d+) % de vitesse$/, '+$1% speed'], [/^−(\d+) % de recharge$/, '−$1% cooldown'], [/^\+(\d+) PV$/, '+$1 HP'],
+  [/^SÉRIE x(\d+)$/, 'STREAK x$1'], [/^VAGUE PARFAITE ! \+(\d+) ◆$/, 'PERFECT WAVE! +$1 ◆'], [/^Palier : vague (\d+)$/, 'Milestone: wave $1'],
+  [/^Note de combat : ([SABC])$/, 'Combat grade: $1'], [/^Vagues parfaites : (\d+)$/, 'Perfect waves: $1'], [/^Meilleure série : (\d+)$/, 'Best streak: $1'],
+  [/^Conseils calculés pour (.+)$/, 'Advice computed for $1'], [/^arme : (.+)$/, 'weapon: $1'], [/^Affinité : (.+) \+30 %$/, 'Affinity: $1 +30%'],
+  [/^Emplacement (\d) libre$/, 'Slot $1 empty'], [/^Emplacement (\d)$/, 'Slot $1'], [/^(.+) \(affinité comprise\)$/, '$1 (affinity included)'],
+  [/^(.+) : avec une relique (.+)$/, '$1: with a $2 relic'], [/^à trouver$/, 'not found yet'], [/^En remplaçant (.+)$/, 'Replacing $1'], [/^Dans l’emplacement (\d)$/, 'In slot $1'], [/^ÉQUIPER \(EMPLACEMENT (\d)\)$/, 'EQUIP (SLOT $1)'],
+  [/^(.+) \(([^()]*(?:\+|−|plus)[^()]*)\)$/, '$1 ($2)'], [/^Synergie d’arme possible : (.+) avec (.+)$/, 'Possible weapon synergy: $1 with $2'], [/^synergie : (.+)$/, 'synergy: $1'], [/^(.+) \/ (.+)$/, '$1 / $2'],
+  [/^vague (\d+)$/, 'wave $1'], [/^([\d\s,.  ]+) points\. (.+)$/, '$1 points. $2'], [/^Version (.+)$/, 'Version $1'], [/^(-?\+?\d+) → (-?\+?\d+)(.*)$/, '$1 → $2$3'],
   [/^Retirer la touche (.+) de (.+)$/, 'Remove key $1 from $2'],
   [/^(Commun|Rare|Épique|Légendaire|Mythique) ([\d.]+) %$/, '$1 $2%'],
   [/^Ramasse (.+) éclats en une partie$/, 'Collect $1 shards in one game'], [/^Parcours (.+) m en une partie$/, 'Run $1 m in one game'], [/^Réussis (.+) frôlements en une partie$/, 'Make $1 near misses in one game'],

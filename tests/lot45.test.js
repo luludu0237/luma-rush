@@ -30,7 +30,7 @@ t('un record HARDCORE débloque aussi les succès de score', () => {
   const s = L.freshSave(); s.hard.best = 12000; assert.ok(L.ACHIEVEMENTS.find(a => a.id === 'score10k').test(s));
 });
 t('seul le RUN normal est envoyé au classement entre amis', () => {
-  assert.ok(/LR\.Online\.begin\(easy \|\| hard \? null : m\)/.test(read('js/ui.js')));
+  assert.ok(/LR\.Online\.begin\(easy \|\| hard \|\| resume \? null : m\)/.test(read('js/ui.js')));
 });
 t('petit gain garanti après une vraie partie, rien pour une partie abandonnée aussitôt', () => {
   assert.equal(game().play('run', { dist: 60 }).coins, 10);

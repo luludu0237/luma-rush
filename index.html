@@ -23,7 +23,7 @@
 <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-828x1792.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-750x1334.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307021a'/%3E%3Crect x='14' y='12' width='36' height='42' rx='16' fill='%233ef2ff'/%3E%3Crect x='27' y='21' width='21' height='14' rx='7' fill='%23120626'/%3E%3Crect x='34' y='24' width='3' height='8' rx='1.5' fill='%23fff'/%3E%3Crect x='40' y='24' width='3' height='8' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=3.4">
+<link rel="stylesheet" href="css/style.css?v=3.5">
 </head>
 <body>
 <canvas id="game" aria-label="Luma Rush"></canvas>
@@ -34,6 +34,7 @@
   <div class="hud-l">
     <div class="score"><span id="hScore">0</span><em id="hMult">x1</em></div>
     <div class="hud-sub" id="hSub"></div>
+    <div class="wave-bar" id="hWave" hidden><i></i></div>
     <div class="hearts" id="hHearts"></div>
     <div class="lives-chip" id="hLives" hidden></div>
     <div class="pws" id="hPows"></div>
@@ -69,6 +70,7 @@
       </div>
       <button class="btn icon" id="settingsBtn" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
     </header>
+    <div class="resume-bar panel" id="resumeBox" hidden><span id="resumeText"></span><div class="row"><button class="btn primary" id="resumeGameBtn">REPRENDRE LA PARTIE</button><button class="btn" id="settleBtn">TERMINER ET GARDER LES GAINS</button></div></div>
     <div class="hub-body">
       <div class="hub-main">
         <h1 class="logo" id="logo" aria-label="Luma Rush"><span class="l1">LUMA</span><span class="l2">RUSH</span></h1>
@@ -112,7 +114,7 @@
     <h3>Personnage</h3><div class="chars" id="prepChars"></div>
     <h3>Compétences <small id="prepSlots"></small></h3><div class="chips" id="prepSkills"></div>
     <div id="prepWeaponBox"><h3>Arme <small id="prepWeaponNote"></small></h3><div class="chips" id="prepWeapons"></div></div>
-    <h3>Reliques <small id="prepRelicSlots"></small></h3><div class="chips" id="prepRelics"></div>
+    <h3>Reliques <small id="prepRelicSlots"></small></h3><div class="row relic-actions"><button class="btn" id="prepRelicBtn">GÉRER ET COMPARER LES RELIQUES</button><button class="btn" id="prepAutoBtn">ÉQUIPEMENT CONSEILLÉ</button></div><div class="chips" id="prepRelics"></div>
     <div class="ctrl-help" id="prepHelp"></div>
     <button class="btn primary big start" id="startBtn">C’EST PARTI</button>
   </div>
@@ -163,13 +165,27 @@
   <div class="set-group menu-only danger-group"><h3>Zone de danger</h3><button class="btn danger" id="resetBtn">RÉINITIALISER LA PROGRESSION</button></div>
 </div></section>
 
+<!-- ───────── Reliques ───────── -->
+<section id="relics" class="screen" aria-label="Reliques"><div class="sheet"><div class="sheet-head"><button class="btn back" id="relicBack">←</button><h2>RELIQUES</h2><span class="pill" id="relicCount"></span></div>
+  <div class="tabs" id="relicModes"></div><p class="hint" id="relicContext"></p>
+  <div class="relic-slots" id="relicSlotsBox"></div>
+  <div class="row"><button class="btn primary" id="relicAuto">ÉQUIPER AUTOMATIQUEMENT</button></div>
+  <div class="relic-totals panel" id="relicTotals"></div>
+  <div class="relic-detail panel" id="relicDetail" hidden></div>
+  <h3>Ma collection</h3><div class="tabs wide" id="relicFilters"></div><div class="relic-list" id="relicList"></div>
+</div></section>
 <!-- ───────── Premier lancement, tutoriel, avis ───────── -->
-<section id="onboard" class="screen" aria-label="Choix du pseudo"><div class="card panel"><div class="tabs lang-pick" id="obLang" translate="no"></div><h2 class="title">BIENVENUE</h2><p>Choisis ton pseudo pour commencer.</p>
+<section id="onboard" class="screen" aria-label="Choix du pseudo"><div class="card panel"><div class="tabs lang-pick" id="obLang" translate="no"></div><h2 class="title">BIENVENUE</h2><p id="obIntro">Choisis ton pseudo pour commencer.</p><div class="ob-avatar" id="obAvatar"></div>
   <input id="obName" class="ob-name" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Pseudo" placeholder="Ton pseudo">
   <p class="field-error" id="obError" aria-live="polite"></p>
   <div class="row"><button class="btn primary big" id="obOk">CONTINUER</button></div>
   <p class="hint">Enregistré sur cet appareil. Tu pourras le modifier dans ton profil.</p></div></section>
-<section id="news" class="screen" aria-label="Nouveautés"><div class="card panel news"><h2 class="title small" id="newsTitle">NOUVEAUTÉS</h2><ul id="newsList"></ul><div class="row"><button class="btn primary" id="newsOk">C’EST PARTI</button></div></div></section>
+<section id="news" class="screen" aria-label="Nouveautés"><div class="sheet narrow news-page">
+  <header class="news-hero"><div class="logo" translate="no"><span class="l1">LUMA</span><span class="l2">RUSH</span></div><h2>Luma Rush a évolué !</h2><p id="newsVersion"></p></header>
+  <div class="news-list" id="newsList"></div>
+  <p class="hint">Ta progression, tes personnages et tes récompenses sont conservés.</p>
+  <div class="row sticky-actions"><button class="btn primary big" id="newsOk">COMMENCER À JOUER</button></div>
+</div></section>
 <div id="tuto" class="tuto panel" hidden role="status"><small id="tutoHello"></small><b id="tutoTitle"></b><p id="tutoText"></p>
   <div class="row"><button class="btn primary" id="tutoDone" hidden>C’EST COMPRIS</button><button class="btn" id="tutoSkip">PASSER</button></div></div>
 <section id="feedback" class="screen" aria-label="Donner son avis"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" id="fbBack">←</button><h2>DONNER SON AVIS</h2><span></span></div>
@@ -220,6 +236,8 @@
     <div class="xp-line" id="resXp"></div>
     <p class="res-tip" id="resTip" hidden></p>
     <p class="res-online" id="resOnline" role="status" hidden></p>
+    <p class="res-grade" id="resGrade" hidden></p>
+    <button class="btn res-update" id="resUpdate" hidden>NOUVELLE VERSION PRÊTE : METTRE À JOUR</button>
     <div class="row res-extra"><button class="btn" id="doubleBtn" hidden></button><button class="btn" id="shareBtn">PARTAGER MON SCORE</button></div>
     <div class="panel missions-panel"><div id="resMissions"></div></div>
     <div class="rank-up" id="resRankUp" hidden></div>
@@ -227,7 +245,7 @@
     <p class="hint" id="resHint"><kbd>ESPACE</kbd> pour rejouer instantanément</p>
   </div>
 </section>
-<section id="boost" class="screen" aria-label="Bonus de vague"><div class="card wide"><h2 class="title" id="boostTitle">VAGUE TERMINÉE</h2><p class="hint">Choisis un bonus pour la suite</p><div class="boosts" id="boostList"></div></div></section>
+<section id="boost" class="screen" aria-label="Bonus de vague"><div class="card wide"><h2 class="title" id="boostTitle">VAGUE TERMINÉE</h2><div class="advice" id="boostAdvice"></div><p class="hint">Choisis un bonus pour la suite</p><div class="boosts" id="boostList"></div></div></section>
 <section id="reveal" class="screen" aria-label="Récompense"><div class="reveal" id="revealCard"><div class="rays"></div><small id="rvSource"></small><div class="rv-art" id="rvArt"></div><div class="rv-rarity" id="rvRarity"></div><h2 id="rvName"></h2><p id="rvDesc"></p><button class="btn primary" id="rvOk">SUPER !</button></div></section>
 <section id="confirm" class="screen" aria-label="Confirmation"><div class="card panel"><h2 class="title small" id="cfTitle"></h2><p id="cfText"></p><input id="cfInput" autocomplete="off" hidden><div class="row"><button class="btn danger" id="cfYes">CONFIRMER</button><button class="btn" id="cfNo">ANNULER</button></div></div></section>
 
@@ -248,22 +266,23 @@
   });
 })();
 </script>
-<script src="js/input-core.js?v=3.4"></script>
-<script src="js/data.js?v=3.4"></script>
-<script src="js/engine.js?v=3.4"></script>
-<script src="js/progress.js?v=3.4"></script>
-<script src="js/lang-en.js?v=3.4"></script>
-<script src="js/i18n.js?v=3.4"></script>
-<script src="js/session.js?v=3.4"></script>
-<script src="js/bosses.js?v=3.4"></script>
-<script src="js/run.js?v=3.4"></script>
-<script src="js/battle.js?v=3.4"></script>
-<script src="js/controls.js?v=3.4"></script>
-<script src="js/profile.js?v=3.4"></script>
-<script src="js/config.js?v=3.4"></script>
-<script src="js/online.js?v=3.4"></script>
-<script src="js/ui.js?v=3.4"></script>
-<script src="js/update.js?v=3.4"></script>
+<script src="js/input-core.js?v=3.5"></script>
+<script src="js/data.js?v=3.5"></script>
+<script src="js/build.js?v=3.5"></script>
+<script src="js/engine.js?v=3.5"></script>
+<script src="js/progress.js?v=3.5"></script>
+<script src="js/lang-en.js?v=3.5"></script>
+<script src="js/i18n.js?v=3.5"></script>
+<script src="js/session.js?v=3.5"></script>
+<script src="js/bosses.js?v=3.5"></script>
+<script src="js/run.js?v=3.5"></script>
+<script src="js/battle.js?v=3.5"></script>
+<script src="js/controls.js?v=3.5"></script>
+<script src="js/profile.js?v=3.5"></script>
+<script src="js/config.js?v=3.5"></script>
+<script src="js/online.js?v=3.5"></script>
+<script src="js/ui.js?v=3.5"></script>
+<script src="js/update.js?v=3.5"></script>
 
 </body>
 </html>
