@@ -77,7 +77,8 @@
           try { r = await rpc('lr_submit_score', list[0]); }
           catch (e) { if (e.code === 'reseau' || e.code === 'trop_de_demandes') break; r = { error: e.code }; }
           write(PENDING, (read(PENDING) || []).filter(p => p.p_ticket !== list[0].p_ticket));
-          results.push(r || {});
+          // Numéro de partie joint sans changer le contenu de la réponse du serveur.
+          results.push(Object.defineProperty(Object.assign({}, r), 'ticket', { value: list[0].p_ticket }));
         }
         return results;
       })().finally(() => { flushing = null; });
@@ -105,10 +106,26 @@
     return out;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { makeClient, isPublicKey, MESSAGES, rank, news }; return; }
+  // Invitation : le code voyage dans le lien. Il n'est que pré-rempli : rejoindre reste un geste du joueur.
+  const CODE = /^[A-HJ-NP-Z2-9]{10}$/;
+  const inviteUrl = (base, code) => `${String(base).split(/[?#]/)[0]}?groupe=${encodeURIComponent(code)}`;
+  function codeFromSearch(search) {
+    const m = /[?&]groupe=([^&#]*)/.exec(String(search || ''));
+    if (!m) return null;
+    let v = ''; try { v = decodeURIComponent(m[1]).toUpperCase().replace(/[^A-Z0-9]/g, ''); } catch (e) { return null; }
+    return CODE.test(v) ? v : null;
+  }
+  // Ce que le joueur lit à la fin d'une partie classée. mine : réponse du serveur pour CETTE partie (ou undefined : encore en attente).
+  function outcome(mine) {
+    if (!mine) return { ok: false, text: 'Hors ligne : ton score est gardé et sera envoyé plus tard.' };
+    if (mine.error) return { ok: false, text: MESSAGES[mine.error] || MESSAGES.score_refuse };
+    return { ok: true, text: mine.best ? 'Score envoyé à tes amis : nouveau record du classement !' : 'Score envoyé. Ton record du classement reste meilleur.' };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { makeClient, isPublicKey, MESSAGES, rank, news, inviteUrl, codeFromSearch, outcome }; return; }
 
   // ───────────── Jeu et interface ─────────────
-  const LR = root.LR, D = LR.D, E = LR.E, P = LR.P, Pr = LR.Pr, O = (LR.Online = {});
+  const LR = root.LR, D = LR.D, E = LR.E, P = LR.P, Pr = LR.Pr, O = (LR.Online = { codeFromSearch });
   const $ = E.$, save = P.save, fmt = E.fmt;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   let client = null;
@@ -120,18 +137,21 @@
   O.begin = function (mode) {
     const c = api();
     // mode vide (partie EASY) : aucun ticket, donc aucun score ne peut partir au classement
-    ticket = mode && c.configured && c.session() ? c.rpc('lr_start_game', { p_mode: mode }).catch(() => null) : null;
+    // La vraie raison d'un échec est gardée pour la dire au joueur à la fin.
+    ticket = mode && c.configured && c.session() ? c.rpc('lr_start_game', { p_mode: mode }).catch(e => ({ failed: e.message })) : null;
   };
   let sending = Promise.resolve();
-  O.finish = sum => (sending = send(sum).catch(() => {}));
+  // Renvoie l'état de l'envoi de la partie ({ ok, text }), ou null si elle n'est pas classée.
+  O.finish = sum => { const p = send(sum).catch(() => outcome(undefined)); sending = p; return p; };
   async function send(sum) {
     const t = ticket; ticket = null;
-    if (!t || sum.easy) return;
+    if (!t || sum.easy || sum.hard) return null;
     const id = await t;
-    if (!id) { toast('Partie commencée hors ligne : score non classé', '⚠'); return; }
+    if (!id || id.failed) return { ok: false, text: `Score non classé. ${id && id.failed ? id.failed : ''}`.trim() };
     const int = v => Math.max(0, Math.floor(v || 0)), run = sum.mode === 'run';
     api().queue({ p_ticket: id, p_score: int(sum.score), p_dist: run ? int(sum.dist) : 0, p_wave: run ? 0 : int(sum.wave), p_kills: run ? 0 : int(sum.kills) });
-    report(await api().flush());
+    const results = await api().flush();
+    return outcome(results.find(r => r.ticket === id));
   }
   O.hasAccount = () => api().configured && !!api().session();
   // Ouvre le classement sur un mode précis ; play ajoute le lancement d'une partie BATTLE (« Jouer avec mes amis »).
@@ -141,7 +161,6 @@
   function report(results) {
     if (results.some(r => r.best)) toast('Nouveau record envoyé au classement', '★');
     else if (results.some(r => r.error)) toast(MESSAGES.score_refuse, '✕');
-    else if (!results.length && api().waiting()) toast('Hors ligne : le score sera envoyé plus tard', '⏳');
   }
 
   let groups = null, current = null, mode = 'run', adding = false, busy = false, timer = null, view = 0;
@@ -168,16 +187,20 @@
   }
   const enter = async id => { current = id; adding = false; groups = await api().rpc('lr_my_groups'); build(); await loadBoard(); };
 
+  let invite = null;
+  O.invite = code => { invite = code; };
   function joinForms(box) {
     const me = el('div', 'setline ol-me');
     me.append(Pr.identity(40), button('MODIFIER PSEUDO ET AVATAR', '', () => Pr.openEditor('board')));
-    box.append(me, el('h3', null, 'Rejoindre avec un code'),
+    const steps = el('ol', 'ol-steps');
+    for (const t of ['Un joueur crée le groupe et touche « Inviter un ami ».', 'L’ami ouvre le lien reçu et touche « Rejoindre ».', 'Chacun joue quand il veut : les meilleurs scores sont comparés.']) steps.append(el('li', null, t));
+    box.append(el('p', 'ol-intro', 'Défie tes amis au score. Ce n’est pas une partie en direct à plusieurs.'), steps, me, el('h3', null, invite ? 'Tu as reçu une invitation' : 'Rejoindre avec un code'),
       field('olCode', 'Code d’invitation', 14, 'REJOINDRE', v => act(async () => {
         if (!v.trim()) throw fail('code_invalide');
         await profileSync();
         const r = await api().rpc('lr_join_group', { p_code: v });
         if (r.error) throw fail(r.error);
-        toast('Groupe rejoint', '✓'); await enter(r.id);
+        invite = null; toast('Groupe rejoint', '✓'); await enter(r.id);
       })),
       el('h3', null, 'Ou créer un groupe privé'),
       field('olName', 'Nom du groupe', 24, 'CRÉER', v => act(async () => {
@@ -186,7 +209,8 @@
         const id = await api().rpc('lr_create_group', { p_name: v });
         toast('Groupe créé : partage son code', '✓'); await enter(id);
       })),
-      el('p', 'hint', 'Seuls les membres du groupe voient son classement. Les parties jouées après l’inscription comptent.'));
+      el('p', 'hint', 'Seuls les membres du groupe voient son classement. Les parties jouées après l’inscription comptent. Sur iPhone, le jeu ajouté à l’écran d’accueil et Safari ont chacun leur compte : rejoins avec celui où tu joues.'));
+    if (invite) { const i = box.querySelector('#olCode'); if (i) i.value = invite; }
   }
 
   function build() {
@@ -194,10 +218,9 @@
     const st = el('p', 'ol-status'); st.id = 'olStatus'; st.setAttribute('role', 'status');
     box.append(st);
     const g = groups && groups.find(x => x.id === current);
-    if (!g || adding) {
-      if (play) box.append(el('p', 'ol-intro', 'Pour jouer avec tes amis : rejoins leur groupe avec le code, ou crée le tien.'));
+    if (!g || adding || invite) {
       joinForms(box);
-      if (g) box.append(button('RETOUR AU CLASSEMENT', '', () => { adding = false; build(); loadBoard(); }));
+      if (g) box.append(button('RETOUR AU CLASSEMENT', '', () => { adding = false; invite = null; build(); loadBoard(); }));
       return;
     }
     if (groups.length > 1) {
@@ -207,7 +230,7 @@
     }
     const head = el('div', 'panel ol-group'), info = el('div');
     info.append(el('b', null, g.name), el('small', null, `${g.members} joueur${g.members > 1 ? 's' : ''}`), el('code', null, g.code));
-    head.append(info, button('PARTAGER LE CODE', 'primary', () => share(g)));
+    head.append(info, button('INVITER UN AMI', 'primary', () => share(g)));
     const tabs = el('div', 'tabs');
     for (const [id, name] of [['run', 'RUN'], ['battle', 'BATTLE']]) { const b = el('button', id === mode ? 'on' : '', name); b.dataset.m = id; b.onclick = () => { mode = id; build(); loadBoard(); }; tabs.append(b); }
     const list = el('div', 'ol-list'); list.id = 'olList';
@@ -230,15 +253,15 @@
   }
 
   function share(g) {
-    const text = `Rejoins mon groupe Luma Rush « ${g.name} » avec le code ${g.code}`;
-    const url = /^https:/.test(location.protocol) ? location.href.split(/[?#]/)[0] : 'https://luludu0237.github.io/luma-rush/';
+    const text = `Défie-moi sur Luma Rush ! Rejoins mon groupe « ${g.name} » (code ${g.code})`;
+    const url = inviteUrl(/^https:/.test(location.protocol) ? location.href : 'https://luludu0237.github.io/luma-rush/', g.code);
     const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(`${text} : ${url}`).then(() => toast('Invitation copiée', '✓'), () => toast('Code : ' + g.code, 'ℹ')) : toast('Code : ' + g.code, 'ℹ'));
     if (navigator.share) navigator.share({ text, url }).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy();
   }
 
   async function loadBoard() {
     const g = groups && groups.find(x => x.id === current), mine = ++view, m = mode;
-    if (!g || adding) return;
+    if (!g || adding || invite) return;
     try {
       const rows = await api().rpc('lr_board', { p_group: g.id });
       const list = $('olList'); if (mine !== view || !list) return;

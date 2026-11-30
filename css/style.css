@@ -612,3 +612,6 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
   .navgrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
   #hubDiff { order: 1; } /* sous les trois modes, qui restent côte à côte */
 }
+
+.res-online { margin: 0; font-size: 13px; text-align: center; color: #4dffb8; } .res-online.error { color: var(--gold); } .res-online[hidden] { display: none; }
+.ol-steps { margin: 0 0 8px; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--muted); }

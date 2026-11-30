@@ -26,7 +26,7 @@
     const n = bannerQ.shift(); if (!n) return;
     $('bTitle').textContent = n.title; $('bSub').textContent = n.sub; b.style.setProperty('--c', n.color); b.classList.add('show'); bannerT = 2.1;
   }
-  let bossRef = null;
+  let bossRef = null, gameNo = 0;
   UI.bossBar = function (b) {
     bossRef = b; $('bossBar').hidden = !b;
     if (b) { $('bossName').textContent = b.def.name; $('bossTitle').textContent = b.def.title; $('bossBar').style.setProperty('--bc', b.def.col); }
@@ -529,7 +529,9 @@
   function finish() {
     state = 'over';
     const sum = (mode === 'run' ? Run : Bt).summary(), out = P.endGame(sum, G.mods);
-    LR.Online.finish(sum);
+    const sending = LR.Online.finish(sum), ranked = ++gameNo;
+    $('resOnline').hidden = true;
+    sending.then(r => { if (!r || ranked !== gameNo) return; const e = $('resOnline'); e.hidden = false; e.textContent = r.text; e.classList.toggle('error', !r.ok); });
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on'); C.release(); C.visible(false); UI.bossBar(null);
     E.music.hot = false; E.music.boss = false;
     $('resTitle').textContent = victory ? 'VICTOIRE' : 'GAME OVER';
@@ -548,7 +550,7 @@
     const rank = D.rankFor(save.completed);
     $('resRankUp').hidden = !out.rankUp; $('resRankUp').textContent = `RANG ${rank} — multiplicateur x${rank} à la prochaine partie !`;
     $('resHint').hidden = isTouch;
-    $('resGroupBtn').hidden = mode !== 'battle' || !LR.Online.hasAccount();
+    $('resGroupBtn').hidden = !!(sum.easy || sum.hard) || !LR.Online.hasAccount();
     const rid = $('resIdentity'); rid.textContent = ''; rid.append(Pr.identity(36));
     $('resScore').textContent = '0'; overAnim = { to: sum.score, t: 0 };
     show('results'); overReady = false; setTimeout(() => { overReady = true; }, 450);
@@ -784,11 +786,15 @@
   $('easyShopBtn').onclick = () => { shopTab = 'life'; go('shop'); };
   $('battleBtn').onclick = () => { prepMode = 'battle'; go('prep'); };
   $('startBtn').onclick = () => startGame(prepMode, prepOpts());
-  const groupBoard = withPlay => { boardView = 'online'; boardTab = 'battle'; LR.Online.focus('battle', withPlay); go('board'); };
+  const groupBoard = (withPlay, m = 'battle') => { boardView = 'online'; boardTab = m; LR.Online.focus(m, withPlay); go('board'); };
+  // Lien d'invitation : le code est lu une fois, retiré de l'adresse, puis proposé quand le joueur est arrivé au menu.
+  let pendingInvite = LR.Online.codeFromSearch(location.search);
+  if (pendingInvite) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* adresse non modifiable en fichier local */ } }
+  function openInvite() { if (!pendingInvite || state !== 'menu') return; LR.Online.invite(pendingInvite); pendingInvite = null; groupBoard(true); }
   $('soloBtn').onclick = () => startGame('battle');
   $('friendsBtn').onclick = () => groupBoard(true);
   $('groupBoardBtn').onclick = () => groupBoard(false);
-  $('resGroupBtn').onclick = () => { if (!overReady) return; toMenu(); groupBoard(true); };
+  $('resGroupBtn').onclick = () => { if (!overReady) return; const m = mode; toMenu(); groupBoard(m === 'battle', m); };
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
   // Retour : vers la pause si l'écran a été ouvert pendant une partie, sinon vers le menu.
   function back() { E.sfx('click'); if (state === 'pause') { show('pause'); return; } RENDER.hub(); show('hub'); }
@@ -818,6 +824,7 @@
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
   UI.afterBoot = function () {
     const show1 = D.takeNews(save); P.persist();
+    openInvite();
     if (!show1) return;
     $('newsTitle').textContent = `NOUVEAUTÉS ${D.VERSION}`; $('newsList').textContent = '';
     for (const line of D.NEWS) $('newsList').append(el('li', null, line));
@@ -861,7 +868,7 @@
     const s = D.TUTORIAL[tutoStep];
     if (s && s.done(Run.player(), G.mods.airJumps)) { tutoStep++; E.sfx('mission'); renderTutorial(); }
   }
-  function endTutorial() { if (tutoStep < 0) return; tutoStep = -1; $('tuto').hidden = true; toMenu(); }
+  function endTutorial() { if (tutoStep < 0) return; tutoStep = -1; $('tuto').hidden = true; toMenu(); openInvite(); }
   $('tutoSkip').onclick = endTutorial; $('tutoDone').onclick = endTutorial;
   $('tutoBtn').onclick = startTutorial;
   $('settingsBtn').onclick = () => go('settings');

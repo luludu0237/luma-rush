@@ -105,7 +105,7 @@
 <section id="prep" class="screen" aria-label="Préparation">
   <div class="sheet">
     <div class="sheet-head"><button class="btn back" data-back>←</button><h2 id="prepTitle">PRÉPARATION</h2><div class="pill"><i class="shard"></i><b class="coinsNow">0</b></div></div>
-    <div class="battle-ways" id="battleWays" hidden><button class="btn primary" id="soloBtn">JOUER EN SOLO</button><button class="btn" id="friendsBtn">JOUER AVEC MES AMIS</button><button class="btn" id="groupBoardBtn">CLASSEMENT DU GROUPE</button></div>
+    <div class="battle-ways" id="battleWays" hidden><button class="btn primary" id="soloBtn">JOUER EN SOLO</button><button class="btn" id="friendsBtn">DÉFIER MES AMIS</button><button class="btn" id="groupBoardBtn">CLASSEMENT DU GROUPE</button></div>
     <div id="prepDiffBox"><h3>Difficulté</h3><div class="diffs" id="prepDiff"></div><p class="hint" id="hardNote" hidden>HARDCORE : la vitesse monte plus vite et les boss attaquent plus souvent. Éclats et XP ×1,5. Record à part, non envoyé au classement entre amis.</p></div>
     <div class="panel easy-note" id="easyNote" hidden><p><b>Mode EASY</b> : aucun boss, vitesse qui monte plus lentement, obstacles plus espacés. Records à part, non envoyés au classement entre amis ; éclats et XP réduits de moitié, sans missions ni succès.</p><div class="setline"><b id="easyLives"></b><button class="btn" id="easyShopBtn">BOUTIQUE DE VIES</button></div></div>
     <h3>Personnage</h3><div class="chars" id="prepChars"></div>
@@ -212,6 +212,7 @@
     <div class="stats" id="resStats"></div>
     <div class="xp-line" id="resXp"></div>
     <p class="res-tip" id="resTip" hidden></p>
+    <p class="res-online" id="resOnline" role="status" hidden></p>
     <div class="row res-extra"><button class="btn" id="doubleBtn" hidden></button><button class="btn" id="shareBtn">PARTAGER MON SCORE</button></div>
     <div class="panel missions-panel"><div id="resMissions"></div></div>
     <div class="rank-up" id="resRankUp" hidden></div>
