@@ -69,7 +69,6 @@
         </div>
         <div class="pill coins"><i class="shard"></i><b id="pfCoins">0</b></div>
       </div>
-      <button class="btn icon account-btn" id="accountBtn" aria-label="Mon compte" hidden><svg viewBox="0 0 24 24"><path d="M19.4 10A7.5 7.5 0 0 0 5.6 8 6 6 0 0 0 6 20h13a5 5 0 0 0 .4-10zM12 9a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 9c-1.9 0-3.600-1-4.500-2.400.9-1 2.600-1.600 4.500-1.600s3.600.6 4.500 1.600C15.6 17 13.9 18 12 18z"/></svg></button>
       <button class="btn icon" id="settingsBtn" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
     </header>
     <div class="resume-bar panel" id="resumeBox" hidden><span id="resumeText"></span><div class="row"><button class="btn primary" id="resumeGameBtn">REPRENDRE LA PARTIE</button><button class="btn" id="settleBtn">TERMINER ET GARDER LES GAINS</button></div></div>
@@ -154,7 +153,6 @@
   <div class="set-group menu-only"><h3>Clavier (PC)</h3><div class="setline"><button class="btn" id="keysBtn">PERSONNALISER LES TOUCHES</button></div></div>
   <div class="set-group"><h3>Aide</h3><div class="ctrl-help" id="helpAll"></div><div class="setline menu-only"><button class="btn" id="tutoBtn">REVOIR LE TUTORIEL</button></div></div>
   <div class="set-group menu-only"><h3>Compte et application</h3><p class="ctrl-help" id="accountInfo">Aucun compte en ligne pour le moment : ta progression est enregistrée sur cet appareil. Utilise le transfert ci-dessous pour la retrouver ailleurs.</p>
-    <div class="setline"><button class="btn primary" id="settingsAccountBtn" hidden>MON COMPTE ET SYNCHRONISATION</button></div>
     <div class="ctrl-help" id="installHelp"></div>
     <div class="row"><button class="btn primary" id="installBtn" hidden>INSTALLER LUMA RUSH</button><button class="btn" id="fsBtn" hidden>PLEIN ÉCRAN</button></div>
   </div>
@@ -174,8 +172,6 @@
   <div class="set-group menu-only danger-group"><h3>Zone de danger</h3><button class="btn danger" id="resetBtn">RÉINITIALISER LA PROGRESSION</button></div>
 </div></section>
 
-<!-- ───────── Compte ───────── -->
-<section id="account" class="screen" aria-label="Mon compte"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" id="accountBack">←</button><h2>MON COMPTE</h2><span></span></div><div class="ac-box" id="accountBox"></div></div></section>
 <!-- ───────── Reliques ───────── -->
 <section id="relics" class="screen" aria-label="Reliques"><div class="sheet"><div class="sheet-head"><button class="btn back" id="relicBack">←</button><h2>RELIQUES</h2><span class="pill" id="relicCount"></span></div>
   <div class="tabs" id="relicModes"></div><p class="hint" id="relicContext"></p>
@@ -190,7 +186,6 @@
   <input id="obName" class="ob-name" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Pseudo" placeholder="Ton pseudo">
   <p class="field-error" id="obError" aria-live="polite"></p>
   <div class="row"><button class="btn primary big" id="obOk">CONTINUER</button></div>
-  <button class="btn ac-link" id="obAccount" hidden>J’AI DÉJÀ UN COMPTE : RETROUVER MA PROGRESSION</button>
   <p class="hint">Enregistré sur cet appareil. Tu pourras le modifier dans ton profil.</p></div></section>
 <section id="news" class="screen" aria-label="Nouveautés"><div class="sheet narrow news-page">
   <header class="news-hero"><div class="logo" translate="no"><span class="l1">LUMA</span><span class="l2">RUSH</span></div><h2>Bienvenue dans Luma Rush !</h2><p>Voici les nouveautés !</p><canvas id="newsArt" width="640" height="240" aria-hidden="true"></canvas></header>
@@ -281,7 +276,6 @@
 <script src="js/input-core.js?v=3.6"></script>
 <script src="js/data.js?v=3.6"></script>
 <script src="js/build.js?v=3.6"></script>
-<script src="js/account.js?v=3.6"></script>
 <script src="js/engine.js?v=3.6"></script>
 <script src="js/progress.js?v=3.6"></script>
 <script src="js/lang-en.js?v=3.6"></script>
@@ -304,7 +298,6 @@
 <script src="js/config.js?v=3.6"></script>
 <script src="js/online.js?v=3.6"></script>
 <script src="js/ui.js?v=3.6"></script>
-<script src="js/account-ui.js?v=3.6"></script>
 <script src="js/update.js?v=3.6"></script>
 
 </body>

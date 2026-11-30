@@ -33,11 +33,11 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['account', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['account', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -961,9 +961,8 @@
   function showNews(then) {
     drawNewsArt();
     const host = $('newsList'); host.textContent = '';
-    const cards = LR.CONFIG.accounts === true ? [Object.assign({ g: 0 }, D.NEWS_ACCOUNT)].concat(D.NEWS) : D.NEWS; // annoncé seulement si les comptes sont activés
     let group = -1;
-    for (const n of cards.slice().sort((x, y) => x.g - y.g)) {
+    for (const n of D.NEWS.slice().sort((x, y) => x.g - y.g)) {
       if (n.g !== group) { group = n.g; host.append(el('h3', 'news-group', D.NEWS_GROUPS[group])); }
       const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(newsIcon(n.icon), body); host.append(card);
     }
@@ -1072,11 +1071,8 @@
   $('rvOk').onclick = () => openReveals();
   $('sfxBtn').onclick = () => { save.sfx = E.prefs.sfx = !save.sfx; P.persist(); RENDER.settings(); E.sfx('click'); };
   $('musicBtn').onclick = () => { save.music = E.prefs.music = !save.music; P.persist(); E.applyMusic(); RENDER.settings(); };
-  const linkedNote = () => (LR.AccountUI && LR.AccountUI.signedIn() ? ' Tu seras déconnecté : la progression de ton compte en ligne n’est pas effacée.' : '');
-  // Déconnexion et détachement AVANT de modifier la sauvegarde, pour que rien ne parte vers le compte.
-  const leaveAccount = async () => { if (!LR.AccountUI) return; if (LR.AccountUI.signedIn()) await LR.AccountUI.signOut(); LR.AccountUI.detach(); };
-  $('resetBtn').onclick = () => confirmBox('Tout effacer ?', 'Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.' + linkedNote(), LR.T('EFFACER'), async () => {
-    await leaveAccount(); P.reset(); applyOpts(); E.setTheme('cyber'); UI.toast('Progression réinitialisée', '✓'); toMenu();
+  $('resetBtn').onclick = () => confirmBox('Tout effacer ?', 'Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.', LR.T('EFFACER'), async () => {
+    P.reset(); applyOpts(); E.setTheme('cyber'); UI.toast('Progression réinitialisée', '✓'); toMenu();
   });
   function applyOpts() {
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
@@ -1326,15 +1322,15 @@
     const cmp = TR.compare(save, got.save), risky = cmp.verdict === 'recul' || cmp.verdict === 'conflit';
     const paused = !!(save.resume && !save.resume.dead);
     confirmBox(risky ? 'Vérifie avant de remplacer' : 'Récupérer cette sauvegarde ?', VERDICT[cmp.verdict], risky ? 'REMPLACER' : null, async () => {
-      await leaveAccount(); afterTransfer(P.replace(got.save), 'Sauvegarde récupérée et vérifiée');
+      afterTransfer(P.replace(got.save), 'Sauvegarde récupérée et vérifiée');
     });
     compareTable(cmp, 'Cet appareil', 'Reçue');
     // Une phrase par ligne : chacune est traduite, et le joueur sait exactement ce qui va se passer.
-    for (const text of ['Une copie de ta progression actuelle est gardée sur cet appareil.', paused && 'La partie en pause sur cet appareil sera mise de côté ; « Annuler le dernier transfert » la rend.', risky && 'Pour remplacer quand même, tape REMPLACER.', linkedNote().trim()]) if (text) $('cfExtra').append(el('p', 'hint', text));
+    for (const text of ['Une copie de ta progression actuelle est gardée sur cet appareil.', paused && 'La partie en pause sur cet appareil sera mise de côté ; « Annuler le dernier transfert » la rend.', risky && 'Pour remplacer quand même, tape REMPLACER.']) if (text) $('cfExtra').append(el('p', 'hint', text));
   }
   $('undoImportBtn').onclick = () => {
     const old = P.backup(); if (!old) return;
-    confirmBox('Annuler le dernier transfert ?', 'La progression d’avant le transfert sera remise. La progression actuelle sera copiée à son tour : tu pourras revenir en arrière.', null, async () => { await leaveAccount(); afterTransfer(P.undoImport(), 'Progression d’avant le transfert remise'); });
+    confirmBox('Annuler le dernier transfert ?', 'La progression d’avant le transfert sera remise. La progression actuelle sera copiée à son tour : tu pourras revenir en arrière.', null, () => afterTransfer(P.undoImport(), 'Progression d’avant le transfert remise'));
     compareTable(TR.compare(save, old), 'Actuelle', 'Avant transfert');
   };
 

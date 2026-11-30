@@ -53,7 +53,7 @@
     }
     D.syncVault(save);
     save.rev++;
-    try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; if (P.onSaved) P.onSaved(); return true; }
+    try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; return true; }
     catch (e) { if (!failed && LR.UI) LR.UI.toast('Sauvegarde impossible (stockage plein ou bloqué)', '⚠'); failed = true; return false; }
   };
   P.persist();
@@ -95,14 +95,6 @@
   P.backup = function () { try { const data = JSON.parse(localStorage.getItem(BACKUPS[0])); return data && typeof data === 'object' ? D.sanitize(data) : null; } catch (e) { return null; } };
   // Annuler le dernier transfert : la copie est remise, partie en pause comprise. L'état actuel est copié à son tour.
   P.undoImport = function () { const data = P.backup(); return data ? swap(data, true) : { ok: false, error: 'Aucune copie à restaurer.' }; };
-  // Progression reçue du compte : les réglages de CET appareil sont gardés. L'appelant enregistre ensuite.
-  P.applyCloud = function (data, deviceKeys) {
-    const mine = {}; for (const k of deviceKeys) mine[k] = save[k];
-    const next = D.sanitize(Object.assign({}, data, mine, { resume: null }));
-    for (const k of Object.keys(save)) delete save[k];
-    Object.assign(save, next, { rev: mine.rev, appVersion: D.VERSION, seenVersion: mine.seenVersion });
-    D.refillMissions(save);
-  };
   P.level = () => D.levelInfo(save.xp);
 
   // ───────────── Défis du jour / de la semaine, série ─────────────

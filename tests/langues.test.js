@@ -38,8 +38,7 @@ t('page entière traduite : textes et libellés de index.html', () => {
 });
 t('messages du serveur, du pseudo et des achats traduits', () => {
   const Net = require('../js/online.js');
-  const A = require('../js/account.js');
-  const all = [...Object.values(A.MESSAGES), L.NEWS_ACCOUNT.title, L.NEWS_ACCOUNT.text, ...Object.values(Net.MESSAGES), Net.outcome(undefined).text, Net.outcome({ best: true }).text, Net.outcome({ best: false }).text];
+  const all = [...Object.values(Net.MESSAGES), Net.outcome(undefined).text, Net.outcome({ best: true }).text, Net.outcome({ best: false }).text];
   for (const bad of ['ab', 'Coursier', 'sаlope', '1 2 a', '0612345678 ab', 'Admin', 'connard']) all.push(L.checkName(bad).reason);
   assert.deepEqual(all.filter(s => !translated(s)), []);
 });
@@ -68,11 +67,4 @@ t('langue : choix respecté, progression existante gardée en français, nouveau
   const old = L.sanitize({ stats: { games: 9 } }), fresh = L.freshSave();
   assert.equal(pickLang(old, 'en-US'), 'fr'); assert.equal(pickLang(fresh, 'en-US'), 'en'); assert.equal(pickLang(fresh, 'fr-BE'), 'fr');
   old.lang = 'en'; assert.equal(pickLang(old, 'fr-FR'), 'en'); assert.equal(L.sanitize({ lang: 'de' }).lang, '');
-});
-
-t('écran de compte : chaque texte écrit dans js/account-ui.js a sa traduction', () => {
-  const src = read('js/account-ui.js').replace(/^\s*\/\/.*$/gm, '');
-  const found = [...src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map(m => m[1]).filter(v => /\p{L}{2,}[ ’]\p{L}|^[A-ZÉÈÀ’ :?!]{6,}$/u.test(v) && !/^(ac|btn|panel|stat|field|row|hint)[ -]|^[a-z-]+( [a-z-]+)*$/.test(v));
-  assert.ok(found.length > 80, String(found.length));
-  assert.deepEqual([...new Set(found)].filter(v => !translated(v)), []);
 });

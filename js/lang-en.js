@@ -1133,111 +1133,8 @@ Sauvegarde renforcée|Stronger saving
 Copies de secours, et reprise d’un BATTLE interrompu au début de la vague.|Backup copies, and resume an interrupted BATTLE at the start of the wave.
 Confort|Comfort
 Français et anglais, tutoriel, HARDCORE, menus revus, invitations entre amis, corrections de commandes.|French and English, tutorial, HARDCORE, new menus, friend invites, control fixes.
-MON COMPTE|MY ACCOUNT
-Mon compte|My account
-MON COMPTE ET SYNCHRONISATION|MY ACCOUNT AND SYNC
-J’AI DÉJÀ UN COMPTE : RETROUVER MA PROGRESSION|I ALREADY HAVE AN ACCOUNT: GET MY PROGRESS
-Ton compte Luma Rush|Your Luma Rush account
-Retrouve ta progression sur tous tes appareils. Facultatif : le jeu reste jouable sans compte.|Find your progress on all your devices. Optional: the game works without an account.
-Connexion impossible. Vérifie Internet : ta progression reste enregistrée sur cet appareil.|Cannot connect. Check your internet: your progress stays saved on this device.
-E-mail ou mot de passe incorrect.|Wrong e-mail or password.
-Confirme d’abord ton adresse : ouvre le lien reçu par e-mail.|Confirm your address first: open the link we e-mailed you.
-Un compte existe peut-être déjà avec cette adresse. Connecte-toi ou réinitialise le mot de passe.|An account may already exist with this address. Sign in or reset the password.
-Mot de passe trop faible : au moins 8 caractères.|Password too weak: at least 8 characters.
-Choisis un mot de passe différent de l’ancien.|Choose a password different from the old one.
-Adresse e-mail invalide.|Invalid e-mail address.
-Mot de passe : au moins 8 caractères.|Password: at least 8 characters.
-Les deux mots de passe sont différents.|The two passwords do not match.
-Trop d’e-mails demandés : patiente quelques minutes.|Too many e-mails requested: wait a few minutes.
-Ce lien a expiré ou a déjà servi. Demande un nouvel e-mail.|This link has expired or was already used. Request a new e-mail.
-Ta session a expiré. Reconnecte-toi : ta progression est conservée.|Your session has expired. Sign in again: your progress is kept.
-Compte non confirmé : ouvre le lien reçu par e-mail.|Account not confirmed: open the link we e-mailed you.
-Le service de comptes n’est pas encore installé.|The account service is not set up yet.
-Sauvegarde refusée par le serveur.|Save refused by the server.
-Sauvegarde trop grande pour le serveur.|Save too large for the server.
-Ce pseudo est déjà pris.|This nickname is already taken.
-Un changement de pseudo est possible tous les 7 jours.|You can change your nickname once every 7 days.
-Le serveur a répondu par une erreur. Réessaie plus tard.|The server returned an error. Try again later.
-Synchronisation à venir|Sync pending
-Synchronisation…|Syncing…
-Progression synchronisée ✓|Progress synced ✓
-Hors ligne : ta progression est gardée et sera envoyée au retour de la connexion.|Offline: your progress is kept and will be sent when you are back online.
-Synchronisation après la partie|Will sync after the game
-Action requise : deux sauvegardes différentes|Action needed: two different saves
-Action requise : choisir quoi faire de la progression de cet appareil|Action needed: decide what to do with this device’s progress
-Synchronisation impossible pour le moment.|Cannot sync right now.
-Compte : un choix est nécessaire|Account: a choice is needed
-Progression de ton compte chargée|Your account progress is loaded
-Connecte-toi à Internet pour changer de pseudo.|Connect to the internet to change your nickname.
-Retrouve ta progression sur ton Mac, ton PC et ton téléphone. Le jeu reste jouable sans compte.|Find your progress on your Mac, PC and phone. The game works without an account.
-Adresse e-mail|E-mail address
-Mot de passe|Password
-SE CONNECTER|SIGN IN
-MOT DE PASSE OUBLIÉ ?|FORGOT PASSWORD?
-CRÉER UN COMPTE|CREATE ACCOUNT
-Ta progression actuelle ne sera envoyée qu’avec ton accord.|Your current progress is only sent if you agree.
-Confirme ton adresse|Confirm your address
-Demande enregistrée. Si cette adresse peut être inscrite, le serveur doit envoyer un lien de confirmation : ouvre-le, puis reviens te connecter.|Request recorded. If this address can be registered, the server should send a confirmation link: open it, then come back and sign in.
-Nouvelle demande transmise au serveur|New request passed to the server
-Demande enregistrée. Si un compte existe avec cette adresse, le serveur doit envoyer un lien. Après avoir choisi ton nouveau mot de passe, connecte-toi dans le jeu.|Request recorded. If an account exists with this address, the server should send a link. After choosing your new password, sign in from the game.
-Serveur de test local : aucun e-mail réel n’est envoyé. Les messages sont capturés sur cet ordinateur et n’arrivent dans aucune boîte.|Local test server: no real e-mail is sent. Messages are captured on this computer and reach no inbox.
-Le jeu ne peut pas confirmer qu’un e-mail est parti ni qu’il est arrivé. Attends quelques minutes et regarde aussi les courriers indésirables.|The game cannot confirm that an e-mail left or arrived. Wait a few minutes and also check your spam folder.
-Mot de passe (8 caractères minimum)|Password (8 characters minimum)
-Confirme le mot de passe|Confirm password
-CRÉER MON COMPTE|CREATE MY ACCOUNT
-Données gardées : ton adresse e-mail, ton pseudo et ta progression. Le mot de passe est chiffré par le serveur et n’est jamais enregistré par le jeu. Tu peux supprimer ton compte à tout moment.|Data kept: your e-mail address, nickname and progress. The server stores your password hashed and the game never saves it. You can delete your account at any time.
-J’AI DÉJÀ UN COMPTE|I ALREADY HAVE AN ACCOUNT
-RENVOYER L’E-MAIL|RESEND E-MAIL
-Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.|Enter your address: you will get a link to choose a new password.
-ENVOYER LE LIEN|SEND THE LINK
-RETOUR À LA CONNEXION|BACK TO SIGN IN
-Adresse confirmée ✓|Address confirmed ✓
-Continuer avec ce compte sur cet appareil ?|Continue with this account on this device?
-Si tu joues depuis l’icône de l’écran d’accueil, ouvre-la et connecte-toi avec ton e-mail et ton mot de passe. Si tu n’as pas demandé cet e-mail, touche « Annuler ».|If you play from the Home Screen icon, open it and sign in with your e-mail and password. If you did not request this e-mail, tap “Cancel”.
-Nouveau mot de passe|New password
-Nouveau mot de passe (8 caractères minimum)|New password (8 characters minimum)
 ENREGISTRER|SAVE
-Mot de passe changé|Password changed
-Transférer ta progression ?|Transfer your progress?
-Une sauvegarde a été trouvée sur cet appareil. Ce compte n’en a pas encore.|A save was found on this device. This account has none yet.
-Attention : cette progression était liée à un autre compte.|Careful: this progress was linked to another account.
-Sur cet appareil|On this device
-TRANSFÉRER MA PROGRESSION|TRANSFER MY PROGRESS
-NE PAS LA TRANSFÉRER : COMPTE NEUF|DO NOT TRANSFER: FRESH ACCOUNT
-Commencer à zéro sur ce compte ?|Start from zero on this account?
-La progression de cet appareil ne sera pas envoyée. Une copie de sécurité reste sur cet appareil.|This device’s progress will not be sent. A backup copy stays on this device.
-ANNULER ET SE DÉCONNECTER|CANCEL AND SIGN OUT
-Dans tous les cas, une copie de sécurité est gardée sur cet appareil.|Either way, a backup copy is kept on this device.
-La progression de cet appareil est moins avancée que celle de ton compte (copie ancienne ?).|This device’s progress is behind your account’s (an old copy?).
-Cet appareil et ton compte ont chacun une progression.|This device and your account each have their own progress.
-La progression de cet appareil venait d’un autre compte.|This device’s progress came from another account.
-Tu as joué sur deux appareils sans qu’ils se synchronisent entre-temps.|You played on two devices that did not sync in between.
-Quelle progression garder ?|Which progress do you keep?
-Elles ne sont pas additionnées. Celle que tu écartes est conservée en copie.|They are not added together. The one you discard is kept as a copy.
-Mon compte en ligne|My online account
-GARDER CET APPAREIL|KEEP THIS DEVICE
-GARDER CELLE DU COMPTE|KEEP THE ACCOUNT ONE
-Garder la progression de cet appareil ?|Keep this device’s progress?
-Elle remplacera celle du compte. La version en ligne actuelle sera copiée avant.|It will replace the account’s. The current online version is copied first.
-Garder la progression du compte ?|Keep the account progress?
-Elle remplacera celle de cet appareil, qui sera copiée avant.|It will replace this device’s, which is copied first.
-DÉCIDER PLUS TARD|DECIDE LATER
 Niveau|Level
-Choisis un autre pseudo|Choose another nickname
-VALIDER|CONFIRM
-RÉSOUDRE MAINTENANT|RESOLVE NOW
-SYNCHRONISER MAINTENANT|SYNC NOW
-TÉLÉCHARGER UNE COPIE DE MA SAUVEGARDE|DOWNLOAD A COPY OF MY SAVE
-SE DÉCONNECTER|SIGN OUT
-Se déconnecter ?|Sign out?
-Ta progression reste sur cet appareil. Les changements non synchronisés seront envoyés à ta prochaine connexion.|Your progress stays on this device. Unsynced changes will be sent next time you sign in.
-La synchronisation est automatique au menu : au lancement, après une partie et au retour de la connexion. Les réglages (son, commandes, langue) restent propres à chaque appareil.|Sync is automatic on the menu: at launch, after a game and when the connection returns. Settings (sound, controls, language) stay specific to each device.
-SUPPRIMER MON COMPTE|DELETE MY ACCOUNT
-Supprimer le compte ?|Delete the account?
-Le compte et la sauvegarde en ligne seront effacés définitivement. La progression de cet appareil est conservée. Tape SUPPRIMER pour confirmer.|The account and online save will be permanently deleted. This device’s progress is kept. Type DELETE to confirm.
-SUPPRIMER|DELETE
-Compte supprimé|Account deleted
-Les comptes ne sont pas encore activés. Ta progression est enregistrée sur cet appareil.|Accounts are not enabled yet. Your progress is saved on this device.
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
@@ -1246,8 +1143,6 @@ const PATTERNS = [
   [/^Fichier « (.+) » préparé : retrouve-le dans tes téléchargements, envoie-le au nouvel appareil, puis touche « Récupérer une sauvegarde » là-bas\.$/, 'File “$1” prepared: find it in your downloads, send it to the new device, then tap “Get a save” there.', [1]],
   [/^Partie enregistrée au début de la vague (\d+)\. Tu peux fermer le jeu et la reprendre plus tard\.$/, 'Game saved at the start of wave $1. You can close the game and resume it later.'],
   [/^NOUVELLE ZONE : (.+)$/, 'NEW AREA: $1'],
-  [/^(.+) Tu seras déconnecté : la progression de ton compte en ligne n’est pas effacée\.$/, '$1 You will be signed out: your online account progress is not erased.'],
-  [/^Version en ligne enregistrée le (.+)$/, 'Online version saved on $1', [1]],
   [/^Prochaine vague (\d+)$/, 'Next wave $1'], [/^(\d+) ennemis$/, '$1 enemies'], [/^Tes dégâts : (.+) par seconde$/, 'Your damage: $1 per second'], [/^Synergies actives : (.+)$/, 'Active synergies: $1'],
   [/^\+(\d+) % de dégâts par seconde$/, '+$1% damage per second'], [/^\+(\d+) % de vitesse$/, '+$1% speed'], [/^−(\d+) % de recharge$/, '−$1% cooldown'], [/^\+(\d+) PV$/, '+$1 HP'],
   [/^SÉRIE x(\d+)$/, 'STREAK x$1'], [/^VAGUE PARFAITE ! \+(\d+) ◆$/, 'PERFECT WAVE! +$1 ◆'], [/^Palier : vague (\d+)$/, 'Milestone: wave $1'],
