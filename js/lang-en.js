@@ -3,6 +3,28 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+MANOIR DES OMBRES|MANOR OF SHADOWS
+Manoir des Ombres|Manor of Shadows
+SALLE DU TRÔNE|THRONE ROOM
+Spectre-valet|Phantom butler
+Réapparaît derrière toi et te perturbe|Reappears behind you and scrambles you
+Armure hantée|Haunted armor
+Bouclier devant : frappe-la dans le dos|Shield in front: hit it from behind
+Gargouille|Gargoyle
+Pierre en hauteur, puis piqué : frappe-la quand elle remonte|Stone up high, then a dive: hit it as it climbs back
+Chandelier vivant|Living candelabra
+Flamme maudite (pas de soin) et bouffée d’ombre|Cursed flame (no healing) and a puff of shadow
+Grand Majordome|Grand butler
+Chevalier sans tête|Headless knight
+ROI DES OMBRES|SHADOW KING
+Maître du manoir|Master of the manor
+Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.|He put out every light in the manor so he would no longer see what he had lost.
+EXTINCTION|BLACKOUT
+Les lumières s’éteignent|The lights go out
+Le Manoir des Ombres|The Manor of Shadows
+Vagues 31 à 40 : planchers maudits, lustres qui tombent, Spectres-valets, Armures hantées, Gargouilles et Chandeliers, puis le Roi des ombres.|Waves 31 to 40: cursed floors, falling chandeliers, Phantom butlers, Haunted armors, Gargoyles and Candelabras, then the Shadow King.
+Réduire l’obscurité|Reduce darkness
+Obscurité réduite : les effets qui assombrissent l’écran (Manoir, Nuée nocturne) laissent voir plus loin.|Reduced darkness: effects that darken the screen (Manor, Night swarm) let you see further.
 BANQUISE DU TITAN|TITAN'S ICE FIELD
 Banquise du Titan|Titan's Ice Field
 COL DU TITAN|TITAN'S PASS

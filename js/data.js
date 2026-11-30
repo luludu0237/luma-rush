@@ -15,6 +15,7 @@
     { g: 0, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
     { g: 0, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
     { g: 0, icon: 'glace:ours:walk0', title: 'La Banquise du Titan', text: 'Vagues 21 à 30 : sol glissant, eau glacée, stalactites, Givrelins, Ours de gel, Éclats flottants et Lanciers, puis le Titan du givre.' },
+    { g: 0, icon: 'manoir:armure:walk0', title: 'Le Manoir des Ombres', text: 'Vagues 31 à 40 : planchers maudits, lustres qui tombent, Spectres-valets, Armures hantées, Gargouilles et Chandeliers, puis le Roi des ombres.' },
     { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
     { g: 1, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
     { g: 1, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
@@ -352,6 +353,8 @@
       first: { loot: 'legendary' }, coins: 800, lore: 'La faille a réveillé la montagne ; elle s’est levée pour la refermer, et n’a jamais su s’arrêter.' },
     { id: 'titan', name: 'TITAN DU GIVRE', title: 'Gardien du col', weight: 0, minKills: 0, hp: 2300, runHp: 18, col: '#7df9ff', col2: '#ffffff', world: true,
       first: { loot: 'legendary' }, coins: 1000, lore: 'Endormi sous la banquise depuis le premier hiver ; la faille l’a réveillé en plein rêve.' },
+    { id: 'roiombres', name: 'ROI DES OMBRES', title: 'Maître du manoir', weight: 0, minKills: 0, hp: 2900, runHp: 20, col: '#b44dff', col2: '#ff5df0', world: true,
+      first: { loot: 'mythic' }, coins: 1300, lore: 'Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.' },
     { id: 'neant', name: 'LE NÉANT', title: '???', weight: 0, minKills: 0, hp: 2000, runHp: 18, col: '#ff3e8a', col2: '#ffffff', secret: true,
       first: { loot: 'mythic' }, coins: 1500, lore: 'Ton reflet, nourri par chaque course perdue.' },
   ];
@@ -845,7 +848,7 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true, softDark: false },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
@@ -1004,7 +1007,7 @@
     s.runControls = ['buttons', 'tap', 'zones'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { ...o, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.opts = { ...o, softDark: o.softDark === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

@@ -404,7 +404,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -917,6 +917,7 @@
   $('perfChk').onchange = e => { save.opts.perf = e.target.checked; lastStats = null; samples = []; sampleT = 0; $('perf').hidden = true; P.persist(); };
   $('assistChk').onchange = e => { save.opts.assist = e.target.checked; P.persist(); };
   $('floatChk').onchange = e => { save.opts.floatStick = e.target.checked; P.persist(); };
+  $('softDarkChk').onchange = e => { save.opts.softDark = e.target.checked; E.opts.softDark = e.target.checked; P.persist(); };
   $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
   $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };
@@ -988,7 +989,7 @@
   // Icône d'une carte : un dessin du jeu (« foret:ennemi:pose », « effet:nom ») ou une icône des planches.
   function newsIcon(spec) {
     const [kind, a, b] = spec.split(':');
-    const ART = { foret: LR.ForetArt, volcan: LR.VolcanArt, glace: LR.GlaceArt };
+    const ART = { foret: LR.ForetArt, volcan: LR.VolcanArt, glace: LR.GlaceArt, manoir: LR.ManoirArt };
     if (!ART[kind] && kind !== 'effet') return E.iconEl(spec, 40, '#3ef2ff');
     const grid = kind === 'effet' ? LR.BattleHud.icon(a, LR.Status.EFFECTS[a].col) : ART[kind].sprites[a](b, 0);
     const c = LR.Pixel.toCanvas(grid); c.className = 'news-pix'; c.setAttribute('aria-hidden', 'true');
@@ -1112,7 +1113,7 @@
   });
   function applyOpts() {
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
-    Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale });
+    Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale, softDark: save.opts.softDark });
     E.applyMusic();
   }
   function showBoosts() {

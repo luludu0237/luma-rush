@@ -39,6 +39,8 @@ t('Semeur de mines : la mine s’arme, explose au passage d’un ennemi au sol, 
   for (let i = 0; i < 6; i++) tap(Bt, PL);
   const shooter = arena('mines'); shooter.W.enemies.push(foe(330)); tap(shooter.Bt, shooter.PL);
   assert.equal(shooter.W.bullets[0].x, 330, 'lancée sous l’ennemi qui reste à distance');
+  const perched = arena('mines'), sniper = foe(300, 0); sniper.alt = 120; sniper.def = Object.assign({}, sniper.def, { fly: false }); perched.W.enemies.push(sniper); tap(perched.Bt, perched.PL);
+  assert.deepEqual([perched.W.bullets[0].x, perched.W.bullets[0].a], [300, 124], 'sur la plateforme du tireur posté en hauteur');
   const hover = arena('mines'); hover.W.enemies.push(foe(300, 190)); tap(hover.Bt, hover.PL);
   assert.equal(hover.W.bullets[0].x, 300, 'sous un volant qui plane, faute d’ennemi au sol');
   assert.equal(W.bullets.filter(b => b.kind === 'mine').length, 4, 'la plus ancienne laisse la place');

@@ -263,14 +263,15 @@
   function layMine(w, m) {
     const mines = W.bullets.filter(b => b.kind === 'mine'), max = w.mine + (m.mineBonus || 0);
     if (mines.length >= max) W.bullets.splice(W.bullets.indexOf(mines[0]), 1);
-    let x = PL.x + PL.facing * 40, best = 340;
-    for (const e of W.enemies) { const d = (e.x - PL.x) * PL.facing; if (!e.dead && !e.def.fly && d > 0 && d < best && Math.abs(e.alt - PL.alt) < 60) { best = d; x = e.x; } }
+    // Ennemi au sol ou sur une plateforme : la mine atterrit sous ses pieds, à sa hauteur (un tireur posté en hauteur ne descendrait jamais).
+    let x = PL.x + PL.facing * 40, best = 340, floor = null;
+    for (const e of W.enemies) { const d = (e.x - PL.x) * PL.facing; if (!e.dead && !e.def.fly && !e.leap && d > 0 && d < best) { best = d; x = e.x; floor = e.alt; } }
     // Aucun ennemi au sol à portée : sous le volant le plus proche (un drone qui plane ne passerait jamais au-dessus).
     if (best === 340) for (const e of W.enemies) { const d = (e.x - PL.x) * PL.facing; if (!e.dead && e.def.fly && d > -20 && d < best && e.alt - PL.alt < 300) { best = d; x = e.x; } }
     if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss), d = (c.x - PL.x) * PL.facing; if (d > -20 && d < 320 && d < best) x = c.x; }
     x = inArena(x, 10);
     if (Math.abs(x - PL.x) > 60) E.emit(x, E.GY - PL.alt - 10, 6, { c: w.col, sp: 120, life: 0.3, size: 6 });
-    W.bullets.push({ x, a: groundUnder() + 4, vx: 0, va: 0, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), splash: w.splash * (m.splashK || 1), life: 30, hit: new Set(), kind: 'mine', col: w.col, t: 0, arm: 0.45, pierce: 0 });
+    W.bullets.push({ x, a: (floor !== null ? floor : groundUnder()) + 4, vx: 0, va: 0, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), splash: w.splash * (m.splashK || 1), life: 30, hit: new Set(), kind: 'mine', col: w.col, t: 0, arm: 0.45, pierce: 0 });
     E.sfx('minePlace');
   }
   // Visée assistée : vise la cible la plus proche devant soi, jusqu'à 55° vers le haut et à la verticale vers le bas.
@@ -428,11 +429,12 @@
   }
   const ARC_H = 120, SPORE_H = 100, MAX_TURRETS = 3;
   // Pièges cycliques (repos, alerte, actif) et hauteur qu'ils couvrent : les stalactites tombent de haut.
-  const CYCLIC = ['arc', 'spore', 'geyser', 'icicle'], HZ_H = { spore: SPORE_H, geyser: 125, icicle: 300 }; // au-delà, un petit écran n'a plus la place de les séparer
+  const CYCLIC = ['arc', 'spore', 'geyser', 'icicle', 'chandelier'], HZ_H = { spore: SPORE_H, geyser: 125, icicle: 300, chandelier: 300 }; // au-delà, un petit écran n'a plus la place de les séparer
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
-    if (e.guard && e.def.armor) n *= e.def.armor; // carapace fermée (Obsidien)
+    if (e.guard && e.def.armor) n *= e.def.armor; // carapace fermée (Obsidien), pierre (Gargouille)
+    if (e.def.front && dir === -e.facing) n *= e.def.front; // bouclier tourné vers le coup (Armure hantée)
     LR.Build.logDeal(W.log, Math.min(n, e.hp)); if (e.hitAt === undefined) e.hitAt = W.t; e.hp -= n; e.hitT = 0.12;
     // Le pylône est fixé au sol et un bond en cours garde sa trajectoire : le recul ne les déplace pas.
     if (!e.mini && e.type !== 'golem' && e.type !== 'turret' && !e.def.heavy && !e.def.fixed && !e.leap) { e.vx = dir * 160; if (!e.def.fly) e.va = 120; }
@@ -479,7 +481,8 @@
     e.t += dt; if (e.hitT > 0) e.hitT -= dt; e.stT += dt;
     if ((e.life -= dt) <= 0) { e.dead = true; e.deadT = 1; return; }
     // Le regard est verrouillé pendant une attaque ou un bond, et ne tremble pas quand le joueur est au même endroit.
-    if (e.type !== 'turret' && !['charge', 'atk', 'crouch'].includes(e.state) && !e.leap && adx > 6) e.facing = dir;
+    // ownFacing : l'ennemi gère son regard lui-même (l'Armure hantée se retourne lentement, son bouclier en dépend).
+    if (e.type !== 'turret' && !d.ownFacing && !['charge', 'atk', 'crouch'].includes(e.state) && !e.leap && adx > 6) e.facing = dir;
     const kind = LR.Worlds && LR.Worlds.kinds[e.type];
     if (kind) { kind.ai(e, dt, API); return; }
     if (d.fly) {
@@ -927,8 +930,9 @@
     E.drawFx(g);
     const night = W.boss && W.boss.dark && W.boss.state === 'fight', blind = Status.mods(PL.fx).dark;
     if (night || blind) {
-      const reach = night ? 300 : 240, gr = g.createRadialGradient(PL.x, GY - PL.alt - 22, 50, PL.x, GY - PL.alt - 22, reach);
-      gr.addColorStop(0, 'rgba(2,0,10,0)'); gr.addColorStop(1, night ? 'rgba(2,0,10,0.9)' : 'rgba(2,0,10,0.82)'); g.fillStyle = gr; g.fillRect(cx - 20, -20, E.VW + 40, E.VH + 40);
+      // Option « Réduire l'obscurité » : on voit plus loin et l'ombre reste transparente.
+      const soft = !!E.opts.softDark, reach = (night ? 300 : 240) + (soft ? 140 : 0), gr = g.createRadialGradient(PL.x, GY - PL.alt - 22, 50, PL.x, GY - PL.alt - 22, reach);
+      gr.addColorStop(0, 'rgba(2,0,10,0)'); gr.addColorStop(1, soft ? 'rgba(2,0,10,0.5)' : night ? 'rgba(2,0,10,0.9)' : 'rgba(2,0,10,0.82)'); g.fillStyle = gr; g.fillRect(cx - 20, -20, E.VW + 40, E.VH + 40);
       for (const h of B.hz) if (h.k === 'orb') glowAt(g, h.col, h.x, GY - h.a, 14, 1);
       for (const e of W.enemies) if (!e.dead) glowAt(g, HZ, e.x, GY - e.alt - e.h / 2, 14, 0.8);
     }
