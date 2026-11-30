@@ -662,12 +662,24 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       lives: 0, boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1 },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
   L.avatarAllowed = (save, id) => { const c = byId(CHARACTERS, id); return !!c && (!c.secret || save.chars.includes(id)); };
   L.cleanName = cleanName;
+  // Fluidité sur une fenêtre de temps : durées d'images en ms → images/s, 95e centile et part des images en retard (> 25 ms).
+  L.frameStats = list => {
+    if (!list.length) return { fps: 0, p95: 0, slow: 0 };
+    const total = list.reduce((a, b) => a + b, 0), sorted = list.slice().sort((a, b) => a - b);
+    return { fps: Math.round((1000 * list.length) / total), p95: Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]), slow: Math.round((100 * list.filter(x => x > 25).length) / list.length) };
+  };
+  // Quand faut-il redessiner ? Jeu figé (pause, bonus, récompense) : seulement si quelque chose a changé.
+  // Écrans de menu autres que l'accueil : une image sur deux suffit pour le décor derrière le panneau.
+  L.shouldDraw = o => {
+    if (o.state === 'pause' || o.state === 'modal') return o.key !== o.lastKey || o.flash > 0 || o.shake > 0;
+    return !(o.state === 'menu' && o.screen !== 'hub' && o.frame % 2);
+  };
   // Fenêtre « Nouveautés » : une seule fois par version, et jamais pour un joueur qui découvre le jeu.
   L.takeNews = function (save) {
     if (save.seenVersion === VERSION) return false;
@@ -794,7 +806,7 @@
     s.runControls = ['buttons', 'tap', 'zones'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { ...o, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.opts = { ...o, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

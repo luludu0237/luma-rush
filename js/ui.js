@@ -395,7 +395,7 @@
   RENDER.settings = function () {
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
-    $('vibrateChk').checked = save.opts.vibrate; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -805,6 +805,7 @@
   $('pauseFeedbackBtn').onclick = () => openFeedback();
   $('feedbackBtn').onclick = () => openFeedback();
   $('fbBack').onclick = back;
+  $('perfChk').onchange = e => { save.opts.perf = e.target.checked; lastStats = null; samples = []; sampleT = 0; $('perf').hidden = true; P.persist(); };
   $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
   $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };
@@ -812,7 +813,7 @@
   // ───────────── Avis ─────────────
   let fbType = 'bug';
   function openFeedback() { renderFeedback(); go('feedback'); }
-  const fbDevice = () => D.deviceLabel(navigator.userAgent, innerWidth, innerHeight, navigator.maxTouchPoints || 0);
+  const fbDevice = () => D.deviceLabel(navigator.userAgent, innerWidth, innerHeight, navigator.maxTouchPoints || 0) + (save.opts.perf && lastStats ? ` · ${lastStats.fps} i/s, 95 % < ${lastStats.p95} ms` : '');
   function renderFeedback() {
     tabs($('fbTabs'), [['bug', 'SIGNALER UN BUG'], ['idea', 'PROPOSER UNE IDÉE']], fbType, t => { fbType = t; renderFeedback(); });
     $('fbMeta').textContent = `Ajouté au message : ${save.profile.name} · version ${D.VERSION} · ${fbDevice()}`;
@@ -932,8 +933,9 @@
   let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-    E.clock += rdt;
+    const rawMs = Math.min(1000, Math.max(0, now - last));
+    const rdt = Math.min(0.05, rawMs / 1000); last = now;
+    E.clock += rdt; E.noteFrame(rdt);
     E.stepPalette(rdt); stepBanner(rdt);
     if (E.shakeT > 0) E.shakeT -= rdt;
     if (E.flash > 0) E.flash = Math.max(0, E.flash - rdt * 2.2);
@@ -962,7 +964,19 @@
     }
     if (Math.floor(E.clock / 2) !== Math.floor((E.clock - rdt) / 2)) P.flush();
     if (state === 'menu' && screen === 'hub' && Math.floor(E.clock * 10) !== Math.floor((E.clock - rdt) * 10)) drawAvatar();
-    (mode === 'battle' ? Bt : Run).render(E.ctx);
+    // La clé change avec l'état et la taille : un redimensionnement pendant la pause redessine bien l'image.
+    const key = `${state}|${screen}|${E.cvs.width}x${E.cvs.height}`;
+    if (D.shouldDraw({ state, screen, key, lastKey: drawnKey, flash: E.flash, shake: E.shakeT, frame: ++frameNo })) { drawnKey = key; (mode === 'battle' ? Bt : Run).render(E.ctx); }
+    meter(rawMs);
+  }
+  let drawnKey = '', frameNo = 0, samples = [], sampleT = 0, lastStats = null;
+  function meter(ms) {
+    if (!save.opts.perf) { if (!$('perf').hidden) $('perf').hidden = true; return; }
+    if (state !== 'play') return; // seules les images jouées comptent
+    samples.push(ms); sampleT += ms;
+    if (sampleT < 1000) return;
+    lastStats = D.frameStats(samples); samples = []; sampleT = 0;
+    $('perf').hidden = false; $('perf').textContent = `${lastStats.fps} i/s · 95 % < ${lastStats.p95} ms · ${lastStats.slow} % lentes`;
   }
   function drawAvatar() { // photo de profil : un personnage existant, dessiné par le jeu
     const g = $('avatar').getContext('2d'), a = save.profile.avatar; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 120, 120);

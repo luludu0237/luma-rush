@@ -113,6 +113,7 @@
   C.unmount = function () { C.release(); root.classList.remove('on', 'edit'); root.textContent = ''; nodes = {}; };
   C.visible = v => root.classList.toggle('on', v);
   C.relayout = function () {
+    stickBox = null;
     if (!Object.keys(nodes).length) return;
     layout = I.resolveLayout(save.touch, E.W, E.H, E.safe, kind, save.opts.btnScale);
     for (const id in nodes) {
@@ -122,8 +123,9 @@
     if (editing) updateEditor();
   };
 
+  let stickBox = null; // lire la position à chaque mouvement oblige le navigateur à recalculer la page (latence)
   function moveStick(e) {
-    const r = nodes.stick.getBoundingClientRect(), rad = r.width / 2;
+    const r = stickBox || (stickBox = nodes.stick.getBoundingClientRect()), rad = r.width / 2;
     const v = I.stickVector(e.clientX - (r.left + rad), e.clientY - (r.top + rad), rad);
     Bt.setStick(v.x, v.y);
     nodes.stick.firstChild.style.transform = `translate(${v.x * rad * 0.55}px, ${v.y * rad * 0.55}px)`;
@@ -149,7 +151,7 @@
       if (st !== 'play' && !(id === 'stick' && st === 'resume')) return;
       node.classList.add('press');
       // Le dernier doigt posé prend le joystick : un relâchement perdu par le téléphone ne le bloque plus.
-      if (id === 'stick') { stickPtr = e.pointerId; moveStick(e); return; }
+      if (id === 'stick') { stickPtr = e.pointerId; stickBox = null; moveStick(e); return; }
       // isPrimary = aucun autre doigt à l'écran : un appui encore mémorisé est donc un relâchement perdu.
       if (downBy.has(id) && e.isPrimary) { downBy.delete(id); releaseControl(id); }
       if (downBy.has(id)) return;

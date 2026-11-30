@@ -57,8 +57,12 @@
   let autoLow = false, slowT = 0;
   E.low = () => E.opts.quality === 'low' || (E.opts.quality === 'auto' && autoLow);
   // En mode Auto : si les images restent lentes (< 45 i/s) pendant 4 s de jeu, on passe en rendu allégé jusqu'au rechargement.
+  // Mais un écran bridé à 30 i/s (économie d'énergie) n'est pas un appareil lent : on n'allège que si l'appareil a déjà
+  // montré qu'il pouvait aller plus vite, sinon l'image deviendrait floue sans rien gagner.
+  let fastFrames = 0;
+  E.noteFrame = dt => { if (dt > 0.004 && dt < 0.025 && fastFrames < 60) fastFrames++; };
   E.watchFrame = function (dt) {
-    if (autoLow || E.opts.quality !== 'auto') return false;
+    if (autoLow || E.opts.quality !== 'auto' || fastFrames < 60) return false;
     slowT = dt > 0.022 ? slowT + dt : Math.max(0, slowT - dt * 2);
     if (slowT < 4) return false;
     autoLow = true; E.resize(); return true;

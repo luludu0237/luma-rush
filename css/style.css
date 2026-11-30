@@ -649,3 +649,14 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 /* Au menu, les notifications s'affichent en bas pour ne jamais cacher les cartes. */
 body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 18px); }
 .mode .go { align-self: start; }
+
+/* ───── Fluidité ─────
+   Un flou d'arrière-plan est recalculé à chaque image quand le jeu bouge derrière : il est retiré de tout ce qui
+   recouvre la partie (HUD, boutons, notifications) et des écrans en plein cadre, remplacés par des fonds plus opaques. */
+#hud *, #skillBar *, #touchBattle *, #bossBar *, .toast, .tuto, .screen, .panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.panel { background: rgba(20, 10, 48, .9); }
+#hud .pill, #pauseBtn, #skillBar .sk, #touchBattle .sk { background: rgba(10, 4, 30, .82); }
+#pause, #results, #boost, #confirm { background: rgba(5, 1, 18, .78); }
+#prep, #shop, #collection, #custom, #achievements, #board, #settings, #profilePage, #editprofile, #keys, #feedback { background: rgba(7, 2, 26, .93); }
+#perf { position: fixed; left: max(8px, var(--safe-l)); bottom: max(4px, var(--safe-b)); z-index: 12; pointer-events: none; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, .75); color: #4dffb8; font: 700 11px ui-monospace, Menlo, monospace; }
+#perf[hidden] { display: none; }
