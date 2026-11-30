@@ -3,12 +3,14 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Équilibrage mesuré|Measured balance
+Nocturne et Striker gagnent 1 PV ; Givre, Roquettes et Arc voltaïque frappent plus fort ; un tir rapide ne traverse plus un ennemi collé à toi.|Nocturne and Striker gain 1 HP; Frost, Rockets and Volt arc hit harder; a fast shot no longer passes through an enemy right next to you.
 Semeur de mines|Mine layer
-Pose une mine au sol : elle s’arme puis explose au passage d’un ennemi. 4 mines à la fois.|Lays a mine on the ground: it arms, then explodes when an enemy steps on it. 4 mines at a time.
+Lance une mine sous l’ennemi le plus proche : elle s’arme, explose à son passage et bondit sur les volants qui passent au-dessus. 4 mines à la fois.|Throws a mine under the nearest enemy: it arms, explodes as the enemy passes and leaps at flying enemies overhead. 4 mines at a time.
 Canon à charge|Charge cannon
 Maintiens pour charger, relâche pour tirer : jusqu’à 4,5 fois plus de dégâts, et la charge complète traverse tout.|Hold to charge, release to fire: up to 4.5 times the damage, and a full charge pierces everything.
 Marteau sismique|Seismic hammer
-Une onde court au sol, traverse les ennemis et les étourdit 0,6 s. Elle ne touche pas les volants.|A wave runs along the ground, passes through enemies and stuns them for 0.6 s. It misses flying enemies.
+Une onde court au sol, traverse les ennemis et les étourdit 0,6 s. Contre un volant, elle part en tir direct, sans étourdir.|A wave runs along the ground, passes through enemies and stuns them for 0.6 s. Against a flying enemy, it fires straight, without stunning.
 Rayon prisme|Prism ray
 Plus tu restes sur la même cible, plus il brûle : jusqu’à 2 fois les dégâts. Changer de cible remet à zéro.|The longer you stay on the same target, the more it burns: up to 2 times the damage. Switching targets resets it.
 Champ de mines|Minefield

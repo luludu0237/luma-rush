@@ -235,14 +235,15 @@
     } else {
       const w = W.weapon, m = G.mods; PL.atkT = 0.12; PL.atkCd = w.rate / rateK;
       if (w.mine) { layMine(w, m); return; }
-      const n = w.pellets || 1, aim = w.quake ? 0 : aimAngle(), k = w.charge ? PL.chg || 0 : 0;
+      // Marteau sismique : onde au sol, sauf si la cible la plus proche vole : tir direct, sans étourdir.
+      const aimA = aimAngle(), air = w.quake && aimA > 0.35, n = w.pellets || 1, aim = w.quake && !air ? 0 : aimA, k = w.charge ? PL.chg || 0 : 0;
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
         const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
           kind: w.shot, col: w.col, t: 0, chain: w.chain ? w.chain + (m.chainBonus || 0) : 0, slow: w.slow ? w.slow + (m.slowBonus || 0) : 0, boomer: w.boomer || 0, back: false, g: 0 };
         if (w.lob) Object.assign(shot, lobShot(w), { g: w.lob, life: 2.2 });
         if (w.charge) Object.assign(shot, { dmg: shot.dmg * (1 + 3.5 * k), pierce: k >= 1 ? 99 : 0, big: k });
-        if (w.quake) Object.assign(shot, { a: groundUnder() + 6, va: 0, life: 1.1, stun: w.quake + (m.stunBonus || 0) });
+        if (w.quake && !air) Object.assign(shot, { a: groundUnder() + 6, va: 0, life: 1.1, stun: w.quake + (m.stunBonus || 0) });
         if (w.focus) shot.focus = 1;
         if (w.boomer) shot.life = 2.4;
         W.bullets.push(shot);
@@ -257,11 +258,18 @@
     if (PL.onGround) return PL.alt;
     const b = blockAt(PL.x, 0); return b && b.alt <= PL.alt ? b.alt : 0;
   }
-  // Semeur de mines : la plus ancienne disparaît quand le maximum est atteint.
+  // Semeur de mines : la mine est lancée sous l'ennemi au sol le plus proche devant soi (sinon un ennemi qui tire
+  // à distance n'y marcherait jamais) ; la plus ancienne disparaît quand le maximum est atteint.
   function layMine(w, m) {
     const mines = W.bullets.filter(b => b.kind === 'mine'), max = w.mine + (m.mineBonus || 0);
     if (mines.length >= max) W.bullets.splice(W.bullets.indexOf(mines[0]), 1);
-    const x = inArena(PL.x + PL.facing * 26, 10);
+    let x = PL.x + PL.facing * 40, best = 340;
+    for (const e of W.enemies) { const d = (e.x - PL.x) * PL.facing; if (!e.dead && !e.def.fly && d > 0 && d < best && Math.abs(e.alt - PL.alt) < 60) { best = d; x = e.x; } }
+    // Aucun ennemi au sol à portée : sous le volant le plus proche (un drone qui plane ne passerait jamais au-dessus).
+    if (best === 340) for (const e of W.enemies) { const d = (e.x - PL.x) * PL.facing; if (!e.dead && e.def.fly && d > -20 && d < best && e.alt - PL.alt < 300) { best = d; x = e.x; } }
+    if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss), d = (c.x - PL.x) * PL.facing; if (d > -20 && d < 320 && d < best) x = c.x; }
+    x = inArena(x, 10);
+    if (Math.abs(x - PL.x) > 60) E.emit(x, E.GY - PL.alt - 10, 6, { c: w.col, sp: 120, life: 0.3, size: 6 });
     W.bullets.push({ x, a: groundUnder() + 4, vx: 0, va: 0, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), splash: w.splash * (m.splashK || 1), life: 30, hit: new Set(), kind: 'mine', col: w.col, t: 0, arm: 0.45, pierce: 0 });
     E.sfx('minePlace');
   }
@@ -305,10 +313,13 @@
     if (b.kind === 'mine') { // déclenchée par un ennemi proche du sol (ou un boss), une fois armée
       if (b.life <= 0) return true;
       if (b.t < b.arm) return false;
-      const near = W.enemies.some(e => !e.dead && Math.abs(e.x - b.x) < 26 + e.w / 2 && e.alt - b.a < 40 && e.alt + e.h > b.a - 10);
-      const bb = W.boss && W.boss.state === 'fight' && B.box(W.boss), onBoss = bb && b.x > bb.x - 20 && b.x < bb.x + bb.w + 20 && bb.y < b.a + 40;
+      // Au sol : un ennemi qui marche dessus. Volant : la mine bondit vers lui s'il passe au-dessus (sinon une partie aux mines se bloquerait).
+      const near = W.enemies.find(e => !e.dead && (e.def.fly ? Math.abs(e.x - b.x) < 40 + e.w / 2 && e.alt - b.a < 320 && e.alt >= b.a - 10 : Math.abs(e.x - b.x) < 26 + e.w / 2 && e.alt - b.a < 40 && e.alt + e.h > b.a - 10));
+      const bb = W.boss && W.boss.state === 'fight' && B.box(W.boss), onBoss = bb && b.x > bb.x - 20 && b.x < bb.x + bb.w + 20 && bb.y < b.a + 320;
       if (!near && !onBoss) return false;
-      blast(b.x, b.a + 10, b.splash, b.dmg, null, b.col);
+      const ba = near ? (near.def.fly ? near.alt + near.h / 2 : b.a + 10) : Math.max(b.a + 10, bb.y + 20);
+      if (ba > b.a + 30) E.emit(b.x, E.GY - b.a, 8, { c: b.col, sp: 160, life: 0.3, size: 6, ang: -Math.PI / 2, spread: 0.3 });
+      blast(b.x, ba, b.splash, b.dmg, null, b.col);
       if (onBoss) hitBoss(b.dmg);
       return true;
     }
@@ -321,14 +332,16 @@
       }
     }
     if (b.g) b.va -= b.g * dt;
+    const px = b.x, pa = b.a; // trajet de l'image : un tir rapide ne traverse plus un ennemi sans le toucher
     b.x += b.vx * dt; b.a += b.va * dt;
+    const x0 = Math.min(px, b.x), x1 = Math.max(px, b.x), a0 = Math.min(pa, b.a), a1 = Math.max(pa, b.a);
+    const crosses = r => x1 > r.x && x0 < r.x + r.w && a1 > r.y && a0 < r.y + r.h;
     if (b.g && b.a <= 6) { blast(b.x, 8, b.splash, b.dmg * 0.8, null, b.col); if (W.boss && W.boss.state === 'fight' && Math.hypot(W.boss.x - b.x, B.center(W.boss).a - 8) < b.splash) hitBoss(b.dmg * 0.8); return true; }
     if (b.life <= 0) return true;
     if (!b.boomer && !b.g && (!onScreen(b.x, 20) || b.a < 0)) return true;
     for (const e of W.enemies) {
       if (e.dead || b.hit.has(e)) continue;
-      const eb = ebox(e);
-      if (!(b.x > eb.x && b.x < eb.x + eb.w && b.a > eb.y && b.a < eb.y + eb.h)) continue;
+      if (!crosses(ebox(e))) continue;
       if (b.stun && e.def.fly) continue; // l'onde reste au sol
       b.hit.add(e);
       if (b.stun) { e.stunT = Math.max(e.stunT || 0, b.stun); E.emit(e.x, E.GY - e.alt - e.h, 6, { c: b.col, sp: 120, life: 0.4, size: 6 }); }
@@ -341,7 +354,7 @@
     }
     if (W.boss && W.boss.state === 'fight' && !b.bossHit) {
       const bb = B.box(W.boss);
-      if (b.x > bb.x && b.x < bb.x + bb.w && b.a > bb.y && b.a < bb.y + bb.h) { hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
+      if (crosses(bb)) { hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
     }
     return false;
   }

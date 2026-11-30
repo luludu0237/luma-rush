@@ -37,6 +37,10 @@ t('catalogue : les 11 armes d’avant sont intactes, 4 nouvelles à mécanique p
 t('Semeur de mines : la mine s’arme, explose au passage d’un ennemi au sol, 4 au plus', () => {
   const { Bt, W, PL } = arena('mines');
   for (let i = 0; i < 6; i++) tap(Bt, PL);
+  const shooter = arena('mines'); shooter.W.enemies.push(foe(330)); tap(shooter.Bt, shooter.PL);
+  assert.equal(shooter.W.bullets[0].x, 330, 'lancée sous l’ennemi qui reste à distance');
+  const hover = arena('mines'); hover.W.enemies.push(foe(300, 190)); tap(hover.Bt, hover.PL);
+  assert.equal(hover.W.bullets[0].x, 300, 'sous un volant qui plane, faute d’ennemi au sol');
   assert.equal(W.bullets.filter(b => b.kind === 'mine').length, 4, 'la plus ancienne laisse la place');
   // Un ennemi posé sur une mine pas encore armée : rien. Puis l'explosion touche aussi son voisin.
   const g = arena('mines'); tap(g.Bt, g.PL);
@@ -46,11 +50,13 @@ t('Semeur de mines : la mine s’arme, explose au passage d’un ennemi au sol, 
   run(g.Bt, 0.6);
   assert.equal(g.W.bullets.filter(b => b.kind === 'mine').length, 0, 'mine déclenchée');
   assert.ok(lost(e) > 0 && lost(near) > 0 && lost(far) === 0, [lost(e), lost(near), lost(far)].join());
-  // Un volant haut passe au-dessus sans la déclencher.
-  const h = arena('mines'); tap(h.Bt, h.PL); const m2 = h.W.bullets[0];
-  h.W.enemies.push(foe(m2.x, 200));
-  run(h.Bt, 0.8);
-  assert.equal(h.W.bullets.filter(b => b.kind === 'mine').length, 1);
+  // Un volant qui passe au-dessus : la mine bondit vers lui. Trop haut : rien.
+  const h = arena('mines'); tap(h.Bt, h.PL); const m2 = h.W.bullets[0], bird = foe(m2.x, 200);
+  h.W.enemies.push(bird); run(h.Bt, 0.8);
+  assert.ok(lost(bird) > 0 && h.W.bullets.length === 0, 'volant à 200 touché');
+  const k = arena('mines'); tap(k.Bt, k.PL); const m3 = k.W.bullets[0], high = foe(m3.x, 450);
+  k.W.enemies.push(high); run(k.Bt, 0.8);
+  assert.equal(lost(high), 0); assert.equal(k.W.bullets.length, 1);
 });
 
 t('Canon à charge : un toucher tire faible, la charge complète frappe 4,5 fois plus fort et traverse', () => {
@@ -71,7 +77,7 @@ t('Canon à charge : un toucher tire faible, la charge complète frappe 4,5 fois
   assert.ok(foes.every(e => lost(e) > 0), foes.map(lost).join());
 });
 
-t('Marteau sismique : l’onde court au sol, étourdit, traverse ; les volants passent au-dessus', () => {
+t('Marteau sismique : l’onde court au sol, étourdit, traverse ; un volant seul reçoit un tir direct sans étourdissement', () => {
   const { Bt, W, PL } = arena('quake');
   const a = foe(300), b = foe(380), bat = foe(340, 90);
   W.enemies.push(a, b, bat);
@@ -88,6 +94,9 @@ t('Marteau sismique : l’onde court au sol, étourdit, traverse ; les volants p
   const x0 = walker.x; g.Bt.update(DT);
   assert.equal(g.PL.hp, 9, 'pas de dégât de contact');
   assert.equal(walker.x, x0, 'immobile');
+  const air = arena('quake'), bird = foe(320, 160); air.W.enemies.push(bird);
+  tap(air.Bt, air.PL); run(air.Bt, 0.5);
+  assert.ok(lost(bird) > 0, 'volant touché'); assert.ok(!(bird.stunT > 0), 'sans étourdissement');
 });
 
 t('Rayon prisme : les coups sur la même cible montent jusqu’à x2, une autre cible remet à zéro', () => {
@@ -134,5 +143,15 @@ t('conseils : chaque nouvelle arme a des dégâts et une portée de groupe calcu
     const s = { mods: L.mods(L.freshSave(), 'luma', [], id), boost: L.newBoost(), weapon: L.byId(L.WEAPONS, id) };
     assert.ok(Number.isFinite(Bd.dps(s)) && Bd.dps(s) > 20, id + ' ' + Bd.dps(s));
     assert.ok(Bd.crowd(s) >= 1, id);
+  }
+});
+
+t('tir rapide à 60 images/s : un ennemi collé au joueur est touché (le tir ne le traverse plus)', () => {
+  for (const id of ['railgun', 'laser', 'charge']) {
+    const { Bt, W, PL } = arena(id); PL.x = 20;
+    const e = foe(39); W.enemies.push(e);
+    PL.atkCd = 0; Bt.pressAttack(); Bt.releaseAttack();
+    for (let i = 0; i < 6; i++) Bt.update(1 / 60);
+    assert.ok(lost(e) > 0, id);
   }
 });
