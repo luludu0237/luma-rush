@@ -72,7 +72,7 @@
     if (o.levels != null) { const lv = el('div', 'lv'); for (let i = 0; i < o.levels[1]; i++) lv.append(el('i', i < o.levels[0] ? 'on' : '')); c.append(lv); }
     if (o.desc) c.append(el('div', 'ds', o.desc));
     if (o.perk) c.append(el('div', 'perk', o.perk));
-    if (o.status != null) { const st = el('div', 'st'); if (o.price != null) { st.append(el('i', 'shard'), document.createTextNode(' ' + fmt(o.price))); } else st.textContent = o.status; c.append(st); }
+    if (o.status != null) { const st = el('div', 'st'); if (o.price != null) { if (o.priceLabel) st.append(document.createTextNode(o.priceLabel + ' ')); st.append(el('i', 'shard'), document.createTextNode(' ' + fmt(o.price))); } else st.textContent = o.status; c.append(st); }
     if (o.onClick) c.onclick = () => o.onClick(c);
     return c;
   }
@@ -241,9 +241,14 @@
         status: price == null ? 'NIVEAU MAX' : 'AMÉLIORER', price, onClick: c => (price == null ? refuse(c) : tryBuy('upgrade', u.id, c)) }));
     }
     if (shopTab === 'weapon') for (const w of D.WEAPONS) {
-      const s = status('weapon', w);
-      grid.append(card({ art: E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 64), name: w.name, rarity: w.rarity, desc: w.desc, perk: `${w.pellets ? w.pellets + '×' : ''}${w.dmg} dégâts · ${(1 / w.rate).toFixed(1)} tirs/s${w.pierce && !w.boomer ? ' · perforant' : ''}${w.splash ? ' · zone' : ''}${synergyHint(w.id)}`,
-        cls: s.owned ? 'eq' : s.price != null && save.coins >= s.price ? 'buyable' : '', status: s.text || 'ACHETER', price: s.text ? null : s.price, onClick: c => (s.owned || s.text ? refuse(c) : tryBuy('weapon', w.id, c)) }));
+      const s = status('weapon', w), lv = (save.wlv || {})[w.id] || 0, mp = s.owned ? D.priceOf(save, 'mastery', w.id) : null;
+      const perk = `${w.pellets ? w.pellets + '×' : ''}${w.dmg} dégâts · ${(1 / w.rate).toFixed(1)} tirs/s${w.pierce && !w.boomer && !w.quake ? ' · perforant' : ''}${w.splash ? ' · zone' : ''}${synergyHint(w.id)}`;
+      // Arme possédée : la carte sert à acheter sa maîtrise (+8 % de dégâts de l'arme par niveau).
+      grid.append(card({ art: E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 64), name: w.name, rarity: w.rarity, desc: w.desc, perk: s.owned ? `${perk} · maîtrise +${Math.round(lv * D.MASTERY.step * 100)} %` : perk,
+        levels: s.owned ? [lv, D.MASTERY.max] : null,
+        cls: s.owned ? (mp != null && save.coins >= mp ? 'buyable' : 'eq') : s.price != null && save.coins >= s.price ? 'buyable' : '',
+        status: s.owned ? (mp == null ? 'MAÎTRISE MAX' : 'MAÎTRISE') : s.text || 'ACHETER', priceLabel: s.owned ? 'MAÎTRISE' : null, price: s.owned ? mp : s.text ? null : s.price,
+        onClick: c => (s.owned ? (mp == null ? refuse(c) : tryBuy('mastery', w.id, c)) : s.text ? refuse(c) : tryBuy('weapon', w.id, c)) }));
     }
     if (shopTab === 'skin') for (const sk of D.SKINS) {
       if (sk.boss || (sk.secret && !save.skins.includes(sk.id))) continue;
@@ -1189,7 +1194,7 @@
     totals.append(grid);
     const active = D.mods(save, save.char, save.relics, save.weapon).synergies;
     totals.append(el('p', 'adv-syn', active.length ? `Synergies actives : ${active.map(id => { const s = D.RELIC_SYNERGIES.concat(D.WEAPON_SYNERGIES).find(x => x.id === id); return `${s.name} (${s.text})`; }).join(' · ')}` : 'Aucune synergie active'));
-    if (ch.attack === 'ranged') { const mine = D.WEAPON_SYNERGIES.find(x => x.char === ch.id); if (mine && !active.includes(mine.id)) totals.append(el('p', 'hint', `Synergie d’arme possible : ${mine.name} avec ${mine.weapons.map(i => D.byId(D.WEAPONS, i).name).join(' / ')}`)); }
+    if (ch.attack === 'ranged') for (const mine of D.WEAPON_SYNERGIES.filter(x => x.char === ch.id && !active.includes(x.id))) totals.append(el('p', 'hint', `Synergie d’arme possible : ${mine.name} avec ${mine.weapons.map(i => D.byId(D.WEAPONS, i).name).join(' / ')}`));
     renderRelicDetail(slots, ctx);
     tabs($('relicFilters'), [['all', 'TOUTES']].concat(Object.entries(Bd.EFFECT_NAMES).map(([k, v]) => [k, v.toUpperCase()])), relicFilter, f => { relicFilter = f; RENDER.relics(); });
     const advised = Bd.best(save, ctx).relics, list = $('relicList'); list.textContent = '';

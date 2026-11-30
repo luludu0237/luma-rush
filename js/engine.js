@@ -191,6 +191,12 @@
     click: () => tone('sine', 900, 600, 0.05, 0.07),
     nope: () => tone('square', 180, 120, 0.15, 0.07),
     shoot: () => tone('square', 900, 300, 0.07, 0.05),
+    // 4.0 : sons des nouvelles armes.
+    minePlace: () => { tone('square', 150, 90, 0.08, 0.07); noise(0.05, 0.08, 900, 'lowpass'); },
+    chargeFull: () => tone('triangle', 700, 1400, 0.16, 0.07),
+    chargeShot: () => { tone('sawtooth', 1200, 200, 0.28, 0.09); noise(0.18, 0.18, 2600, 'bandpass', 0, sfxBus, 700); },
+    quake: () => { noise(0.4, 0.3, 500, 'lowpass', 0, sfxBus, 60); tone('sine', 70, 40, 0.35, 0.2); },
+    prism: () => tone('sine', 1800, 2400, 0.05, 0.03),
     slash: () => noise(0.12, 0.2, 4000, 'highpass', 0, sfxBus, 1500),
     hit: () => { tone('square', 260, 120, 0.08, 0.08); noise(0.06, 0.12, 2000, 'lowpass'); },
     hurt: () => { tone('sawtooth', 220, 80, 0.25, 0.14); noise(0.2, 0.2, 1200, 'lowpass'); },

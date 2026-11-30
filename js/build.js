@@ -13,7 +13,8 @@
   B.dps = s => {
     const m = s.mods, b = s.boost, base = B.isMelee(s)
       ? (26 * m.melee * (m.ch.perk.id === 'blade' ? 1.2 : 1)) / 0.34 // le combo de Kael ajoute un 3e coup renforcé
-      : (s.weapon.dmg * (s.weapon.pellets || 1) * (m.weaponDmg || 1) * (s.weapon.boomer ? 2 : 1)) / s.weapon.rate;
+      : (s.weapon.dmg * (s.weapon.pellets || 1) * (m.weaponDmg || 1) * (s.weapon.boomer ? 2 : 1) * (s.weapon.focus ? 1.75 : 1) * (s.weapon.charge ? 4.5 : 1))
+        / (s.weapon.rate + (s.weapon.charge || 0)); // prisme : renfort moyen sur une cible tenue ; charge : tir complet
     return base * m.dmg * b.dmg * b.rate * (m.rate || 1) * (1 + b.crit);
   };
   // Capacité contre les groupes : 1 = une seule cible à la fois.
@@ -21,7 +22,8 @@
     if (B.isMelee(s)) return 1.8;
     const w = s.weapon, m = s.mods;
     let k = 1;
-    if (w.pierce) k = Math.max(k, 2);
+    if (w.pierce || w.charge) k = Math.max(k, 2); // la charge complète traverse tout
+    if (w.quake) k = Math.max(k, 2.3); // traverse et immobilise, sans les volants
     if (w.splash) k = Math.max(k, 1.8 + 0.4 * (m.splashK || 1));
     if (w.chain) k = Math.max(k, 1 + 0.6 * (w.chain + (m.chainBonus || 0)));
     if (w.pellets) k = Math.max(k, 1.5);

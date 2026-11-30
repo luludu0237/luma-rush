@@ -96,10 +96,10 @@ const $ = id => `document.getElementById('${id}')`;
 
     // Chaque arme tire réellement et blesse, à l'écran.
     const fired = await c.run(`const out = {}; for (const w of LR.D.WEAPONS) { LR.P.save.weapon = w.id; LR.P.save.char = 'luma'; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 80)); ${$('startBtn')}.click(); await new Promise(r => setTimeout(r, 120));
-      const Bt = LR.Battle, W = Bt.get(), P = Bt.player(); P.inv = 999; Bt.preview(); const V = Bt.get(), Q = Bt.player(); Q.inv = 999; V.phase = 'preview'; const hp0 = V.enemies.reduce((a, e) => a + e.hp, 0); Bt.pressAttack(); await new Promise(r => setTimeout(r, 1300)); Bt.releaseAttack(); out[w.id] = Math.round(hp0 - V.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0));
+      const Bt = LR.Battle, W = Bt.get(), P = Bt.player(); P.inv = 999; Bt.preview(); const V = Bt.get(), Q = Bt.player(); Q.inv = 999; V.phase = 'preview'; const hp0 = V.enemies.reduce((a, e) => a + e.hp, 0); Bt.pressAttack(); await new Promise(r => setTimeout(r, 1300)); Bt.releaseAttack(); await new Promise(r => setTimeout(r, 500)); out[w.id] = Math.round(hp0 - V.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0));
       ${$('pauseBtn')}.click(); await new Promise(r => setTimeout(r, 120)); ${$('quitBtn')}.click(); if (${$('confirm')}.classList.contains('on')) ${$('cfYes')}.click(); for (let i = 0; i < 60 && LR.UI.state() !== 'over'; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 1100)); while (${$('reveal')}.classList.contains('on')) { ${$('rvOk')}.click(); await new Promise(r => setTimeout(r, 50)); } ${$('resMenuBtn')}.click(); await new Promise(r => setTimeout(r, 150)); } return out;`);
     for (const [id, dmg] of Object.entries(fired)) assert.ok(dmg > 0, `${id} n’a rien touché`);
-    step(`armes : les ${Object.keys(fired).length} tirent et blessent à l’écran`);
+    step(`armes : les ${Object.keys(fired).length} tirent et blessent à l’écran (canon à charge : maintenu puis relâché)`);
 
     // Mise en page à plusieurs tailles, puis clavier sur ordinateur.
     for (const [w, h] of [[320, 568], [375, 667], [430, 932], [844, 390], [820, 1180], [1440, 900]]) {

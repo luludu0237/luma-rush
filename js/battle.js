@@ -172,7 +172,8 @@
     PL.squash += (0 - PL.squash) * Math.min(1, dt * 12);
     PL.runT += dt * 10 * Math.min(1.5, Math.abs(PL.vx) / 200);
     if (PL.atkT > 0) PL.atkT -= dt;
-    if (input.attack || PL.atkBuf > 0) attack();
+    if (!melee() && W.weapon.charge) chargeTick(dt);
+    else if (input.attack || PL.atkBuf > 0) attack();
     if (PL.atkBuf > 0) PL.atkBuf -= dt;
   }
   // Champignon : rebond haut, quel que soit le bouton tenu ; les sauts en l'air sont rendus.
@@ -204,6 +205,22 @@
     // Personne devant, ou un ennemi derrière bien plus pressant : demi-tour.
     if (back < Infinity && (front === Infinity || (back < 90 && front > back * 2))) { PL.facing = -PL.facing; PL.aimT = 0.28; }
   }
+  // Canon à charge : la charge monte tant que l'attaque est tenue (la cadence l'accélère), le tir part au relâchement.
+  function chargeTick(dt) {
+    if (PL.dead) { PL.chg = 0; return; }
+    if (input.attack && PL.atkCd <= 0) {
+      const was = PL.chg || 0, rateK = G.boost.rate * (G.mods.rate || 1) * (W.ammo > 0 ? 1.6 : 1);
+      PL.chg = Math.min(1, was + (dt * rateK) / W.weapon.charge); PL.charging = true;
+      if (was < 1 && PL.chg >= 1) E.sfx('chargeFull');
+    } else if (PL.charging || (PL.atkBuf > 0 && PL.atkCd <= 0)) { attack(); PL.charging = false; PL.chg = 0; }
+  }
+  // Rayon prisme : chaque coup sur la même cible renforce le suivant (jusqu'à x2) ; une autre cible ou une pause remet à zéro.
+  function focusK(target) {
+    const f = W.focus, same = f && f.t === target && W.t - f.at < 0.6, n = same ? Math.min(4, f.n + 1) : 0;
+    if (n === 4 && f.n === 3) E.floatText('FOCUS ×2', target.x, E.GY - (target.alt || 0) - 60, GOLD, 16);
+    W.focus = { t: target, n, at: W.t };
+    return 1 + 0.25 * n;
+  }
   function attack() {
     if (PL.atkCd > 0 || PL.dead) return;
     PL.atkBuf = 0;
@@ -217,18 +234,36 @@
       W.slash = sw; E.sfx('slash');
     } else {
       const w = W.weapon, m = G.mods; PL.atkT = 0.12; PL.atkCd = w.rate / rateK;
-      const n = w.pellets || 1, aim = aimAngle();
+      if (w.mine) { layMine(w, m); return; }
+      const n = w.pellets || 1, aim = w.quake ? 0 : aimAngle(), k = w.charge ? PL.chg || 0 : 0;
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
         const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
           kind: w.shot, col: w.col, t: 0, chain: w.chain ? w.chain + (m.chainBonus || 0) : 0, slow: w.slow ? w.slow + (m.slowBonus || 0) : 0, boomer: w.boomer || 0, back: false, g: 0 };
         if (w.lob) Object.assign(shot, lobShot(w), { g: w.lob, life: 2.2 });
+        if (w.charge) Object.assign(shot, { dmg: shot.dmg * (1 + 3.5 * k), pierce: k >= 1 ? 99 : 0, big: k });
+        if (w.quake) Object.assign(shot, { a: groundUnder() + 6, va: 0, life: 1.1, stun: w.quake + (m.stunBonus || 0) });
+        if (w.focus) shot.focus = 1;
         if (w.boomer) shot.life = 2.4;
         W.bullets.push(shot);
       }
-      PL.recoil = 0.1; E.sfx(w.lob ? 'dash' : w.chain ? 'laser' : 'shoot');
+      PL.recoil = w.charge ? 0.1 + 0.2 * k : 0.1;
+      E.sfx(w.lob ? 'dash' : w.chain ? 'laser' : w.charge ? (k >= 1 ? 'chargeShot' : 'shoot') : w.quake ? 'quake' : w.focus ? 'prism' : 'shoot');
       E.emit(PL.x + PL.facing * 22, E.GY - PL.alt - 26, 3, { c: G.pal(E.clock).glow, sp: 120, life: 0.15, size: 8 });
     }
+  }
+  // Hauteur du sol sous le joueur (sol ou dessus d'un bloc) : les mines et l'onde sismique y courent.
+  function groundUnder() {
+    if (PL.onGround) return PL.alt;
+    const b = blockAt(PL.x, 0); return b && b.alt <= PL.alt ? b.alt : 0;
+  }
+  // Semeur de mines : la plus ancienne disparaît quand le maximum est atteint.
+  function layMine(w, m) {
+    const mines = W.bullets.filter(b => b.kind === 'mine'), max = w.mine + (m.mineBonus || 0);
+    if (mines.length >= max) W.bullets.splice(W.bullets.indexOf(mines[0]), 1);
+    const x = inArena(PL.x + PL.facing * 26, 10);
+    W.bullets.push({ x, a: groundUnder() + 4, vx: 0, va: 0, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), splash: w.splash * (m.splashK || 1), life: 30, hit: new Set(), kind: 'mine', col: w.col, t: 0, arm: 0.45, pierce: 0 });
+    E.sfx('minePlace');
   }
   // Visée assistée : vise la cible la plus proche devant soi, jusqu'à 55° vers le haut et à la verticale vers le bas.
   function aimAngle() {
@@ -267,6 +302,16 @@
   // Un projectile du joueur, une image. Renvoie true quand il disparaît.
   function stepShot(b, dt) {
     b.t += dt; b.life -= dt;
+    if (b.kind === 'mine') { // déclenchée par un ennemi proche du sol (ou un boss), une fois armée
+      if (b.life <= 0) return true;
+      if (b.t < b.arm) return false;
+      const near = W.enemies.some(e => !e.dead && Math.abs(e.x - b.x) < 26 + e.w / 2 && e.alt - b.a < 40 && e.alt + e.h > b.a - 10);
+      const bb = W.boss && W.boss.state === 'fight' && B.box(W.boss), onBoss = bb && b.x > bb.x - 20 && b.x < bb.x + bb.w + 20 && bb.y < b.a + 40;
+      if (!near && !onBoss) return false;
+      blast(b.x, b.a + 10, b.splash, b.dmg, null, b.col);
+      if (onBoss) hitBoss(b.dmg);
+      return true;
+    }
     if (b.boomer) {
       if (!b.back && b.t >= b.boomer) { b.back = true; b.hit = new Set(); b.bossHit = false; }
       if (b.back) { // retour vers le joueur : accélère vers sa position actuelle
@@ -284,7 +329,10 @@
       if (e.dead || b.hit.has(e)) continue;
       const eb = ebox(e);
       if (!(b.x > eb.x && b.x < eb.x + eb.w && b.a > eb.y && b.a < eb.y + eb.h)) continue;
+      if (b.stun && e.def.fly) continue; // l'onde reste au sol
       b.hit.add(e);
+      if (b.stun) { e.stunT = Math.max(e.stunT || 0, b.stun); E.emit(e.x, E.GY - e.alt - e.h, 6, { c: b.col, sp: 120, life: 0.4, size: 6 }); }
+      if (b.focus) { hurtEnemy(e, b.dmg * focusK(e), Math.sign(b.vx) || 1); return true; }
       if (b.slow) { e.slowT = b.slow; E.emit(e.x, E.GY - e.alt - e.h / 2, 5, { c: b.col, sp: 90, life: 0.5, size: 6 }); }
       hurtEnemy(e, b.dmg, Math.sign(b.vx) || 1);
       if (b.chain) chainFrom(b, e);
@@ -293,7 +341,7 @@
     }
     if (W.boss && W.boss.state === 'fight' && !b.bossHit) {
       const bb = B.box(W.boss);
-      if (b.x > bb.x && b.x < bb.x + bb.w && b.a > bb.y && b.a < bb.y + bb.h) { hitBoss(b.dmg); if (!b.boomer) return true; b.bossHit = true; }
+      if (b.x > bb.x && b.x < bb.x + bb.w && b.a > bb.y && b.a < bb.y + bb.h) { hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
     }
     return false;
   }
@@ -773,8 +821,10 @@
       if (e.born > 0) e.born -= dt;
       e.age = (e.age || 0) + dt;
       if (e.portal && e.born > 0) continue; // portail intérieur : ni action ni contact avant la fin de l'avertissement
-      enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt);
+      if (e.stunT > 0) e.stunT -= dt; // étourdi (onde sismique) : ni action ni contact
+      else enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt);
       keepInside(e);
+      if (e.stunT > 0) continue;
       // Contact : hitbox réduite de 15 % par rapport au dessin, pour ne pas être touché « de peu ».
       const hb = ebox(e), inset = hb.w * 0.075;
       hb.x += inset; hb.w -= inset * 2;
@@ -841,6 +891,7 @@
     if (W.boss) B.draw(g, W.boss, clock);
     B.drawHazards(g, clock);
     for (const b of W.bullets) drawShot(g, b, GY - b.a, clock);
+    drawCharge(g, GY);
     for (const a of W.arcs) { // éclair en zigzag entre deux cibles
       g.strokeStyle = a.col; g.lineWidth = 2.5; g.globalAlpha = Math.min(1, a.t / 0.1); g.beginPath(); g.moveTo(a.x0, GY - a.a0);
       for (let i = 1; i < 5; i++) { const k = i / 5; g.lineTo(a.x0 + (a.x1 - a.x0) * k + rand(-7, 7), GY - a.a0 - (a.a1 - a.a0) * k + rand(-7, 7)); }
@@ -936,12 +987,30 @@
       g.strokeStyle = '#b44dff'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(e.x, GY - 28, 8 + 12 * k, 14 + 16 * k, 0, 0, Math.PI * 2); g.stroke();
     }
   }
+  // Mine posée : grise tant qu'elle s'arme, puis voyant rouge qui clignote.
+  function drawMine(g, b, y, clock) {
+    const armed = b.t >= b.arm;
+    g.fillStyle = '#2a1840'; g.strokeStyle = armed ? b.col : '#8a85a8'; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(b.x, y, 11, 5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (armed && Math.sin(clock * 10) > 0) { glowAt(g, b.col, b.x, y - 4, 10, 1); g.fillStyle = '#ff5d8a'; g.fillRect(b.x - 2, y - 6, 4, 3); }
+  }
+  // Charge en cours : une lueur grandit au bout de l'arme.
+  function drawCharge(g, GY) {
+    if (!(PL.chg > 0) || PL.dead) return;
+    const k = PL.chg, x = PL.x + PL.facing * 18, y = GY - PL.alt - 26;
+    glowAt(g, '#7df9ff', x, y, 8 + 18 * k, k >= 1 ? 1 : 0.7);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2 + 4 * k, 0, Math.PI * 2); g.fill();
+  }
   function drawShot(g, b, y, clock) {
     if (b.drone || !b.kind) { glowAt(g, b.drone ? '#3ef2ff' : '#ffd34d', b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); return; }
     glowAt(g, b.col, b.x, y, b.kind === 'mortar' ? 20 : 15, 1);
     g.save(); g.translate(b.x, y); g.fillStyle = '#fff'; g.strokeStyle = b.col; g.lineWidth = 2;
     if (b.kind === 'frost') { g.rotate(b.t * 8); g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(-Math.cos(a) * 7, -Math.sin(a) * 7); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7); } g.stroke(); }
     else if (b.kind === 'volt') { g.rotate(Math.atan2(-b.va, b.vx)); g.beginPath(); g.moveTo(-11, 0); g.lineTo(-3, -4); g.lineTo(1, 3); g.lineTo(11, 0); g.stroke(); }
+    else if (b.kind === 'mine') { g.restore(); drawMine(g, b, y, clock); return; }
+    else if (b.kind === 'charge') { const L = 10 + 16 * (b.big || 0); g.rotate(Math.atan2(-b.va, b.vx)); g.beginPath(); g.ellipse(0, 0, L, 4 + 4 * (b.big || 0), 0, 0, Math.PI * 2); g.fillStyle = '#e8feff'; g.fill(); g.stroke(); }
+    else if (b.kind === 'quake') { const k = Math.min(1, b.t * 4); g.lineWidth = 3; for (let i = 0; i < 3; i++) { g.globalAlpha = 1 - i * 0.3; g.beginPath(); g.arc(-Math.sign(b.vx) * i * 9, 6, 8 + i * 5 + 6 * k, Math.PI, Math.PI * 2); g.stroke(); } }
+    else if (b.kind === 'prism') { g.rotate(Math.atan2(-b.va, b.vx)); g.beginPath(); g.moveTo(-9, 0); g.lineTo(0, -3); g.lineTo(9, 0); g.lineTo(0, 3); g.closePath(); g.fill(); g.stroke(); }
     else if (b.kind === 'disc') { g.rotate(b.t * 26); g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 3; i++) { const a = i * 2.094; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); g.stroke(); } }
     else { g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fillStyle = '#1a0830'; g.fill(); g.stroke(); g.beginPath(); g.arc(0, 0, 3 + Math.sin(clock * 20), 0, Math.PI * 2); g.fillStyle = b.col; g.fill(); }
     g.restore();
@@ -970,6 +1039,7 @@
     g.save(); g.globalAlpha = f;
     if (e.born > 0 && !e.dead) { const k = Math.max(0, 1 - e.born / 0.3), cx = e.x, cy = yb - (e.def.fly ? 0 : e.h / 2); g.translate(cx, cy); g.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); g.translate(-cx, -cy); }
     if (e.slowT > 0 && !e.dead) glowAt(g, '#9fe6ff', e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 1.1, 0.75);
+    if (e.stunT > 0 && !e.dead) { g.fillStyle = '#ffd34d'; for (let i = 0; i < 3; i++) { const a = clock * 6 + i * 2.094; g.fillRect(e.x + Math.cos(a) * 14 - 2, yb - e.h - 10 + Math.sin(a) * 4 - 2, 4, 4); } }
     if (e.elite || e.type === 'goldbat') glowAt(g, GOLD, e.x, yb - e.h / 2, e.w * 1.2, 0.5 + 0.2 * Math.sin(clock * 6));
     else glowAt(g, e.type === 'skel' || e.type === 'bat' ? '#a66bff' : HZ, e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 0.9, 0.3); // lisibilité sur le décor
     const flash = e.hitT > 0 ? '#ffffff' : null, tint = e.type === 'goldbat' ? GOLD : e.elite ? '#ffd34d' : null;

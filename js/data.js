@@ -14,7 +14,8 @@
     { g: 0, icon: 'foret:ronceux:walk0', title: 'La Forêt des Murmures', text: 'Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.' },
     { g: 0, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
     { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
-    { g: 1, icon: 'gun:3,4', title: '4 nouvelles armes', text: 'Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité, chacune avec sa mécanique.' },
+    { g: 1, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
+    { g: 1, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
     { g: 1, icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.' },
     { g: 2, icon: 'rpg:19', title: 'Conseils mesurés', text: 'Entre les vagues, les conseils tiennent compte de ta partie : ce qui t’a blessé, le temps que mettent les ennemis à tomber et ton style de jeu.' },
     { g: 1, icon: 'rpg:50', title: 'Apparence Stickman', text: 'Une nouvelle apparence rejoint la collection.' },
@@ -187,6 +188,11 @@
     { id: 'nova_blast', name: 'Supernova', char: 'nova', weapons: ['mortar', 'rocket'], text: 'Rayon d’explosion +25 %', apply: m => { m.splashK *= 1.25; } },
     { id: 'nocturne_disc', name: 'Aile tranchante', char: 'nocturne', weapons: ['disc'], text: 'Dégâts de l’arme +18 %', apply: m => { m.weaponDmg += 0.18; } },
     { id: 'spectre_rail', name: 'Tir fantôme', char: 'spectre', weapons: ['railgun', 'laser'], text: 'Dégâts de l’arme +12 %', apply: m => { m.weaponDmg += 0.12; } },
+    // 4.0 : une synergie pour chaque nouvelle arme.
+    { id: 'bastion_mines', name: 'Champ de mines', char: 'bastion', weapons: ['mines'], text: 'Une mine de plus en même temps', apply: m => { m.mineBonus += 1; } },
+    { id: 'luma_charge', name: 'Pleine charge', char: 'luma', weapons: ['charge'], text: 'Charge 25 % plus rapide', apply: m => { m.rate *= 1.25; } },
+    { id: 'volt_quake', name: 'Réplique', char: 'volt', weapons: ['quake'], text: 'Étourdissement +0,3 s', apply: m => { m.stunBonus += 0.3; } },
+    { id: 'pixel_prism', name: 'Pixel parfait', char: 'pixel', weapons: ['prism'], text: 'Dégâts de l’arme +12 %', apply: m => { m.weaponDmg += 0.12; } },
   ];
 
   // ───────────── Skins (palettes applicables à tout personnage) ─────────────
@@ -239,6 +245,8 @@
     { id: 'coins', name: 'Prospecteur', desc: '+5 % d’éclats gagnés par niveau', max: 5, base: 300 },
     { id: 'cd', name: 'Surcadençage', desc: '−5 % de temps de recharge par niveau', max: 5, base: 320 },
   ];
+  // Maîtrise d'une arme possédée : +8 % de dégâts de l'arme par niveau.
+  const MASTERY = { max: 3, step: 0.08, prices: [500, 1100, 2000] };
   const upgradePrice = (id, lvl) => { const u = UPGRADES.find(x => x.id === id); return u && lvl < u.max ? Math.round(u.base * Math.pow(1.8, lvl) / 10) * 10 : null; };
 
   // ───────────── Armes (BATTLE, personnages à distance) — icônes du pack d'armes ─────────────
@@ -254,6 +262,11 @@
     { id: 'frost', name: 'Canon à givre', rarity: 'rare', price: 1400, icon: [4, 5], dmg: 7, rate: 0.2, speed: 820, slow: 1.6, shot: 'frost', col: '#9fe6ff', desc: 'Givre les ennemis : ils agissent 45 % plus lentement pendant 1,6 s. Les boss résistent.' },
     { id: 'voltarc', name: 'Arc voltaïque', rarity: 'epic', price: 1900, icon: [3, 4], dmg: 15, rate: 0.42, speed: 900, chain: 2, shot: 'volt', col: '#ffe14d', desc: 'La foudre rebondit sur 2 ennemis proches (60 % des dégâts).' },
     { id: 'disc', name: 'Disque boomerang', rarity: 'epic', price: 2100, icon: [0, 4], dmg: 24, rate: 0.8, speed: 720, boomer: 0.38, pierce: 99, shot: 'disc', col: '#4dffb8', desc: 'Traverse les ennemis puis revient : chacun peut être touché à l’aller et au retour.' },
+    // 4.0 : quatre façons de jouer de plus. mine : mines au sol · charge : tir à charger · quake : onde au sol · focus : dégâts qui montent sur la même cible.
+    { id: 'mines', name: 'Semeur de mines', rarity: 'rare', price: 1500, icon: [4, 3], dmg: 46, rate: 0.75, speed: 0, mine: 4, splash: 75, shot: 'mine', col: '#ff5d8a', desc: 'Pose une mine au sol : elle s’arme puis explose au passage d’un ennemi. 4 mines à la fois.' },
+    { id: 'charge', name: 'Canon à charge', rarity: 'epic', price: 2000, icon: [3, 1], dmg: 14, rate: 0.3, speed: 1300, charge: 1, shot: 'charge', col: '#7df9ff', desc: 'Maintiens pour charger, relâche pour tirer : jusqu’à 4,5 fois plus de dégâts, et la charge complète traverse tout.' },
+    { id: 'quake', name: 'Marteau sismique', rarity: 'epic', price: 2200, icon: [4, 1], dmg: 30, rate: 0.7, speed: 620, quake: 0.6, pierce: 99, shot: 'quake', col: '#ffb14d', desc: 'Une onde court au sol, traverse les ennemis et les étourdit 0,6 s. Elle ne touche pas les volants.' },
+    { id: 'prism', name: 'Rayon prisme', rarity: 'legendary', price: 2800, icon: [2, 4], dmg: 5, rate: 0.12, speed: 1600, focus: 1, shot: 'prism', col: '#ff9df5', desc: 'Plus tu restes sur la même cible, plus il brûle : jusqu’à 2 fois les dégâts. Changer de cible remet à zéro.' },
     { id: 'mortar', name: 'Mortier à gravité', rarity: 'legendary', price: 2700, icon: [4, 2], dmg: 52, rate: 1.15, speed: 520, lob: 1100, splash: 95, shot: 'mortar', col: '#c77dff', desc: 'Tir en cloche qui retombe et explose : atteint ce qui est en contrebas ou derrière une file.' },
   ];
 
@@ -485,7 +498,7 @@
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
     VERSION, NEWS, NEWS_ID, NEWS_GROUPS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
-    WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
+    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
     STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
     // Palier de vitesse : un cran tous les +20 % par rapport à la vitesse de départ.
@@ -537,7 +550,7 @@
       freeSecond: is('undying'),
       permaDrone: is('drone'),
       // Bonus propres à l'arme (BATTLE seulement) : sans effet en RUN.
-      weaponDmg: 1, chainBonus: 0, slowBonus: 0, splashK: 1,
+      weaponDmg: 1 + MASTERY.step * ((save.wlv || {})[weaponId || save.weapon] || 0), chainBonus: 0, slowBonus: 0, splashK: 1, stunBonus: 0, mineBonus: 0,
       synergies: [],
     };
     for (const syn of L.activeSynergies(ch.id, equipped, weaponId || save.weapon)) { syn.apply(out); out.synergies.push(syn.id); }
@@ -579,6 +592,7 @@
   L.owns = (save, kind, id) => (kind === 'upgrade' ? false : save[KINDS[kind][0]].includes(id));
   L.priceOf = function (save, kind, id) {
     if (kind === 'upgrade') return upgradePrice(id, save.upgrades[id] || 0);
+    if (kind === 'mastery') { const lv = (save.wlv || {})[id] || 0; return save.weapons.includes(id) && lv < MASTERY.max ? MASTERY.prices[lv] : null; }
     if (kind === 'capsule') return 450;
     if (kind === 'lifepack') return LIFE_PACK.price;
     if (kind === 'boost') return BOOST.price;
@@ -589,19 +603,21 @@
   L.buy = function (save, kind, id, rng) {
     if (kind === 'lifepack' && save.lives + LIFE_PACK.lives > LIFE_PACK.max) return { ok: false, reason: 'Réserve de vies pleine' };
     if (kind === 'boost' && save.boosts >= BOOST.max) return { ok: false, reason: 'Réserve de jetons pleine' };
-    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost') {
+    if (kind === 'mastery' && !save.weapons.includes(id)) return { ok: false, reason: 'Arme non possédée' };
+    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost' && kind !== 'mastery') {
       const def = byId(KINDS[kind][1], id);
       if (!def) return { ok: false, reason: 'Objet inconnu' };
       if (L.owns(save, kind, id)) return { ok: false, reason: 'Déjà possédé' };
       if (!L.reqMet(save, def.req)) return { ok: false, reason: L.reqText(def.req) };
     }
     const price = L.priceOf(save, kind, id);
-    if (price == null) return { ok: false, reason: kind === 'upgrade' ? 'Niveau max' : 'Non achetable' };
+    if (price == null) return { ok: false, reason: kind === 'upgrade' || kind === 'mastery' ? 'Niveau max' : 'Non achetable' };
     if (save.coins < price) return { ok: false, reason: 'Pas assez d’éclats' };
     let got = null;
     if (kind === 'capsule') got = L.rollItem(save, rng || Math.random, LOOT_TABLES.capsule);
     save.coins -= price;
     if (kind === 'upgrade') save.upgrades[id] = (save.upgrades[id] || 0) + 1;
+    else if (kind === 'mastery') save.wlv = Object.assign({}, save.wlv, { [id]: (save.wlv && save.wlv[id] || 0) + 1 });
     else if (kind === 'capsule') applyLoot(save, got);
     else if (kind === 'lifepack') save.lives += LIFE_PACK.lives;
     else if (kind === 'boost') save.boosts += 1;
@@ -818,7 +834,7 @@
     return {
       v: 2, coins: 0, xp: 0, levelClaimed: 1, best: 0, bestDist: 0, bestWave: 0, completed: 0, missions: [],
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
-      upgrades: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
+      upgrades: {}, wlv: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
@@ -958,6 +974,8 @@
     s.relics = [0, 1].map(i => (s.items.includes(rl[i]) && rl.indexOf(rl[i]) === i ? rl[i] : null));
     const up = s.upgrades && typeof s.upgrades === 'object' ? s.upgrades : {};
     s.upgrades = {}; for (const u of UPGRADES) if (up[u.id]) s.upgrades[u.id] = Math.min(u.max, num(up[u.id]));
+    const wl = isObj(s.wlv) ? s.wlv : {}; // une version plus récente peut avoir d'autres armes : leurs niveaux sont gardés
+    s.wlv = {}; for (const [id, n] of Object.entries(wl)) if (id.length <= 40 && num(n)) s.wlv[id] = Math.min(MASTERY.max, num(n));
     const st = s.stats && typeof s.stats === 'object' ? s.stats : {};
     s.stats = Object.assign({}, st, Object.fromEntries(STAT_KEYS.map(k => [k, num(st[k])]))); // compteurs inconnus conservés
     for (const k of ['ach', 'flags', 'bosses']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};

@@ -271,3 +271,12 @@ Référence : bilan du 30/11. Base : `914b5b1` puis le commit des notes. Rien de
   - Calibrage corrigé pendant l'essai Chrome : les « dégâts par seconde mesurés » comptaient l'approche des ennemis (11/s mesurés pour 56/s possibles) et auraient toujours conseillé l'attaque. Remplacés par le temps d'élimination.
   - Reliques : repère MIEUX / MOINS BIEN / ÉQUIVALENTE par rapport à l'équipement actuel, rang de valeur dans son type et valeurs par rareté, synergies gagnées ou perdues dans la comparaison.
   - Tests : `tests/conseils.test.js`, `tests/battle-chrome.js` complété (journal réel, reliques comparées, reprise).
+- **Phase 2 (armes) : faite.** 11 armes conservées, 4 ajoutées, chacune avec une mécanique absente du jeu :
+  - Semeur de mines (rare) : mines au sol qui s'arment en 0,45 s et explosent au passage d'un ennemi ou d'un boss, 4 à la fois (5 avec Bastion).
+  - Canon à charge (épique) : maintenir pour charger (la cadence accélère la charge), relâcher pour tirer ; jusqu'à ×4,5 et perforation totale à pleine charge (Luma charge 25 % plus vite).
+  - Marteau sismique (épique) : onde au sol qui traverse et étourdit 0,6 s (immobile, sans contact) ; ne touche pas les volants (Volt : +0,3 s).
+  - Rayon prisme (légendaire) : chaque coup sur la même cible renforce le suivant jusqu'à ×2 ; autre cible ou pause de 0,6 s = remise à zéro (Pixel : +12 %).
+  - Maîtrise des armes en boutique : 3 niveaux (500 / 1 100 / 2 000 éclats), +8 % de dégâts de l'arme par niveau ; champ `wlv` de la sauvegarde, ancien format accepté, niveaux d'armes inconnues conservés.
+  - Sons propres (pose de mine, charge pleine, tir chargé, onde, prisme), dessins propres, conseils et calcul de DPS adaptés.
+  - Équilibre : valeurs théoriques proches du Blaster (mines 61/s si déclenchées, charge 48/s à pleine charge, onde 43/s, prisme 42→83/s sur une cible tenue). **À mesurer en phase 3.**
+  - Tests : `tests/armes40.test.js` (moteur réel), `tests/battle-chrome.js` (les 15 armes blessent dans Chrome, charge maintenue puis relâchée).

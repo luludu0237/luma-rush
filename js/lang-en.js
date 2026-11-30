@@ -3,6 +3,25 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Semeur de mines|Mine layer
+Pose une mine au sol : elle s’arme puis explose au passage d’un ennemi. 4 mines à la fois.|Lays a mine on the ground: it arms, then explodes when an enemy steps on it. 4 mines at a time.
+Canon à charge|Charge cannon
+Maintiens pour charger, relâche pour tirer : jusqu’à 4,5 fois plus de dégâts, et la charge complète traverse tout.|Hold to charge, release to fire: up to 4.5 times the damage, and a full charge pierces everything.
+Marteau sismique|Seismic hammer
+Une onde court au sol, traverse les ennemis et les étourdit 0,6 s. Elle ne touche pas les volants.|A wave runs along the ground, passes through enemies and stuns them for 0.6 s. It misses flying enemies.
+Rayon prisme|Prism ray
+Plus tu restes sur la même cible, plus il brûle : jusqu’à 2 fois les dégâts. Changer de cible remet à zéro.|The longer you stay on the same target, the more it burns: up to 2 times the damage. Switching targets resets it.
+Champ de mines|Minefield
+Une mine de plus en même temps|One more mine at a time
+Pleine charge|Full charge
+Charge 25 % plus rapide|Charges 25% faster
+Réplique|Aftershock
+Étourdissement +0,3 s|Stun +0.3 s
+Pixel parfait|Pixel perfect
+MAÎTRISE|MASTERY
+MAÎTRISE MAX|MASTERY MAX
+Arme non possédée|Weapon not owned
+FOCUS ×2|FOCUS ×2
 Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.|Detailed cards, comparison with your gear, synergies gained or lost, and auto-equip.
 Conseils mesurés|Measured advice
 Entre les vagues, les conseils tiennent compte de ta partie : ce qui t’a blessé, le temps que mettent les ennemis à tomber et ton style de jeu.|Between waves, advice takes your game into account: what hurt you, how long enemies take to fall and your play style.
@@ -1168,8 +1187,10 @@ Battle plus intense|A more intense Battle
 Séries d’éliminations, vagues parfaites, paliers récompensés, arrivée des ennemis signalée.|Kill streaks, perfect waves, rewarded milestones, incoming enemy markers.
 Difficulté revue|Reworked difficulty
 Ennemis et boss de plus en plus résistants, et qui frappent plus fort à partir des vagues 15 et 29. Les bonus ont un plafond.|Enemies and bosses get tougher and hit harder from waves 15 and 29. Boosts are capped.
-4 nouvelles armes|4 new weapons
-Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité, chacune avec sa mécanique.|Frost cannon, Volt arc, Boomerang disc and Gravity mortar, each with its own mechanic.
+8 nouvelles armes|8 new weapons
+Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.|Frost, lightning, disc, mortar, mines, charged shot, seismic wave and prism ray: each has its own mechanic and a synergy.
+Maîtrise des armes|Weapon mastery
+En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.|In the shop, every weapon you own gains up to 3 mastery levels: +8% damage per level.
 Reliques repensées|Relics redesigned
 Fiches détaillées, comparaison, synergies et équipement automatique.|Detailed cards, comparison, synergies and auto-equip.
 Conseils de combat|Combat advice
@@ -1185,6 +1206,7 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^(.+) · maîtrise \+(\d+) %$/, '$1 · mastery +$2%'],
   [/^Mesuré : (.+) t’a coûté le plus de PV\.$/, 'Measured: $1 cost you the most HP.'],
   [/^Mesuré : un ennemi tient (\d+),(\d) s en moyenne sous tes coups\.$/, 'Measured: an enemy lasts $1.$2 s on average under your attacks.', [1, 2]],
   [/^Renforce ta synergie (.+)\.$/, 'Strengthens your $1 synergy.'],
