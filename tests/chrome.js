@@ -1,0 +1,59 @@
+// Pilote minimal du vrai Chrome (protocole DevTools) et petit serveur local jetable. Aucune dépendance.
+'use strict';
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const { spawn } = require('node:child_process');
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Sert un dossier interchangeable à la même adresse, avec le même cache de 10 minutes que GitHub Pages.
+function serve(initial) {
+  const state = { root: initial, offline: false };
+  const server = http.createServer((req, res) => {
+    if (state.offline) { req.socket.destroy(); return; }
+    let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/luma-rush\/?/, '');
+    if (!rel || rel.endsWith('/')) rel += 'index.html';
+    const file = path.join(state.root, path.normalize(rel));
+    if (!file.startsWith(state.root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(Object.assign(state, { url: `http://127.0.0.1:${server.address().port}/luma-rush/`, close: () => { server.closeAllConnections(); server.close(); } }))));
+}
+
+async function launch() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-chrome-'));
+  const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await sleep(100);
+  const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+  let target;
+  for (let i = 0; i < 50 && !target; i++) { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); if (!target) await sleep(100); }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
+  let id = 0; const waiting = new Map(), errors = [];
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.id && waiting.has(m.id)) { const [ok, ko] = waiting.get(m.id); waiting.delete(m.id); if (m.error) ko(new Error(m.error.message)); else ok(m.result); }
+    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  };
+  const send = (method, params = {}) => new Promise((ok, ko) => { const n = ++id; waiting.set(n, [ok, ko]); ws.send(JSON.stringify({ id: n, method, params })); });
+  await send('Runtime.enable'); await send('Page.enable');
+  const run = async expression => {
+    const r = await send('Runtime.evaluate', { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const until = async (expr, label, ms = 20000) => {
+    const end = Date.now() + ms; let last;
+    while (Date.now() < end) { try { last = await run(`return (${expr});`); if (last) return last; } catch (e) { last = e.message; } await sleep(150); }
+    throw new Error(`Délai dépassé : ${label} (dernier résultat : ${last})`);
+  };
+  const ready = () => until("document.readyState === 'complete' && !!(window.LR && LR.UI && LR.P)", 'jeu chargé');
+  const go = async url => { await send('Page.navigate', { url }); await sleep(300); await ready(); };
+  const reload = async () => { await run('window.__old = true; return 1;'); await send('Page.reload'); await sleep(300); await until('!window.__old', 'rechargement'); await ready(); };
+  const shot = async file => fs.writeFileSync(file, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  const close = async () => { try { ws.close(); } catch (e) { /* déjà fermé */ } proc.kill(); await sleep(400); fs.rmSync(profile, { recursive: true, force: true }); };
+  return { send, run, until, ready, go, reload, shot, close, errors, sleep };
+}
+module.exports = { serve, launch, sleep, available: () => fs.existsSync(CHROME) };

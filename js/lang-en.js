@@ -943,6 +943,7 @@ Tes dégâts sont justes face à la résistance des ennemis.|Your damage is tigh
 Un boss arrive : les dégâts raccourcissent le combat.|A boss is coming: damage shortens the fight.
 Renforce tes attaques.|Strengthens your attacks.
 Tu es en pleine santé.|You are at full health.
+Aucun PV à rendre|No HP to restore
 Ta santé est critique.|Your health is critical.
 Récupère les PV perdus.|Recovers lost HP.
 +1 PV maximum et soin de 1|+1 max HP and heal 1

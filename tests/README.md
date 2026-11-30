@@ -11,6 +11,10 @@ La suite historique `test.js` reste locale et se lance avec `node test.js`.
 `node tests/online-local.js` rejoue « jouer avec ses amis » contre les vraies règles SQL, sur une base
 PostgreSQL jetable (Docker lancé, dossier `supabase/` présent). Il ne contacte jamais Supabase.
 
+`node tests/pwa-chrome.js` installe dans le vrai Chrome la version de la branche `main`, avec la sauvegarde d'un
+ancien joueur, publie la version de travail à la même adresse (serveur local jetable) et vérifie mise à jour,
+progression, hors-ligne et mise à jour suivante. `node tests/battle-chrome.js` joue dans Chrome au toucher et au clavier.
+
 Tout nouveau texte affiché doit être ajouté à `js/lang-en.js` : `tests/langues.test.js` vérifie le catalogue et la page.
 
 À chaque nouvelle version : `VERSION` (`js/data.js` et `sw.js`), les `?v=` d'`index.html` et la liste `NEWS`.

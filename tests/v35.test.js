@@ -202,6 +202,14 @@ t('reprise : survit à la fermeture du jeu, une seule fois, avec la même identi
   assert.equal(b.P.resume().wave, 7); assert.equal(b.P.game.id, id); assert.equal(b.P.resume(), null, 'une seule reprise');
   const c = boot({}, b.disk); assert.equal(c.P.save.resume.used, true);
 });
+t('reprise : le redémarrage de la vague reprise ne redonne pas un nouvel essai ; la vague suivante, si', () => {
+  const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); a.P.checkpoint(snap(7));
+  const b = boot({}, a.disk); b.P.resume();
+  b.P.checkpoint(snap(7)); assert.equal(b.P.save.resume.used, true, 'réécrit par la vague qui redémarre');
+  assert.equal(boot({}, b.disk).P.resume(), null);
+  const c = boot({ 'luma-rush-v2': old33() }); c.P.startGame('battle'); c.P.checkpoint(snap(7)); c.P.resume(); c.P.checkpoint(snap(8));
+  assert.equal(c.P.save.resume.used, false);
+});
 t('reprise : abandonner crédite les gains une seule fois', () => {
   const a = boot({ 'luma-rush-v2': old33() }); a.P.startGame('battle'); a.P.checkpoint(snap(7));
   const before = a.P.save.coins, out = a.P.settle({ coins: 1, xp: 1 });

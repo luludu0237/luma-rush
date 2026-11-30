@@ -168,7 +168,9 @@
   // Écrit au début de chaque vague ; l'identifiant de partie est repris, donc aucune récompense ne peut être touchée deux fois.
   P.checkpoint = function (battle) {
     const g = P.game; if (!g || g.ended) return;
-    save.resume = { v: 1, at: Date.now(), used: false, game: { id: g.id, stats: Object.assign({}, g.stats), elapsed: Math.round(performance.now() - g.t0) }, battle };
+    // Une vague déjà reprise reste marquée : le jeu réécrit son point au redémarrage de la vague, sans rendre un nouvel essai.
+    const prev = save.resume, used = !!(prev && prev.used && prev.game.id === g.id && prev.battle.wave === battle.wave);
+    save.resume = { v: 1, at: Date.now(), used, game: { id: g.id, stats: Object.assign({}, g.stats), elapsed: Math.round(performance.now() - g.t0) }, battle };
     P.persist();
   };
   const revive = c => { P.game = { mode: 'battle', easy: false, id: c.game.id, stats: Object.assign({}, c.game.stats), t0: performance.now() - (c.game.elapsed || 0), bosses: 0 }; };

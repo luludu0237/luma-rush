@@ -64,7 +64,7 @@
     } else if (id === 'heal') {
       const share = missing / s.maxHp;
       score = pct(share) * (danger <= 0.4 ? 1.5 : 0.8) * (t.boss ? 1.2 : 1);
-      gain = `+${missing} PV`;
+      gain = missing ? `+${missing} PV` : 'Aucun PV à rendre';
       reason = missing === 0 ? 'Tu es en pleine santé.' : danger <= 0.4 ? 'Ta santé est critique.' : 'Récupère les PV perdus.';
     } else if (id === 'vital') {
       const room = after.maxHp > s.maxHp;
