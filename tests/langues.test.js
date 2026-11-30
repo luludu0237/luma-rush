@@ -52,6 +52,8 @@ t('textes variables : valeurs conservées, pseudos jamais traduits', () => {
   assert.equal(tr('Retirer la touche Espace de Sauter'), 'Remove key Space from Jump');
   assert.equal(tr('Commun 50 % · Légendaire 4.5 %'), 'Common 50% · Legendary 4.5%');
   assert.equal(tr('Succès : Collectionneur'), 'Achievement: Collector');
+  assert.equal(tr('Appuie sur la touche de saut. (Espace / ↑ / Z)'), 'Press the jump key. (Espace / ↑ / Z)');
+  assert.equal(tr('Tes vies : 0 / 14'), 'Your lives: 0 / 14'); assert.equal(tr('Tes jetons : 2 / 20'), 'Your tokens: 2 / 20'); assert.equal(tr('5.5 dég.'), '5.5 dmg');
   assert.equal(tr('texte inconnu'), 'texte inconnu'); assert.equal(tr(''), ''); assert.equal(tr('1 234'), '1 234');
 });
 t('dictionnaire sain : pas de clé en double avec deux sens, aucune traduction vide', () => {
