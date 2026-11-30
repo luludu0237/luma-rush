@@ -8,7 +8,7 @@
   // ───────────── Libellés des touches ─────────────
   const azerty = /^fr\b/i.test(navigator.language || '');
   C.label = code => I.keyLabel(code, save.keyLabels, azerty);
-  C.keysText = (mode, action) => save.keys[mode][action].map(C.label).join(' / ');
+  C.keysText = (mode, action) => save.keys[mode][action].map(c => (LR.T ? LR.T(C.label(c)) : C.label(c))).join(' / ');
   // On retient la lettre réellement imprimée sur le clavier du joueur (AZERTY, QWERTY, QWERTZ…).
   C.learn = function (e) {
     if (!e.code || !e.key || e.key.length !== 1 || !/\S/.test(e.key) || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || /^(Digit|Numpad)/.test(e.code)) return;
