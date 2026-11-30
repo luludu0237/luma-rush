@@ -1,0 +1,244 @@
+# LUMA RUSH 4.0 — analyse et plan (validé le 30/11/2026)
+
+## 0. Décisions validées (elles priment sur le reste de ce document)
+- **Boss :** boss principaux aux vagues 10, 20, 30, 40, monde suivant après chacun. Anciens boss aux vagues 5, 15, 25, 35 en mini-boss **moins puissants**.
+- **Mondes :** Forêt 1–10, Volcan 11–20, Glace 21–30, Manoir 31–40. La Forêt est le prototype à valider avant les autres. Abysses et Cité-Horloge **reportés**.
+- **Héros :** toujours le personnage du joueur auteur, nom provisoire **Luckenson**. Cigarette électronique retirée, marques fictives, photos originales jamais intégrées.
+- **Bureau :** écran, clavier, souris et environnement. *Aucune souris n'apparaît sur les photos (pavé tactile seulement) : à confirmer.*
+- **E-mails : supprimés entièrement** (remplace la section 5). Compte = nom d'utilisateur + mot de passe, sans aucun envoi.
+- **Classement général :** ajoute le personnage utilisé et l'accès au profil.
+
+### Comptes sans e-mail — à concevoir et vérifier au lot 7
+- Le service d'authentification actuel identifie un compte par e-mail ou téléphone. Piste : un identifiant interne dérivé du nom, jamais affiché et jamais utilisé pour un envoi, confirmation désactivée. Autre piste : fonction serveur dédiée. **À vérifier sur le serveur local avant de choisir.**
+- Mots de passe hachés par le serveur, jamais enregistrés par le jeu ; limitation des essais répétés.
+- Récupération sans e-mail : **codes de secours** affichés une seule fois, hachés côté serveur, à usage unique. Sans mot de passe **ni** code : compte irrécupérable depuis le jeu (la progression locale de l'appareil reste).
+- Tout réglage du vrai projet en ligne demandera ton accord.
+
+Base : branche `maj-grande-update`, commit `5728ae3` (corrections 3.6 conservées). **Rien de ce plan n'est codé.**
+
+## 0 bis. Décisions du 30/11 (après essai de la Forêt) — elles priment aussi
+- **Héros et bureau validés définitivement** : visage, locks, tenue et bureau ne changent plus (pavé tactile, aucune souris). Un test verrouille chaque pixel (`tests/mobile.test.js`).
+- Combats de boss en arène fermée : validés, inchangés. Grande carte libre conservée.
+- **Autres mondes : pas commencés** tant que leur lot n'est pas lancé.
+- **Boss de l'Aventure indépendants de ceux du Battle** (remplace « boss du monde en version narrative » de la section 3) : boss exclusifs, non réutilisés en Battle.
+  - **Le Mac** de la cinématique devient un boss géant (bugs, glitches, fenêtres et code projetés, virus, erreurs système, clavier, écran). Marques fictives, aucun logo réel.
+  - **Le chat** du joueur devient un boss à plusieurs phases (griffures, bonds, coups de patte, surprises), avec animations, musique et sons propres. **Aperçu à valider avant intégration.**
+  - Ce sont les deux seuls éléments de la cinématique transformés en boss. D'autres boss originaux sont à inventer.
+
+### Le chat — analyse des 4 photos (elles ne sont pas ajoutées au projet)
+- Chat **roux tigré**, poil court et dense ; rayures orange foncé sur les pattes, les flancs et la queue ; « M » sur le front.
+- **Tête très ronde, joues larges**, cou épais, corps massif et trapu, grosses pattes.
+- **Yeux ambre-or** à grandes pupilles ; **regard mi-clos, boudeur** : c'est son trait le plus reconnaissable.
+- Truffe rose brique, **longues moustaches blanches**, oreilles à intérieur rose avec une petite pointe de poils.
+- Menton et bout des pattes plus clairs, coussinets roses, **queue épaisse et touffue** à anneaux.
+- Attitudes à animer : patte tendue vers l'objectif, patte devant la bouche, couché en boule.
+- **Nom : ROOKY** (donné le 30/11). Il s'agit du chat ; aucun rapport avec les fichiers du projet ROOKY IA, qui restent intouchables.
+
+## Charte « Encore une partie » — à respecter dans chaque lot (Battle et Aventure)
+1. **Toujours un objectif proche :** à chaque écran de fin, montrer ce qui a progressé et ce qui est presque atteint (record, déblocage, succès).
+2. **Chaque partie différente :** choix de bonus entre les vagues, événements, ennemis rares, compositions variées ; chaque monde ajoute au moins un événement surprise.
+3. **Impact lisible :** chaque coup, élimination, esquive réussie et palier a un retour visuel et sonore, sans gêner la lecture ni provoquer de clignotements agressifs.
+4. **Constructions variées :** une nouvelle arme, compétence ou relique doit changer la façon de jouer, pas seulement un chiffre.
+5. **Découvertes :** chaque monde et chapitre cache un secret ou une récompense d'exploration ; chaque boss a une récompense propre.
+6. **Objectifs à trois horizons :** la partie en cours, la séance, le long terme.
+7. **Défaite utile :** les gains sont gardés, la cause de la défaite est compréhensible, relancer prend un seul geste.
+8. **Interdits :** achat ou publicité obligatoire, pénalité d'absence (série perdue, récompense qui expire faute de connexion), urgence artificielle, tirage payant, notifications insistantes.
+- **Déjà en place, à réutiliser :** personnages, armes, compétences, reliques, succès, missions et défis, bonus entre vagues, séries, vagues parfaites, paliers, ennemis et boss rares, salle cachée.
+- **À faire (lot dédié, avant les finitions) :** audit de ces systèmes avec la charte (dont vérifier que les défis quotidiens et hebdomadaires ne pénalisent jamais une absence), écran de fin « presque atteint », événements surprises en Battle, récompenses d'exploration.
+
+## 1. Architecture actuelle et conséquences
+
+| Constat (mesuré) | Conséquence pour la 4.0 |
+|---|---|
+| JavaScript sans dépendance, environ 8 300 lignes dans `js/` ; `ui.js` 1 264, `data.js` 992, `battle.js` 886 | Ne pas empiler 4 mondes dans ces fichiers : un fichier par monde, avec un registre commun |
+| **Aucune caméra** : l'arène fait la largeur de l'écran | « Nouveaux chemins et zones » et l'Aventure demandent une caméra et un format de niveau : à construire une fois pour les deux modes |
+| Images : 92 Ko (squelette, chauve-souris, 1 personnage, 2 planches d'objets). Le reste est dessiné par le code | Nouveaux décors, ennemis et boss à dessiner |
+| 8 ennemis, 6 boss ; boss toutes les 5 vagues, tirés au sort ; certains débloquent des personnages | Les boss existants doivent rester atteignables |
+| Le joueur n'a pas de système d'effets (gel, poison…) ; peu de PV (environ 5) | Nouveau système d'effets, dégâts dans la durée très dosés |
+| Sons et musiques générés par le code (WebAudio) | Musiques et bruitages originaux possibles sans fichier ni licence |
+| Sauvegarde neuve de 1,6 Ko ; limite serveur 200 Ko | Le champ `adventure` tient largement. Il faut l'inclure dans la synchronisation et la comparaison de progression |
+| Classement amis : tickets et bornes de vraisemblance côté serveur | Bonne base pour le classement général, insuffisante seule |
+| E-mails : liens expirés déjà signalés (`lien_expire`) | Il manque surtout le fournisseur d'envoi et la configuration en ligne |
+
+**Nouveaux modules :** caméra et niveaux · effets · registre des mondes (`js/worlds/<monde>.js` : terrain, pièges, ennemis, boss, décor, musique) · cinématiques · aventure. Chaque nouveau fichier doit entrer dans le cache hors ligne (`sw.js`) ; un test le vérifiera.
+
+## 2. Mondes du BATTLE
+
+Découpage : **vagues 1–10, 11–20, 21–30, 31–40**, avec le boss du monde en vague 10, 20, 30, 40. La map changera donc à la vague 11, 21… (aujourd'hui : à la vague 10).
+
+| Vagues | Monde | Terrain et pièges | Ennemis propres (4) | Effets | Boss (3 phases) |
+|---|---|---|---|---|---|
+| 1–10 | Forêt des Murmures | Troncs, branches, champignons rebondissants, ronces, spores | Ronceux, Sporeur, Loup-mousse, Guêpe-épine | Poison, enracinement | **Gardien des racines** : racines au sol · cage et invocations · cœur exposé |
+| 11–20 | Caldeira | Rochers, plateformes qui s'effondrent, geysers, coulées | Braisard, Salamandre, Obsidien, Cendre volante | Brûlure | **Colosse de lave** : poings · marée montante · armure brisée |
+| 21–30 | Banquise du Titan | Sol glissant, stalactites, ponts fragiles, blizzard | Givrelin, Ours de gel, Éclat flottant, Lancier de glace | Gel, ralentissement | **Titan du givre** : souffle · pluie de stalactites · arène gelée |
+| 31–40 | Manoir des Ombres | Étages, chandeliers qui tombent, planchers piégés, fantômes de passage | Spectre-valet, Armure hantée, Gargouille, Chandelier vivant | Malédiction, obscurité, perturbation | **Roi des ombres** : doubles · extinction · trône brisé |
+| 41–50 *(proposé)* | Abysses englouties | Eau (gravité réduite), courants, coraux | 4 à concevoir | Étourdissement par courant | Léviathan abyssal |
+| 51–60 *(proposé)* | Cité-Horloge | Engrenages, plateformes mobiles, pistons | 4 à concevoir | Temps ralenti | L'Horloger |
+
+**Limite à accepter :** les vagues sont infinies, pas les maps dessinées. Après le dernier monde, je propose de reboucler en mode renforcé, clairement annoncé, jusqu'à l'ajout de nouveaux mondes.
+
+**Contenu existant (rien n'est supprimé) :** les 6 boss actuels passent aux vagues 5, 15, 25, 35… (déblocages et succès conservés). Les ennemis actuels restent en RUN et dans la ville néon de l'Aventure. Les 5 arènes 3.6 deviennent les décors de cette ville.
+
+**Style graphique :** pixel art et dessins écrits dans le code, sans téléchargement ni licence. Je ne promets pas la qualité d'un illustrateur : **la Forêt sert de prototype à valider** avant de produire les autres mondes.
+
+### Équilibrage des effets (valeurs de départ, à régler en jouant)
+| Effet | Proposition | Parade du joueur |
+|---|---|---|
+| Gel | Immobilisation 2 s, attaque annoncée, puis 8 s d'immunité | Les compétences restent utilisables |
+| Ralentissement | −35 % pendant 2,5 s | Le dash fonctionne |
+| Brûlure | −1 PV après 2 s | Un dash l'éteint |
+| Poison | −1 PV après 3 s et −15 % de vitesse | Un soin le retire |
+| Enracinement | Marche bloquée 1,2 s | Saut et attaque possibles |
+| Malédiction | Pas de soin et dégâts −25 % pendant 5 s | Éliminer le lanceur |
+| Obscurité | Champ de vision réduit 4 s, yeux ennemis visibles | Option d'intensité réduite |
+| Perturbation | Commandes lourdes et glissantes 3 s, **sans inversion** (trop frustrante au tactile) | — |
+
+Règles : un seul effet de contrôle à la fois ; la brûlure et le poison n'enlèvent jamais le dernier PV ; icône et durée toujours affichées ; aucun clignotement agressif.
+
+## 3. Mode AVENTURE
+
+Remplace l'histoire de `CONCEPTION-AVENTURE.md` (jamais validée).
+
+**Titre de travail : « Le Dernier Commit ».** Tu codes Luma Rush la nuit. En appuyant sur Entrée, tu exécutes une ligne que tu n'as jamais écrite : `ouvrirLaFaille()`. Tu te réveilles dans ta ville néon. Luma, le héros que tu as codé, est vivant, vexé par tes bugs, et devient ton guide.
+**Mystère :** qui a écrit la ligne ? **Antagoniste :** Le Néant, né de tout le code supprimé (idées abandonnées, personnages effacés). Il veut sortir par ton ordinateur. Pour rentrer, il faut récupérer 4 fragments du programme, un par monde.
+**Alliés :** Luma (humour), Pixel (vieux robot, mémoire du projet), Kael (a déjà essayé de rentrer, et le cache), Nocturne (aide ou piège).
+**Fin « À suivre… » :** de retour au bureau, l'écran affiche un commit signé de ton nom, **daté de demain** : « ne le laisse pas rentrer ». Derrière toi, la faille se rouvre.
+
+| Partie | Contenu |
+|---|---|
+| Prologue | Cinématique du bureau, arrivée, « Mais… je fous quoi ici ? », tutoriel intégré |
+| Chapitres 1 à 4 | Forêt, Volcan, Glace, Manoir : 3 niveaux chacun avec missions et rencontres, puis le boss du monde dans sa version narrative |
+| Épilogue | Retour au bureau, « À suivre… » |
+
+**Cinématiques :** scènes scriptées dans le moteur (caméra, déplacements, expressions, boîtes de dialogue avec portrait, sous-titres FR/EN, transitions, musique originale), bouton **SKIP**, pause, revoir depuis le menu, respect de « réduire les animations ». **Pas de voix enregistrées.**
+
+**Storyboard du prologue :** ① plan large du bureau, le héros de dos · ② zoom sur l'écran, le code défile · ③ gros plan sur le visage et les lunettes · ④ la touche Entrée · ⑤ bug visuel, l'écran se tord · ⑥ le portail aspire les objets puis le héros · ⑦ noir, réveil dans la ville néon · ⑧ « Mais… je fous quoi ici ? »
+
+**Sauvegarde :** nouveau champ `adventure` (chapitre, niveau, checkpoint, missions, déblocages), sans toucher aux champs existants, synchronisé avec le compte.
+
+## 4. Classements (général et amis)
+
+- Deux onglets ; général paginé (50 par page) avec ta position, pseudo, record et performances, adapté au téléphone.
+- Nouvelle migration SQL, développée et testée sur le **serveur local**. L'appliquer au vrai projet demandera ton accord.
+- Apparition publique **sur accord explicite du joueur** (désactivée par défaut), filtre de pseudo du serveur, signalement et masquage d'un joueur par toi.
+- Anti-triche en couches : tickets et bornes actuels, jalons de progression horodatés par le serveur, limites de fréquence, scores suspects mis en attente, parties reprises exclues.
+- **Limite honnête :** le jeu tourne chez le joueur. On bloque les faux records grossiers, pas un tricheur patient et habile.
+
+## 5. Vrais e-mails : ce qu'il faut
+
+| # | Élément | Qui |
+|---|---|---|
+| 1 | Un **nom de domaine** à toi, avec accès à ses réglages DNS (payant) | Toi |
+| 2 | Un compte chez un service d'envoi (par exemple Resend ou Brevo) et la vérification du domaine | Toi |
+| 3 | Enregistrements DNS fournis par le service (SPF, DKIM) et DMARC | Toi, guidé |
+| 4 | Serveur SMTP, port, identifiant et clé, **saisis par toi dans Supabase**. Jamais dans le chat ni dans le code | Toi |
+| 5 | Adresse et nom d'expéditeur sur ce domaine | Toi |
+| 6 | Supabase : confirmation activée, adresse du site, adresses de redirection, durée des liens (1 h proposée), limites d'envoi | Toi, guidé |
+| 7 | Migration des comptes appliquée au vrai projet | Avec ton accord |
+| 8 | Test réel vers 2 adresses extérieures à l'équipe : **seule la réception prouve l'envoi** | Ensemble |
+
+De mon côté : modèles FR/EN prêts à coller, messages d'erreur (lien expiré ou déjà utilisé, trop de demandes, envoi refusé), procédure, contrôle des enregistrements DNS une fois le domaine connu. Le jeu **ne peut pas lire** ta configuration SMTP.
+
+Sans SMTP personnalisé, Supabase n'envoie qu'aux membres de l'équipe, avec une limite très basse. Resend exige un domaine vérifié pour écrire à d'autres destinataires ; une adresse gratuite (Gmail…) ne peut pas être authentifiée chez Brevo. Les limites des offres sont à revérifier au moment de choisir.
+Sources : [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Resend, domaines](https://resend.com/docs/dashboard/domains) · [Brevo, expéditeurs et domaines](https://developers.brevo.com/docs/getting-started-with-senders-and-domains)
+
+## 6. Références visuelles
+
+**Tes photos suffisent pour commencer** (face et profil pour le personnage, 4 vues pour le bureau).
+- **Personnage :** locks courtes, lunettes à monture transparente, boucles d'oreilles, veste à capuche noire zippée, col montant noir, ceinture noire à œillets, pantalon blanc.
+- **Bureau :** bureau noir, grand tapis, ordinateur portable au clavier gris, câble blanc, boîte-échiquier, gourde noire à bouchon bois, lunettes, chaise, bac gris, radiateur, mur clair, parquet.
+- **Vidéo du bureau :** non reçue et non nécessaire. Je ne peux pas visionner une vidéo comme toi ; des photos conviennent mieux.
+- **Facultatif :** une photo de toi assis au bureau, vu de dos, pour le premier plan de la cinématique.
+
+Choix proposés :
+- **retirer la cigarette électronique** du bureau en jeu (public possiblement jeune) ;
+- remplacer les **marques** (tapis, gourde, ordinateur) par des logos inventés ;
+- afficher à l'écran un **code stylisé** de Luma Rush, pas tes vrais documents ;
+- les **photos originales** ne sont ni ajoutées au projet ni publiées : seul le pixel art le sera. Après publication, tous les joueurs verront ce personnage.
+
+## 7. Plan de réalisation
+
+Chaque lot : version jouable en local, tests automatiques, essai dans Chrome (ordinateur et mobile), FR/EN, non-régression, commit local. Aucun push ni déploiement.
+
+| Lot | Contenu | Ta validation |
+|---|---|---|
+| 1. Fondations | Caméra, format de niveau, registre des mondes, système d'effets ; le jeu actuel reste identique | — |
+| 2. Prototype Forêt | Map complète, 4 ennemis, effets, Gardien des racines, musique ; **croquis pixel art du héros et du bureau** | **Style et difficulté** |
+| 3. Volcan, Glace, Manoir | Un monde à la fois | Après chacun |
+| 4. Mondes 41–60 | Abysses et Cité-Horloge | Concept d'abord |
+| 5. Cinématiques et prologue | Moteur de scènes, SKIP, bureau, héros, dialogues | **Prologue** |
+| 6. Aventure | Chapitres 1 à 4, missions, récompenses, épilogue | Après le chapitre 1 |
+| 7. Comptes sans e-mail | Nom + mot de passe, codes de secours, suppression de tout parcours e-mail | Avant toute application en ligne |
+| 8. Classements | Général et amis, SQL, interface, profil, anti-triche, tests sur serveur local | Avant toute application en ligne |
+| 9. Finitions | Équilibrage, performances, traductions, formats, campagne complète | Essai final sur ton téléphone |
+
+**Ampleur :** c'est nettement plus gros que toutes les mises à jour précédentes (environ 16 à 24 ennemis, 6 boss, 6 mondes, 12 niveaux d'aventure). Cela demandera **plusieurs sessions** et ne sera pas fini en une fois. Le classement peut passer avant l'Aventure si c'est ta priorité.
+**Repli si c'est trop long :** livrer d'abord les mondes 1 à 4 avec le prologue et le chapitre 1.
+
+**Performances :** objectif 60 images par seconde, décors pré-dessinés, particules limitées. La mesure sur un vrai téléphone dépendra de tes essais.
+**Modèle conseillé :** Opus pour les lots 7 et 8 (comptes, migrations, droits, anti-triche) ; Sonnet pour le reste.
+
+## 8. Décisions attendues
+
+| # | Question | Ma recommandation |
+|---|---|---|
+| 1 | Découpage 1–10 / 11–20…, anciens boss aux vagues 5, 15… | Oui |
+| 2 | Dans l'Aventure, le héros est-il toujours ton avatar ? Quel nom dans l'histoire ? | Toujours ton avatar ; donne-moi le nom |
+| 3 | Cigarette électronique et marques retirées | Oui |
+| 4 | Pixel art écrit dans le code, jugé sur la Forêt | Oui |
+| 5 | Mondes 41–60 dans cette version ou plus tard | Plus tard : finir d'abord les 4 premiers et l'Aventure |
+| 6 | Classement général : compte confirmé obligatoire, ou invités acceptés ? | Compte confirmé (moins de faux records), mais il dépend des e-mails |
+| 7 | As-tu un nom de domaine, ou veux-tu en acheter un ? | Nécessaire seulement au lot 8 (et avant d'ouvrir les comptes) |
+
+## Avancement
+- **Lot 1 (fondations) : fait.** `js/camera.js`, `js/status.js`, `js/worlds.js`, format de niveau dans `js/maps.js`, ouverture « metteur en scène » dans `js/battle.js`. Tests : `tests/fondations.test.js` avec le monde fictif `tests/monde-essai.js`.
+- **Lot 2 (Forêt) : fait, aperçu à valider.** `js/pixel.js`, `js/worlds/foret.js`, `js/worlds/foret-art.js` ; calendrier des boss appliqué (anciens boss à 5/15/25/35 : PV ×0,55, cadence ×0,8, dégâts réduits). Vagues 20/30/40 : anciens boss complets tant que les mondes n'existent pas.
+- Héros et bureau : `js/art/hero.js`, `js/art/bureau.js` (aperçus, non chargés par le jeu). Chaussures inventées (absentes des photos).
+- Lot 2 validé le 30/11.
+- **Lot 2 bis (retours) : fait.** Caméra orientée vers la menace, visée assistée et joystick flottant (réglables), boutons agrandis et arc en portrait, flèches (`js/battle-hud.js`), icônes d'effets avec jauge et secondes, dard de la Guêpe-épine. Tests : `tests/mobile.test.js`, `tests/mobile-chrome.js`.
+- **En cours : essai du joueur sur son téléphone** (partage Wi-Fi temporaire, comptes et classement en ligne désactivés). Le lot 2 bis n'est pas validé avant son retour.
+- À examiner avec ses retours : sur 390×844, le bouton de lancement du BATTLE n'est visible qu'après défilement.
+- Ensuite, au choix : lot 3 (Volcan, Glace, Manoir), aperçu du chat, ou rejouabilité.
+- Pas encore là : sons propres aux mondes, option « réduire l'obscurité » (avec le Manoir), interface du mode Aventure et sa sauvegarde.
+
+## Mission « corrections et simplification » du 30/11 (soir)
+- **Connexion : option A validée.** Système de comptes à e-mail 3.6 retiré. Fonctionnement d'origine : ni compte ni mot de passe, transfert par fichier ou code, identité invitée pour le classement entre amis. Le lot « comptes sans e-mail » (nom + mot de passe, codes de secours) est **abandonné**, comme l'envoi d'e-mails : cela remplace les sections 0 (comptes), 4 et 5 sur ces points. Fichiers hors Git archivés dans `backup/comptes-3.6-retires/` ; le code retiré reste dans l'historique Git (avant ce commit).
+- **À revoir avant le lot du classement général :** sans comptes, il ne pourrait reposer que sur l'identité invitée (liée à l'appareil, plus facile à multiplier). La décision « compte confirmé » ne tient plus.
+- Transfert d'origine simplifié et protégé (`js/transfer.js`) : envoyer / récupérer, comparaison, conflit, copie de secours obligatoire, relecture, annulation.
+- Écran de fin en paysage corrigé (`.res-actions`, `.res-extra`).
+- Écran de bienvenue : `D.NEWS` + `D.NEWS_ID` (changer NEWS_ID uniquement pour une mise à jour importante ; n'annoncer que ce qui est disponible).
+- Tests : `tests/transfert.test.js`, `tests/transfert-chrome.js`, `tests/results-chrome.js`.
+- Aventure : non commencée.
+
+## Grande mise à jour (30/11, mission en 22 sections) — état et feuille de route
+
+Règle absolue : tout en local. Aucune publication, aucun push, aucune migration sur la base réelle.
+
+### Fait dans ce premier bloc
+- **Quêtes** : 3 bugs reproduits puis corrigés (actions recomptées après reprise d'une partie ; actions comptées après la fin ; calendrier remis au jour 1 après une absence, devenu un cumul de jours de jeu). Les défis du jour et de semaine restent validés après rechargement. Observations non corrigées : le succès « vague 10 » et les records ne tombent qu'à la fin de partie ; objectifs hebdo = quotidiens ×6 ; un changement de jour pendant une partie compte sur l'ancien jeu de défis.
+- **Retours et signalements** : écran d'envoi, capture réduite sur l'appareil, confirmation serveur obligatoire, gestion `gestion.html` réservée au propriétaire, notification Telegram facultative. Migration `20261130000000_signalements.sql` **non appliquée** ; étapes dans `supabase/README.md`. Pas encore annoncé dans les Nouveautés (inactif tant que non appliqué).
+
+### Audits
+- **Personnages** (calcul théorique, une cible, sans bonus : à confirmer en jeu avant tout réglage) : dégâts/s Kael 115 ; Striker et Ossian 76 ; Nova 68 ; Luma, Pixel 55-56 ; Bastion, Volt, Nocturne, Spectre 50 (le drone de Volt n'est pas compté). Kael a en plus +1 PV : suspect n°1. Nocturne (mythique) n'a que 4 PV. Armes au Blaster = 56 ; Givre 35, Roquettes et Arc 36 (compensés par la zone ou le contrôle), Railgun 70 + perforation.
+- **Recommandations** (`js/build.js`) : tiennent déjà compte du personnage, de l'arme, des compétences, des PV et de la vague suivante, sans hasard, gain mesuré (critique compris). Manquent : ennemis réellement rencontrés et cause des dégâts subis, synergies avec les reliques équipées, explication de la faiblesse visée.
+- **Reliques** : comparaison, équipement automatique, synergies (7 paires de reliques, 7 personnage-arme) et fiches existent depuis la 3.5. La « refonte » part de là : indication mieux/moins bien dans la liste, synergie d'arme visible, avantages et limites propres à chaque relique (aujourd'hui par type). Ne pas réécrire le calcul.
+
+### Multijoueur coop : ce qu'il faut (rien n'est construit)
+- **Existant** : aucun temps réel. Supabase REST + identité invitée (classement entre amis) uniquement. `battle.js` suppose un seul joueur : c'est le gros du travail (plusieurs joueurs, ciblage des ennemis, dégâts, réanimation).
+- **Architecture proposée** : liaison directe WebRTC entre les deux appareils, l'hôte simule le combat, l'invité envoie ses commandes et reçoit l'état (~20 fois/s, avec prédiction de son personnage). Supabase ne sert qu'à la salle : code unique, expiration, échange de connexion (quelques requêtes par partie).
+- **Pourquoi pas tout par Supabase Realtime** : offre gratuite 200 connexions, 100 messages/s, 2 millions/mois ; à 20 états/s dans chaque sens, le quota mensuel tiendrait en quelques heures de coop.
+- **Coûts et limites** : STUN gratuit. Certains réseaux (4G, Wi-Fi d'école) exigent un relais TURN ; Cloudflare annonce 1 000 Go/mois gratuits, puis 0,05 $/Go, avec un compte et une fonction serveur pour des identifiants temporaires. À confirmer avant toute inscription ; aucun compte créé.
+- **Testable en local** : deux Chrome indépendants avec un serveur de salle local ; puis deux téléphones sur le même Wi-Fi. Le jeu entre réseaux différents exige la salle en ligne (migration à autoriser).
+- **Anti-triche** : l'hôte peut tricher. Les scores coop ne doivent pas entrer dans un classement présenté comme fiable.
+- **Reprise** : hôte parti = fin de partie en v1 ; invité déconnecté = spectateur, retour par le même code ; sauvegarde coop non prévue en v1.
+
+### Classements
+Le classement mondial sans compte est possible avec l'identité invitée et les mêmes bornes de plausibilité, mais il reste falsifiable : il devra être annoncé comme « non garanti » et modérable. Décision à prendre avant construction.
+
+### Phases suivantes (une par une, testées, commit local)
+1. Reliques et recommandations (sur la base existante).
+2. Battle jusqu'à 100 : événement vague 50, boss final vague 100 avec cinématique, après 100. Chaque nouveau monde = ennemis + boss + décor réels (la Forêt sert de modèle).
+3. Équilibrage mesuré en jeu, puis nouvelles armes.
+4. Coop : d'abord un prototype réseau à deux Chrome (salle, code, prêt, positions), puis combat partagé, réanimation, déconnexions.
+5. Aventure : aperçu pixel du chat ROOKY à valider, puis premier chapitre complet (bureau, Mac, ROOKY), puis les suivants.
+6. Tutoriel, interface, audio, classements, passe mobile sur vrais appareils.
