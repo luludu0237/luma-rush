@@ -2,7 +2,7 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '3.5.0';
+  const VERSION = '3.6.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
@@ -15,6 +15,7 @@
     { icon: 'rpg:29', title: 'Sauvegarde renforcée', text: 'Copies de secours, et reprise d’un BATTLE interrompu au début de la vague.' },
     { icon: 'rpg:57', title: 'Confort', text: 'Français et anglais, tutoriel, HARDCORE, menus revus, invitations entre amis, corrections de commandes.' },
   ];
+  const NEWS_ACCOUNT = { icon: 'rpg:57', title: 'Ton compte Luma Rush', text: 'Retrouve ta progression sur tous tes appareils. Facultatif : le jeu reste jouable sans compte.' };
   const DEFAULT_NAME = 'Coursier';
   // 3 à 16 caractères : lettres (accents compris), chiffres, espace, _ - ’. Renvoie null si invalide.
   function cleanName(v) {
@@ -468,7 +469,7 @@
   // ───────────── Règles de jeu pures ─────────────
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
-    VERSION, NEWS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
+    VERSION, NEWS_ACCOUNT, NEWS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
     WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
     STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),

@@ -81,7 +81,17 @@
     }
   };
   $('nameInput').oninput = e => { if (!draft) return; draft.name = e.target.value; const keep = e.target.selectionStart; Pr.renderEditor(); e.target.selectionStart = e.target.selectionEnd = keep; };
-  $('profileSave').onclick = () => {
+  $('profileSave').onclick = async () => {
+    const A = LR.AccountUI, wanted = D.cleanName(draft.name);
+    if (A && A.signedIn() && wanted && wanted !== save.profile.name) {
+      const local = D.checkName(wanted); if (!local.ok) { $('nameError').textContent = local.reason; return; }
+      $('profileSave').disabled = true;
+      const r = await A.rename(local.name);
+      $('profileSave').disabled = false;
+      if (!draft) return;
+      if (!r.ok) { $('nameError').textContent = r.reason; E.sfx('nope'); return; }
+      save.profile = { name: r.name, avatar: draft.avatar }; P.persist(); E.sfx('power'); LR.UI.toast('Profil mis à jour', '✓'); draft = null; LR.UI.go(back); return;
+    }
     const same = D.cleanName(draft.name) === save.profile.name, check = D.checkName(draft.name);
     const name = same ? save.profile.name : check.ok && !D.nameWait(save, Date.now()) ? check.name : null;
     if (!name || !D.avatarAllowed(save, draft.avatar)) return;

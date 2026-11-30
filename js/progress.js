@@ -53,7 +53,7 @@
     }
     D.syncVault(save);
     save.rev++;
-    try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; return true; }
+    try { localStorage.setItem(KEY, JSON.stringify(save)); failed = false; if (P.onSaved) P.onSaved(); return true; }
     catch (e) { if (!failed && LR.UI) LR.UI.toast('Sauvegarde impossible (stockage plein ou bloqué)', '⚠'); failed = true; return false; }
   };
   P.persist();
@@ -74,6 +74,14 @@
     if (!save.saveId) save.saveId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     D.refillMissions(save);
     P.persist();
+  };
+  // Progression reçue du compte : les réglages de CET appareil sont gardés. L'appelant enregistre ensuite.
+  P.applyCloud = function (data, deviceKeys) {
+    const mine = {}; for (const k of deviceKeys) mine[k] = save[k];
+    const next = D.sanitize(Object.assign({}, data, mine, { resume: null }));
+    for (const k of Object.keys(save)) delete save[k];
+    Object.assign(save, next, { rev: mine.rev, appVersion: D.VERSION, seenVersion: mine.seenVersion });
+    D.refillMissions(save);
   };
   P.level = () => D.levelInfo(save.xp);
 

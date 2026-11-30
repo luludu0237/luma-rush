@@ -33,11 +33,11 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['account', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['account', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -873,7 +873,8 @@
   function showNews(then) {
     $('newsVersion').textContent = `Version ${D.VERSION}`;
     const host = $('newsList'); host.textContent = '';
-    for (const n of D.NEWS) { const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(E.iconEl(n.icon, 40, '#3ef2ff'), body); host.append(card); }
+    const cards = LR.AccountUI && LR.AccountUI.enabled() ? [D.NEWS_ACCOUNT].concat(D.NEWS) : D.NEWS; // annoncé seulement si les comptes sont activés
+    for (const n of cards) { const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(E.iconEl(n.icon, 40, '#3ef2ff'), body); host.append(card); }
     $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenVersion = D.VERSION; P.persist(); then(); };
     show('news'); $('news').scrollTop = 0;
   }
@@ -971,8 +972,11 @@
   $('rvOk').onclick = () => openReveals();
   $('sfxBtn').onclick = () => { save.sfx = E.prefs.sfx = !save.sfx; P.persist(); RENDER.settings(); E.sfx('click'); };
   $('musicBtn').onclick = () => { save.music = E.prefs.music = !save.music; P.persist(); E.applyMusic(); RENDER.settings(); };
-  $('resetBtn').onclick = () => confirmBox('Tout effacer ?', 'Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.', LR.T('EFFACER'), () => {
-    P.reset(); applyOpts(); E.setTheme('cyber'); UI.toast('Progression réinitialisée', '✓'); toMenu();
+  const linkedNote = () => (LR.AccountUI && LR.AccountUI.signedIn() ? ' Tu seras déconnecté : la progression de ton compte en ligne n’est pas effacée.' : '');
+  // Déconnexion et détachement AVANT de modifier la sauvegarde, pour que rien ne parte vers le compte.
+  const leaveAccount = async () => { if (!LR.AccountUI) return; if (LR.AccountUI.signedIn()) await LR.AccountUI.signOut(); LR.AccountUI.detach(); };
+  $('resetBtn').onclick = () => confirmBox('Tout effacer ?', 'Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.' + linkedNote(), LR.T('EFFACER'), async () => {
+    await leaveAccount(); P.reset(); applyOpts(); E.setTheme('cyber'); UI.toast('Progression réinitialisée', '✓'); toMenu();
   });
   function applyOpts() {
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
@@ -1187,13 +1191,13 @@
   function doImport(text) {
     let next;
     try { next = D.decodeSave(text); } catch (err) { E.sfx('nope'); UI.toast(err.message || 'Code invalide', '✕'); return; }
-    confirmBox('Remplacer la progression ?', `Sauvegarde importée : niveau ${D.levelInfo(next.xp).level}, ${fmt(next.coins)} éclats, record ${fmt(next.best)}. Ta progression actuelle est gardée en copie sur cet appareil.`, null, () => {
-      P.replace(next); applyOpts(); E.setTheme(save.theme);
+    confirmBox('Remplacer la progression ?', `Sauvegarde importée : niveau ${D.levelInfo(next.xp).level}, ${fmt(next.coins)} éclats, record ${fmt(next.best)}. Ta progression actuelle est gardée en copie sur cet appareil.` + linkedNote(), null, async () => {
+      await leaveAccount(); P.replace(next); applyOpts(); E.setTheme(save.theme);
       $('xferBox').hidden = true; UI.toast('Sauvegarde importée', '✓'); toMenu();
     });
   }
 
-  Object.assign(UI, { charCanvas, confirm: confirmBox, go, state: () => state, useSkill, playBattle: () => startGame('battle') });
+  Object.assign(UI, { charCanvas, confirm: confirmBox, go, state: () => state, useSkill, playBattle: () => startGame('battle'), RENDER });
 
   // ───────────── Démarrage ─────────────
   const t0 = performance.now();
