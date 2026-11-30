@@ -615,3 +615,37 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 
 .res-online { margin: 0; font-size: 13px; text-align: center; color: #4dffb8; } .res-online.error { color: var(--gold); } .res-online[hidden] { display: none; }
 .ol-steps { margin: 0 0 8px; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+/* ───── Cartes coupées à droite sur iPhone ─────
+   Une colonne de grille « auto » prend la largeur du contenu le plus rigide : un pseudo large ou un gros solde dans le
+   bandeau élargissait tout le menu, qui sortait de l'écran. Chaque niveau peut désormais rétrécir jusqu'à l'écran. */
+.screen { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.hub, .hub-main, .sheet, .card { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.hub-body > *, .modes > *, .navgrid > * { min-width: 0; }
+.hub-top > .profile { min-width: 0; flex: 0 1 auto; }
+.profile .pf-main { min-width: 0; flex: 1 1 0; }
+.profile .pf-row { min-width: 0; }
+#pfName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#pfXpText { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile .xpbar { max-width: 100%; }
+.profile .pill, .pf-row .lvl { flex: none; }
+.mode b, .mode small { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .hub-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .navgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode b { font-size: clamp(17px, 5.4vw, 28px); }
+  .profile { flex-wrap: nowrap; } .profile .pf-main { min-width: 0; }
+}
+@media (max-width: 400px) { .hub-top .pf-row .lvl i, .hub-top .pf-row .lvl svg { display: none; } .hub-top .profile .pill { padding: 5px 9px; font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 560px) { .hub-body { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } .screen { justify-items: center; } }
+/* Bandeau : le solde passe sous le pseudo seulement si la place manque. Carte EASY : le sous-titre passe sous le titre. */
+@media (max-width: 560px) { .hub-top > .profile { flex-wrap: wrap; row-gap: 4px; flex: 1 1 auto; } .hub-top .profile .pf-main { flex: 1 1 170px; } }
+@media (orientation: portrait) {
+  .mode.easy { grid-template-columns: auto minmax(0, 1fr); }
+  .mode.easy .mode-ic { grid-row: span 2; }
+  .mode.easy b { grid-column: 2; } .mode.easy small { grid-column: 2; }
+}
+/* Au menu, les notifications s'affichent en bas pour ne jamais cacher les cartes. */
+body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 18px); }
+.mode .go { align-self: start; }
