@@ -8,6 +8,8 @@
 //   blocks    [x, largeur, hauteur ≤ 80] : solides.
 //   hazards   ['lava', x, largeur, 0, effet?] ou ['arc', x, largeur, phase, effet?] ; effet : voir js/status.js.
 //   slick     [x, largeur] : sol glissant.
+//   bounce    [x, largeur, hauteur] : champignons (ou ressorts) qui font rebondir le joueur.
+//   art       dessins propres au monde ; sans eux, le décor néon d'origine.
 //   triggers  [id, x, largeur] : zones signalées une seule fois (dialogue, point de contrôle, sortie).
 //   portals, turrets  [x] ; start x ; sky, amb, pal : décor.
 (function (root) {
@@ -48,10 +50,11 @@
     const platforms = (m.plats || []).map(([f, w, h]) => ({ x: at(f), w: w * k, alt: up(h) }));
     const blocks = (m.blocks || []).map(([f, w, h]) => ({ x: at(f), w: w * k, alt: Math.min(h, GY * 0.22) }));
     // Surfaces sur lesquelles on se pose ; le dessus d'un bloc dépasse de la demi-largeur du personnage.
-    const surfaces = platforms.concat(blocks.map(b => ({ x: b.x, w: b.w + 26, alt: b.alt, solid: true })));
+    const bounce = (m.bounce || []).map(([f, w, h]) => ({ x: at(f), w: w * k, alt: Math.min(h, GY * 0.18) }));
+    const surfaces = platforms.concat(blocks.map(b => ({ x: b.x, w: b.w + 26, alt: b.alt, solid: true })), bounce.map((b, i) => ({ x: b.x, w: b.w, alt: b.alt, bounce: true, i })));
     return {
       index: numbered ? source : -1, name: m.name, sky: m.sky || null, amb: m.amb || null, pal: m.pal || null,
-      width: total, start: at(m.start == null ? 0.5 : m.start), platforms, blocks, surfaces,
+      width: total, start: at(m.start == null ? 0.5 : m.start), platforms, blocks, bounce, surfaces, art: m.art || null, music: m.music || null,
       hazards: (m.hazards || []).map(([kind, f, w, phase, fx]) => ({ kind, x: at(f), w: w * k, phase: phase || 0, fx: fx || null })),
       slick: (m.slick || []).map(([f, w]) => ({ x: at(f), w: w * k })),
       triggers: (m.triggers || []).map(([id, f, w]) => ({ id, x: at(f), w })),
@@ -74,7 +77,13 @@
     for (const hz of m.hazards) {
       if (hz.w > 106) bad('danger trop large pour être sauté à ' + r(hz.x));
       for (const b of m.blocks) if (Math.abs(hz.x - b.x) <= (hz.w + b.w) / 2) bad('danger dans un bloc à ' + r(hz.x));
-      if (hz.kind === 'arc') for (const p of m.platforms) if (p.alt < 125 && Math.abs(hz.x - p.x) <= (hz.w + p.w) / 2) bad('arc sur une plateforme basse à ' + r(hz.x));
+      if (hz.kind === 'arc' || hz.kind === 'spore') for (const p of m.platforms) if (p.alt < 125 && Math.abs(hz.x - p.x) <= (hz.w + p.w) / 2) bad('arc sur une plateforme basse à ' + r(hz.x));
+    }
+    for (const s of m.bounce) {
+      if (s.x - s.w / 2 < 0 || s.x + s.w / 2 > m.width) bad('rebond hors du niveau à ' + r(s.x));
+      for (const b of m.blocks) if (Math.abs(s.x - b.x) <= (s.w + b.w) / 2 + 20) bad('rebond contre un bloc à ' + r(s.x));
+      for (const hz of m.hazards) if (Math.abs(s.x - hz.x) <= (s.w + hz.w) / 2) bad('rebond sur un danger à ' + r(s.x));
+      for (const p of m.platforms) if (Math.abs(p.x - s.x) < (p.w + s.w) / 2 && p.alt - s.alt < 45) bad('rebond sans place sous une plateforme à ' + r(s.x));
     }
     for (const x of [m.start, ...m.portals, ...m.turrets]) {
       if (x < 0 || x > m.width) bad('point hors du niveau à ' + r(x));

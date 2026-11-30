@@ -170,6 +170,13 @@
   }
   const SFX = {
     jump: () => tone('square', 320, 640, 0.13, 0.1),
+    // Sons des mondes, synthétisés comme les autres.
+    bounce: () => { tone('sine', 180, 720, 0.22, 0.22); tone('triangle', 90, 360, 0.18, 0.12, 0.02); },
+    rustle: () => { noise(0.28, 0.16, 3200, 'bandpass', 0, sfxBus, 900); noise(0.14, 0.1, 5200, 'highpass', 0.1); },
+    growl: () => { tone('sawtooth', 150, 70, 0.34, 0.16); tone('square', 96, 52, 0.3, 0.07, 0.03); },
+    spore: () => { noise(0.35, 0.18, 900, 'lowpass', 0, sfxBus, 160); tone('sine', 520, 140, 0.3, 0.08); },
+    buzz: () => { for (let i = 0; i < 6; i++) tone('sawtooth', 210 + (i % 2) * 34, 0, 0.05, 0.09, i * 0.045); },
+    creak: () => { tone('sawtooth', 92, 48, 0.5, 0.13); noise(0.4, 0.14, 600, 'lowpass', 0.05, sfxBus, 90); },
     dbl: () => { tone('square', 480, 960, 0.12, 0.08); tone('triangle', 960, 1500, 0.1, 0.06, 0.03); },
     coin: n => { const f = 880 * Math.pow(2, Math.min(n || 0, 14) / 12); tone('sine', f, 0, 0.08, 0.12); tone('sine', f * 1.5, 0, 0.12, 0.09, 0.05); },
     slide: () => noise(0.25, 0.16, 2400, 'bandpass', 0, sfxBus, 500),
@@ -219,7 +226,7 @@
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
   function musicTick() {
     if (!ac || !E.prefs.music || ac.state !== 'running' || E.music.mute) return;
-    const song = !E.music.hot && !E.music.boss ? MENU_SONG : SONGS[E.music.theme] || SONGS[0], step = 60 / (song.bpm + (E.music.boss ? 14 : 0)) / 4, now = ac.currentTime;
+    const song = !E.music.hot && !E.music.boss ? MENU_SONG : E.music.world || SONGS[E.music.theme] || SONGS[0], step = 60 / (song.bpm + (E.music.boss ? 14 : 0)) / 4, now = ac.currentTime;
     if (nextNoteT < now - 0.05) nextNoteT = now + 0.05;
     while (nextNoteT < now + 0.12) { playStep(song, stepN, nextNoteT - now, step); nextNoteT += step; stepN = (stepN + 1) % 64; }
   }
@@ -229,7 +236,9 @@
     tone(hot ? song.lead : 'triangle', hz(song.ch[bar][[0, 1, 2, 1][s % 4]] + (s >= 8 ? 12 : 0)), 0, step * (song.lead === 'sine' ? 1.6 : 0.85), hot ? 0.035 : 0.05, d, musicBus);
     if (boss && s % 4 === 2) tone('sawtooth', hz(song.ch[bar][0] - 12), 0, step * 0.9, 0.05, d, musicBus);
     if (song.tune) { // menu : mélodie et rythme léger
-      if (song.tune[i]) tone('square', hz(song.tune[i]), 0, step * 2.2, 0.03, d, musicBus);
+      if (song.tune[i]) tone(song === MENU_SONG ? 'square' : 'triangle', hz(song.tune[i]), 0, step * (song === MENU_SONG ? 2.2 : 3.4), song === MENU_SONG ? 0.03 : 0.05, d, musicBus);
+    }
+    if (song === MENU_SONG) {
       if (s % 8 === 0) tone('sine', 130, 45, 0.18, 0.32, d, musicBus);
       if (s % 4 === 2) noise(0.03, 0.05, 7500, 'highpass', d, musicBus);
       return;

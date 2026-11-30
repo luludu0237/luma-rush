@@ -72,7 +72,8 @@
 
   // ───────────── IA des boss : choix pondéré sans jamais enchaîner deux fois la même attaque ─────────────
   I.pickAttack = function (n, last, weights, rng) {
-    const w = Array.from({ length: n }, (_, i) => (n > 1 && i === last ? 0 : (weights && weights[i]) || 1));
+    // Un poids de 0 écarte vraiment l'attaque (réservée à une phase suivante).
+    const w = Array.from({ length: n }, (_, i) => (n > 1 && i === last ? 0 : weights && weights[i] != null ? weights[i] : 1));
     let k = rng() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < n; i++) if (w[i] && (k -= w[i]) <= 0) return i;
     return w.reduce((best, v, i) => (v ? i : best), 0);

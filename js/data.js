@@ -317,6 +317,9 @@
       first: { loot: 'epic' }, coins: 700, lore: 'Un golem de roche en fusion. Chaque pas fait trembler la piste.' },
     { id: 'eclipse', name: 'PRISME ÉCLIPSE', title: 'Entité rare', weight: 2, minKills: 3, hp: 1500, runHp: 16, col: '#ffd34d', col2: '#ff5df0', rare: true,
       first: { loot: 'legendary' }, coins: 1000, lore: 'Une entité cristalline qu’on n’aperçoit qu’une fois sur des dizaines.' },
+    // Boss des mondes : poids nul (jamais tirés au sort). Déclarés ici pour que la sauvegarde conserve leurs victoires.
+    { id: 'racines', name: 'GARDIEN DES RACINES', title: 'Cœur de la forêt', weight: 0, minKills: 0, hp: 1250, runHp: 14, col: '#8cc653', col2: '#ffb13e', world: true,
+      first: { loot: 'legendary' }, coins: 600, lore: 'La forêt l’a fait pousser pour garder ce que la faille voulait lui voler.' },
     { id: 'neant', name: 'LE NÉANT', title: '???', weight: 0, minKills: 0, hp: 2000, runHp: 18, col: '#ff3e8a', col2: '#ffffff', secret: true,
       first: { loot: 'mythic' }, coins: 1500, lore: 'Ton reflet, nourri par chaque course perdue.' },
   ];
@@ -756,7 +759,7 @@
     if (wave % 5 === 0) return [];
     // Au-delà d'une soixantaine d'unités, les vagues ne s'allongent plus : la difficulté vient de la résistance et des dégâts.
     let budget = Math.min(64, 5 + Math.round(wave * 2.6));
-    const types = pool || Object.keys(ENEMIES).filter(k => !ENEMIES[k].world && ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];
+    const types = pool ? pool.filter(k => wave >= (ENEMIES[k].from || 1)) : Object.keys(ENEMIES).filter(k => !ENEMIES[k].world && ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];
     while (budget > 0) {
       const ok = types.filter(k => ENEMIES[k].cost <= budget);
       if (!ok.length) break;
@@ -766,6 +769,9 @@
     return list;
   };
   L.miniBossFor = wave => (wave % 5 === 3 ? (Math.floor(wave / 5) % 2 ? 'alpha' : 'captain') : null);
+  // Vagues 5, 15, 25 et 35 : les boss d'origine reviennent en mini-boss, moins résistants, moins vifs et moins violents.
+  L.LESSER_BOSS = { hp: 0.55, aggr: 0.8 };
+  L.isLesserBossWave = wave => wave % 10 === 5 && wave <= 35;
   L.eliteChance = wave => Math.min(0.25, 0.02 + wave * 0.012);
   // PV des ennemis : comme avant jusqu'à la vague 8, puis de plus en plus résistants (plafond ×12).
   L.enemyScale = wave => Math.min(12, 1 + 0.09 * (wave - 1) + 0.005 * Math.max(0, wave - 8) ** 2);

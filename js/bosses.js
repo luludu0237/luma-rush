@@ -53,10 +53,20 @@
   // Code couleur : tout ce qui blesse est rouge ou violet ; le cyan et le doré sont réservés à ce qui aide.
   const DANGER = '#ff2e4c', DANGER2 = '#b44dff';
   B.DANGER = DANGER; B.DANGER2 = DANGER2;
+  // Projectiles des mondes : forme propre, toujours cernée de la couleur du danger.
+  function skinned(g, h, y, clock) {
+    glowAt(g, DANGER2, h.x, y, h.r * 2.4, 0.8);
+    g.save(); g.translate(h.x, y);
+    if (h.skin === 'leaf') { g.rotate(Math.atan2(-h.va, h.vx)); g.fillStyle = '#8cc653'; g.beginPath(); g.moveTo(h.r * 1.7, 0); g.lineTo(0, -h.r * 0.75); g.lineTo(-h.r * 1.3, 0); g.lineTo(0, h.r * 0.75); g.closePath(); g.fill(); g.strokeStyle = DANGER; g.lineWidth = 2; g.stroke(); }
+    else { g.fillStyle = '#7d46a0'; g.beginPath(); g.arc(0, 0, h.r, 0, Math.PI * 2); g.fill(); g.strokeStyle = DANGER2; g.lineWidth = 2; g.stroke(); g.fillStyle = '#b6ff6d'; for (let i = 0; i < 3; i++) { const a = clock * 5 + i * 2.1; g.fillRect(Math.cos(a) * h.r * 0.5 - 1.5, Math.sin(a) * h.r * 0.5 - 1.5, 3, 3); } }
+    g.restore();
+  }
   B.drawHazards = function (g, clock) {
     const GY = E.GY;
     for (const h of hz) {
       const col = h.k === 'orb' ? DANGER2 : DANGER;
+      if (h.art) { h.art(g, h, GY); continue; }
+      if (h.k === 'orb' && h.skin) { skinned(g, h, GY - h.a, clock); continue; }
       if (h.k === 'orb') {
         const y = GY - h.a;
         glowAt(g, col, h.x, y, h.r * 3, 0.9);
@@ -111,6 +121,8 @@
     if (spec.fly) FLY[id] = 1;
     SIZE[id] = spec.size; ATTACKS[id] = spec.attacks; DRAW[id] = spec.draw;
     PREF[id] = spec.pref || spec.attacks.map(() => 'any');
+    if (spec.minPhase) MIN_PHASE[id] = spec.minPhase;
+    if (spec.track) TRACK[id] = spec.track;
   };
   B.create = function (def, mode, scale, aggr = 1) {
     const hp = Math.round((mode === 'run' ? def.runHp : def.hp) * scale);
@@ -135,6 +147,8 @@
     return false;
   };
   const later = (b, t, fn) => b.queue.push({ t, fn });
+  B.later = later;
+  const MIN_PHASE = {}, TRACK = {}; // boss des mondes : attaques réservées à une phase, suivi du joueur
 
   // ctx : { mode, px, pa (centre du joueur), VW, summon(type, x) }
   const WINDUP = 0.65;
@@ -145,7 +159,7 @@
   };
   function choose(b, c) {
     const d = Math.abs(c.px - b.x);
-    const weights = PREF[b.id].map(p => (b.mode !== 'battle' || p === 'any' ? 1.5 : (p === 'near') === (d < 240) ? 3 : 0.5));
+    const weights = PREF[b.id].map((p, i) => (MIN_PHASE[b.id] && b.phase < MIN_PHASE[b.id][i] ? 0 : b.mode !== 'battle' || p === 'any' ? 1.5 : (p === 'near') === (d < 240) ? 3 : 0.5));
     return LR.I.pickAttack(ATTACKS[b.id].length, b.last, weights, Math.random);
   }
   const ATTACKS = {
@@ -260,6 +274,7 @@
       b.alt = 0;
     }
     b.facing = c.mode === 'run' ? -1 : c.px < b.x ? -1 : 1;
+    if (TRACK[b.id]) TRACK[b.id](b, c);
     // Attaques
     for (let i = b.queue.length - 1; i >= 0; i--) { const q = b.queue[i]; if ((q.t -= dt) <= 0) { b.queue.splice(i, 1); q.fn(); } }
     for (const h of hz) if (h.fire != null && h.k === 'orb' && h.a <= h.r + 2) { B.strike(h.x, 34, 0.05, c.mode === 'run' ? 0.6 : 0.9, '#ff6a1e', c.mode === 'run' ? 64 : 120, c.mode === 'run'); h.life = 0; }

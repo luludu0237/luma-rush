@@ -1014,6 +1014,22 @@ Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés
 Abandonner la partie ?|Give up this game?
 La partie se termine et ses gains sont comptés. Elle ne pourra pas être reprise.|The game ends and its rewards are counted. It cannot be resumed.
 PLACE NÉON|NEON SQUARE
+GARDIEN DES RACINES|ROOT GUARDIAN
+Cœur de la forêt|Heart of the forest
+La forêt l’a fait pousser pour garder ce que la faille voulait lui voler.|The forest grew it to guard what the rift wanted to steal.
+FORÊT DES MURMURES|WHISPERING FOREST
+CLAIRIÈRE DU GARDIEN|GUARDIAN’S CLEARING
+Ronceux|Brambler
+Roule en boule et t’enracine|Rolls into a ball and roots you
+Loup-mousse|Moss wolf
+Rapide, bondit sur toi|Fast, pounces on you
+Sporeur|Sporecap
+Lance des spores empoisonnées|Throws poisonous spores
+Guêpe-épine|Thorn wasp
+Pique en piqué et te ralentit|Dive-stings and slows you
+Roncier ancien|Ancient brambler
+Meneur de la meute|Pack leader
+Mini-boss|Mini-boss
 GEL|FROZEN
 ENRACINÉ|ROOTED
 PERTURBÉ|DISRUPTED

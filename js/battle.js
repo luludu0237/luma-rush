@@ -31,12 +31,12 @@
   const flyAlt = () => Math.min(rand(150, 240), E.GY - 70);
 
   Bt.start = function (opts = {}) {
-    E.override = null; E.setScene(); B.span = 0;
+    E.override = null; E.setScene(); B.span = 0; E.music.world = null;
     const mods = G.mods;
     W = {
       wave: 0, score: 0, coins: 0, kills: 0, enemies: [], bullets: [], drops: [], queue: [], spawnT: 0, boss: null, bossHit: false, bossWonT: 0,
       phase: 'intro', phaseT: 1.2, t: 0, mapIndex: 0, level: null, cam: Camera.create(),
-      director: opts.director || null, fired: {}, secret: !!opts.secret, laser: 0, shield: 0, hyper: 0, magnet: 0, drone: 0, droneT: 0, ammo: 0,
+      director: opts.director || null, fired: {}, sprang: {}, secret: !!opts.secret, laser: 0, shield: 0, hyper: 0, magnet: 0, drone: 0, droneT: 0, ammo: 0,
       swing: 0, leechCount: 0, bossCount: 0, eliteCount: 0, weapon: D.byId(D.WEAPONS, save().weapon) || D.WEAPONS[0], picks: [],
       streak: 0, streakT: 0, bestStreak: 0, perfect: 0, waveHit: false, waveTotal: 0, freeze: 0, arcs: [],
     };
@@ -69,13 +69,13 @@
   }
   // Nouvelle map : tirs, dangers, arcs et effets de l'ancienne sont effacés, le joueur repart d'un point sûr.
   function setMap(index, level = null) {
-    W.mapIndex = index; W.level = level; W.fired = {};
+    W.mapIndex = index; W.level = level; W.fired = {}; W.sprang = {};
     const m = arena();
     W.bullets.length = 0; W.arcs.length = 0; W.slash = null; B.clear(); B.span = m.width;
     Object.assign(PL, { x: m.start, alt: 0, vx: 0, vy: 0, onGround: true, plat: null, drop: 0, jet: 0, dashT: 0, inv: Math.max(PL.inv, 2), fx: Status.create() });
     for (const d of W.drops) d.x = inArena(d.x, 10);
     Camera.snap(W.cam, PL.x, E.VW, m.width);
-    E.override = m.pal; E.setScene(m.sky, m.amb);
+    E.override = m.pal; E.setScene(m.sky, m.amb); E.music.world = m.music;
   }
   const melee = () => G.mods.ch.attack === 'melee';
   // Applique un effet (gel, poison…) au joueur. Les protections qui évitent un coup évitent aussi l'effet.
@@ -156,10 +156,11 @@
         PL.fresh = false; PL.buf -= dt;
       }
       if (!PL.onGround) {
-        let g = GRAVITY; if (PL.vy > 0 && !PL.held) g *= RISE_CUT; if (input.down && PL.vy < 0) g *= 1.8;
+        if (PL.vy <= 0) PL.sprung = false;
+        let g = GRAVITY; if (PL.vy > 0 && !PL.held && !PL.sprung) g *= RISE_CUT; if (input.down && PL.vy < 0) g *= 1.8;
         const prev = PL.alt; PL.vy -= g * dt; PL.alt += PL.vy * dt;
         if (PL.vy < 0 && PL.drop <= 0) for (const p of arena().surfaces) { // plateformes traversables par-dessous
-          if (prev >= p.alt && PL.alt <= p.alt && Math.abs(PL.x - p.x) < p.w / 2) { PL.alt = p.alt; PL.plat = p; landP(); break; }
+          if (prev >= p.alt && PL.alt <= p.alt && Math.abs(PL.x - p.x) < p.w / 2) { PL.alt = p.alt; if (p.bounce) springUp(p); else { PL.plat = p; landP(); } break; }
         }
         if (PL.alt <= 0) { PL.alt = 0; PL.plat = null; landP(); }
       } else if (PL.plat && Math.abs(PL.x - PL.plat.x) > PL.plat.w / 2) { PL.onGround = false; PL.plat = null; PL.vy = 0; PL.coyote = 0.1; PL.air = G.mods.airJumps; }
@@ -170,6 +171,13 @@
     if (PL.atkT > 0) PL.atkT -= dt;
     if (input.attack || PL.atkBuf > 0) attack();
     if (PL.atkBuf > 0) PL.atkBuf -= dt;
+  }
+  // Champignon : rebond haut, quel que soit le bouton tenu ; les sauts en l'air sont rendus.
+  const BOUNCE_V = 1010;
+  function springUp(p) {
+    PL.vy = BOUNCE_V; PL.sprung = true; PL.onGround = false; PL.plat = null; PL.air = G.mods.airJumps; PL.squash = -0.35;
+    W.sprang[p.i] = W.t; E.sfx('bounce');
+    E.emit(p.x, E.GY - p.alt, 10, { c: '#f1e6c8', sp: 160, life: 0.35, size: 6 });
   }
   function landP() { const imp = -PL.vy; PL.vy = 0; PL.onGround = true; PL.air = G.mods.airJumps; PL.squash = Math.min(0.4, imp / 2400); if (imp > 520) { E.sfx('land'); E.emit(PL.x, E.GY - PL.alt - 1, 5, { c: '#ffffff', sp: 120, life: 0.25, size: 5, ang: -Math.PI / 2, spread: 1.4 }); } }
 
@@ -331,10 +339,11 @@
   function stepMapHazards() {
     for (const hz of arena().hazards) {
       if (Math.abs(PL.x - hz.x) > hz.w / 2 + 8) continue;
-      if (hz.kind === 'lava' ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < ARC_H) hurtPlayer(1, hz.fx);
+      const cyclic = hz.kind === 'arc' || hz.kind === 'spore';
+      if (!cyclic ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < (hz.kind === 'spore' ? SPORE_H : ARC_H)) hurtPlayer(1, hz.fx);
     }
   }
-  const ARC_H = 120, MAX_TURRETS = 3; // au-delà, un petit écran n'a plus la place de les séparer
+  const ARC_H = 120, SPORE_H = 100, MAX_TURRETS = 3; // au-delà, un petit écran n'a plus la place de les séparer
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
@@ -473,9 +482,10 @@
       e.walking = true; e.facing = off; e.x += off * e.speed * dt;
       return;
     }
-    e.walking = e.state === 'move' && Math.abs(dx) > stop;
+    // Tant qu'il n'est pas entré dans le niveau, il avance : sinon il resterait hors champ, intouchable, et la vague ne finirait pas.
+    e.walking = e.state === 'move' && (!e.inside || Math.abs(dx) > stop);
     if (!e.walking) return;
-    const way = Math.sign(dx) || 1, step = e.speed * dt;
+    const way = e.inside ? Math.sign(dx) || 1 : e.x < levelW() / 2 ? 1 : -1, step = e.speed * dt;
     // Un bloc devant : on saute par-dessus, donc personne ne reste coincé contre lui.
     const wall = blockAt(e.x + way * (e.w / 2 + 10), 0);
     if (wall && e.alt < wall.alt - 4 && (e.alt === 0 || e.plat)) {
@@ -579,22 +589,28 @@
       E.floatText('NOUVELLE ZONE : ' + arena().name, midView(), E.GY - 260, '#4dffb8', 20); E.flash = 0.5;
     }
     if (D.damageBonus(W.wave) > D.damageBonus(W.wave - 1)) LR.UI.banner('MENACE ACCRUE', 'Les ennemis frappent plus fort', '#ff2e4c');
-    if (W.wave % 5 === 0) { W.phase = 'boss'; startBoss(world && W.wave === world.to ? D.byId(D.BOSSES, world.boss) : D.pickBoss(save(), Math.random)); return; }
+    if (W.wave % 5 === 0) {
+      W.phase = 'boss';
+      const main = world && W.wave === world.to;
+      startBoss(main ? D.byId(D.BOSSES, world.boss) : D.pickBoss(save(), Math.random), !main && D.isLesserBossWave(W.wave));
+      return;
+    }
     W.queue = D.waveList(W.wave, Math.random, world ? world.enemies : null);
-    W.waveTotal = W.queue.filter(k => k !== 'goldbat').length + (D.miniBossFor(W.wave) ? 1 : 0);
-    const mb = D.miniBossFor(W.wave);
+    const mb = world ? (world.minis || {})[W.wave] : D.miniBossFor(W.wave);
+    W.waveTotal = W.queue.filter(k => k !== 'goldbat').length + (mb ? 1 : 0);
     if (mb) { const m = MINIBOSSES[mb]; spawnEnemy(m.base, { mini: mb, scale: m.scale, x: camX() + VW + 40 }); LR.UI.banner(`VAGUE ${W.wave}`, 'Mini-boss : ' + m.name, '#ffb13e'); E.sfx('alarm'); }
     else LR.UI.banner(`VAGUE ${W.wave}`, W.queue.length + ' ennemis', E.accentHex());
     W.phase = 'fight'; W.spawnT = 0.6;
     E.setZone(W.wave - 1);
   }
-  function startBoss(def) {
+  function startBoss(def, lesser) {
     // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
     const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level);
-    W.boss = B.create(def, 'battle', scale, W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level)); W.bossHit = false;
+    const aggr = W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level);
+    W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1)); W.boss.lesser = !!lesser; W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
-    LR.UI.banner('⚠ ' + def.name, def.title + (W.secret ? ' · salle cachée' : ''), def.col);
+    LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col);
     LR.UI.bossBar(W.boss);
   }
   function bossCtx() { return { mode: 'battle', px: PL.x, pa: PL.alt + 22, speed: 0, summon: (type, x) => spawnEnemy(type === 'droneLo' ? 'drone' : type, { x: x + rand(-40, 40) }) }; }
@@ -733,7 +749,7 @@
       // Contact : hitbox réduite de 15 % par rapport au dessin, pour ne pas être touché « de peu ».
       const hb = ebox(e), inset = hb.w * 0.075;
       hb.x += inset; hb.w -= inset * 2;
-      if (e.type !== 'goldbat' && D.overlap(pbox(), hb) && W.hyper <= 0) hurtPlayer(e.mini ? 2 : e.def.dmg, e.def.touchFx, e);
+      if (e.type !== 'goldbat' && D.overlap(pbox(), hb) && W.hyper <= 0) hurtPlayer(e.mini ? 2 : e.def.dmg, e.touchFx !== undefined ? e.touchFx : e.def.touchFx, e); // effet du moment (attaque en cours), sinon celui de l'espèce
     }
     separate(dt);
     for (const e of W.enemies) if (!e.dead && e.inside) e.x = inArena(e.x, e.w / 2);
@@ -753,8 +769,8 @@
       if (d.t > 14) W.drops.splice(i, 1);
     }
     B.stepHazards(dt, 0, 'battle');
-    const h = B.hitTest(pbox()); if (h) { hurtPlayer(h.k === 'strike' || h.r > 15 ? 2 : 1, h.fx, h.source); if (h.k === 'orb') h.life = 0; }
-    if (W.boss && B.bodyHits(W.boss, pbox())) hurtPlayer(2);
+    const h = B.hitTest(pbox()); if (h) { hurtPlayer((h.k === 'strike' || h.r > 15) && !(W.boss && W.boss.lesser) ? 2 : 1, h.fx, h.source); if (h.k === 'orb') h.life = 0; }
+    if (W.boss && B.bodyHits(W.boss, pbox())) hurtPlayer(W.boss.lesser ? 1 : 2);
     E.stepFx(dt, 0);
   };
   function pickup(d) {
@@ -774,12 +790,14 @@
     const GY = E.GY, clock = E.clock, ac = E.accentHex();
     E.beginFrame(g);
     const cx = camX();
-    E.drawBackdrop(g, E.bgX + cx, clock); // le décor lointain défile moins vite que le sol : profondeur
-    E.drawAmbient(g, clock, 20);
+    const art = arena().art, view = { VW: E.VW, VH: E.VH, GY, low: E.low() === true };
+    if (art) art.backdrop(g, cx, E.bgX, clock, view);
+    else { E.drawBackdrop(g, E.bgX + cx, clock); E.drawAmbient(g, clock, 20); } // le décor lointain défile moins vite : profondeur
     g.save(); g.translate(-cx, 0); // à partir d'ici : coordonnées du niveau
     drawTerrain(g, clock, ac);
-    for (const p of arena().platforms) { // plateformes néon
-      const y = GY - p.alt;
+    for (const p of arena().platforms) {
+      if (art) { art.platform(g, p, GY); continue; }
+      const y = GY - p.alt; // plateforme néon
       glowAt(g, ac, p.x, y, p.w * 0.6, 0.25);
       rr(g, p.x - p.w / 2, y, p.w, 10, 4); g.fillStyle = 'rgba(10,4,30,0.85)'; g.fill(); g.strokeStyle = ac; g.lineWidth = 2; g.stroke();
       g.fillStyle = rgba(ac, 0.5); for (let x = p.x - p.w / 2 + 10; x < p.x + p.w / 2 - 10; x += 22) g.fillRect(x, y + 4, 10, 2);
@@ -825,6 +843,7 @@
     }
     drawStatus(g, clock);
     g.restore();
+    if (art && art.front) art.front(g, cx, clock, view);
     E.vignette(g);
   };
   // Effets en cours, au-dessus du joueur : nom, couleur et temps restant.
@@ -850,13 +869,20 @@
       g.fillStyle = 'rgba(200,240,255,0.35)'; g.fillRect(z.x - z.w / 2, GY - 2, z.w, 7);
       g.fillStyle = 'rgba(255,255,255,0.8)'; for (let x = z.x - z.w / 2 + 8; x < z.x + z.w / 2 - 8; x += 26) g.fillRect(x, GY, 10, 1.5);
     }
+    for (const [i, b] of m.bounce.entries()) {
+      const squash = Math.max(0, 1 - (W.t - (W.sprang[i] == null ? -9 : W.sprang[i])) / 0.25);
+      if (m.art) m.art.bounce(g, b, GY, clock, squash);
+      else { rr(g, b.x - b.w / 2, GY - b.alt + squash * 8, b.w, b.alt - squash * 8, 8); g.fillStyle = rgba(ac, 0.5); g.fill(); }
+    }
     for (const b of m.blocks) {
+      if (m.art) { m.art.block(g, b, GY); continue; }
       const y = GY - b.alt, x = b.x - b.w / 2;
       rr(g, x, y, b.w, b.alt, 5); g.fillStyle = 'rgba(14,8,36,0.96)'; g.fill(); g.strokeStyle = ac; g.lineWidth = 2; g.stroke();
       g.fillStyle = rgba(ac, 0.8); g.fillRect(x + 3, y + 2, b.w - 6, 3);
       g.strokeStyle = rgba(ac, 0.3); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 6, y + 10); g.lineTo(x + b.w - 6, GY - 5); g.moveTo(x + b.w - 6, y + 10); g.lineTo(x + 6, GY - 5); g.stroke();
     }
     for (const hz of m.hazards) {
+      if (m.art) { m.art.hazard(g, hz, GY, clock, hz.kind === 'arc' || hz.kind === 'spore' ? Maps.arcState(hz, W.t) : 'on'); continue; }
       const x = hz.x - hz.w / 2;
       if (hz.kind === 'lava') {
         glowAt(g, HZ2, hz.x, GY, hz.w * 0.8, 0.7);

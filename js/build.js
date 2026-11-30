@@ -30,9 +30,11 @@
   };
   // Ce qui attend le joueur à la vague suivante.
   B.threat = wave => {
-    const next = wave + 1;
-    return { wave: next, boss: next % 5 === 0, mini: !!D.miniBossFor(next), turret: next >= D.ENEMIES.turret.from, golem: next >= D.ENEMIES.golem.from, flyers: next >= D.ENEMIES.drone.from,
-      harder: D.damageBonus(next) > D.damageBonus(wave), bonus: D.damageBonus(next), count: next % 5 === 0 ? 1 : D.waveList(next, D.mulberry(next)).length };
+    const next = wave + 1, LR = root.LR, world = LR && LR.Worlds ? LR.Worlds.forWave(next) : null;
+    const has = type => (world ? false : next >= D.ENEMIES[type].from);
+    return { wave: next, boss: next % 5 === 0, mini: world ? !!(world.minis || {})[next] : !!D.miniBossFor(next), turret: has('turret'), golem: has('golem'),
+      flyers: world ? world.enemies.some(k => D.ENEMIES[k].fly && next >= D.ENEMIES[k].from) : next >= D.ENEMIES.drone.from,
+      harder: D.damageBonus(next) > D.damageBonus(wave), bonus: D.damageBonus(next), count: next % 5 === 0 ? 1 : D.waveList(next, D.mulberry(next), world ? world.enemies : null).length };
   };
   // Forces et faiblesses lisibles.
   B.diagnose = s => {

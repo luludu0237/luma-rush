@@ -73,6 +73,7 @@
       slideQ: false, fast: false, runT: 0, squash: 0, blinkT: 2, blink: 0, ant: 0.35, antV: 0, spin: 0, trail: [], dead: false, jet: 0, deadT: 0, victoryT: 0,
     };
     B.clear();
+    E.music.world = null;
     E.override = null; E.setScene(); // le décor d'une map de BATTLE ne suit ni au menu ni en RUN
     if (!demo) E.setZone(0);
   };

@@ -11,11 +11,14 @@
     D.ENEMIES[type] = Object.assign({ cost: 1, from: 1 }, spec.def, { world: true }); // jamais tiré dans les vagues d'origine
     W.kinds[type] = spec;
   };
-  // Boss d'un monde : jamais tiré au sort parmi les boss d'origine (poids nul).
+  // Boss d'un monde. Sa fiche doit idéalement figurer dans D.BOSSES (js/data.js) : la sauvegarde est contrôlée au démarrage,
+  // avant le chargement des mondes. Un boss décrit ici seulement ne garderait pas ses victoires.
+  const taken = new Set();
   W.boss = function (def, spec) {
-    if (D.byId(D.BOSSES, def.id)) throw new Error('boss déjà défini : ' + def.id);
-    LR.B.register(def.id, spec);
-    D.BOSSES.push(Object.assign({}, def, { weight: 0, world: true }));
+    const id = typeof def === 'string' ? def : def.id, known = D.byId(D.BOSSES, id);
+    if (taken.has(id) || (known && !known.world) || (!known && typeof def === 'string')) throw new Error('boss déjà défini ou inconnu : ' + id);
+    LR.B.register(id, spec); taken.add(id);
+    if (!known) D.BOSSES.push(Object.assign({}, def, { weight: 0, world: true }));
   };
   // world : { id, name, from, to, level, bossLevel?, enemies: [types], boss: id }
   W.add = function (world) {
@@ -24,6 +27,7 @@
     // Les boss se combattent dans une arène d'un seul écran.
     if (world.level.width && !(world.bossLevel && !world.bossLevel.width)) throw new Error('arène de boss requise : ' + world.id);
     for (const t of world.enemies) if (!D.ENEMIES[t]) throw new Error('ennemi inconnu : ' + t);
+    if (world.music) for (const l of [world.level, world.bossLevel]) if (l) l.music = world.music;
     list.push(world);
   };
   W.forWave = wave => list.find(o => wave >= o.from && wave <= o.to) || null;

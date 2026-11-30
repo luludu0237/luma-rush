@@ -25,7 +25,10 @@ t('musique du menu : composition de 4 mesures, notes audibles, utilisée seuleme
   const { E } = engineWith(), song = E.MENU_SONG;
   assert.equal(song.tune.length, 64); assert.ok(song.tune.every(n => n === 0 || (n >= 60 && n <= 96)));
   assert.equal(song.bass.length, 4); assert.equal(song.ch.length, 4);
-  assert.ok(/const song = !E\.music\.hot && !E\.music\.boss \? MENU_SONG : SONGS\[E\.music\.theme\]/.test(read('js/engine.js')));
+  assert.ok(/const song = !E\.music\.hot && !E\.music\.boss \? MENU_SONG : E\.music\.world \|\| SONGS\[E\.music\.theme\]/.test(read('js/engine.js')));
+  // La musique de la Forêt respecte le même format (4 mesures, 64 pas).
+  const forest = read('js/worlds/foret.js'), tune = forest.slice(forest.indexOf('tune: [') + 7, forest.indexOf(']', forest.indexOf('tune: ['))).split(',').map(Number);
+  assert.equal(tune.length, 64); assert.ok(tune.every(n => n === 0 || (n >= 60 && n <= 96)));
 });
 t('nouveautés : une seule fois par version, jamais à un nouveau joueur', () => {
   const old = L.sanitize({ stats: { games: 12 } });

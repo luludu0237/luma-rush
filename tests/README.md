@@ -30,3 +30,6 @@ couvre les ennemis hors écran ou coincés, les plateformes, les maps toutes les
 
 `tests/fondations.test.js` (4.0) couvre la caméra, le format de niveau, les effets et le registre des mondes ;
 `tests/monde-essai.js` est un monde fictif réservé aux tests, jamais chargé par le jeu.
+
+`tests/foret.test.js` (4.0, lot 2) charge la vraie Forêt : carte, 4 ennemis, effets, Gardien des Racines, calendrier
+des boss, sauvegarde, traductions et pixel art (aucune pose rognée).

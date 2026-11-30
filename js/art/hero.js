@@ -1,0 +1,138 @@
+// Luckenson (nom provisoire), héros de l'Aventure, en pixel art. Dessiné d'après deux photos de référence,
+// qui ne font pas partie du projet : locks courtes, lunettes à monture transparente, deux clous d'oreille,
+// col montant noir, veste à capuche zippée courte, ceinture noire à double rangée d'œillets, pantalon blanc.
+// Pas encore chargé par le jeu : aperçu à valider avant l'Aventure (lot 5).
+(function (root) {
+  'use strict';
+  const P = typeof module !== 'undefined' && module.exports ? require('../pixel.js') : root.LR.Pixel;
+  const C = {
+    ink: '#0a0708', skin: '#6a4030', skinD: '#4c2c21', skinL: '#84543d', lip: '#8a4a45', lipD: '#5e302d',
+    hair: '#17110f', hairL: '#3a2a23', eye: '#f2ece4', iris: '#1c0f0a', frame: '#d5e8ee', lens: '#f4feff', stud: '#ffffff', studD: '#9fb6c8',
+    coat: '#1b1b21', coatD: '#101014', coatL: '#32323d', neck: '#232329', zip: '#aab3bd', zipD: '#6a727c',
+    belt: '#121214', eyelet: '#c9d0d6', pant: '#e9e5da', pantD: '#c3beb0', pantL: '#faf7ef', shoe: '#d9d9de', shoeD: '#8d8d97',
+  };
+
+  // Locks : mèches torsadées qui retombent autour du crâne.
+  // Chaque mèche est cernée avant d'être remplie : elles restent séparées au lieu de former une masse.
+  function lock(g, x0, y0, x1, y1, t) {
+    const mx = (x0 + x1) / 2 + (x1 > x0 ? 1 : -1), my = (y0 + y1) / 2 - 0.5;
+    for (const [col, extra] of [[C.ink, 1.7], [C.hair, 0]]) { g.line(x0, y0, mx, my, col, t + extra, t - 0.2 + extra); g.line(mx, my, x1, y1, col, t - 0.2 + extra, Math.max(1.2, t - 1) + extra); }
+    const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 1.7));
+    for (let k = 1; k < n; k += 2) { const u = k / n, a = u < 0.5 ? [x0, y0, mx, my, u * 2] : [mx, my, x1, y1, u * 2 - 1]; g.set(a[0] + (a[2] - a[0]) * a[4], a[1] + (a[3] - a[1]) * a[4], C.hairL); }
+  }
+
+  // ───────────── Personnage de jeu, de profil (tourné vers la droite) ─────────────
+  // pose : 'idle0', 'idle1', 'walk0'…'walk3', 'surprise', 'back' (assis de dos, au bureau).
+  function body(pose) {
+    const g = P.make(36, 58, 2, 3);
+    const walk = pose.startsWith('walk') ? +pose.slice(4) : -1, breath = pose === 'idle1' ? 1 : 0, shock = pose === 'surprise';
+    const stride = [[6, -5], [2, -1], [-5, 6], [-1, 2]][walk] || (shock ? [-4, 4] : [-1, 2]);
+    // Jambes : pantalon blanc, jambe arrière d'abord
+    [[stride[0], C.pantD, 13], [stride[1], C.pant, 17]].forEach(([dx, col, x]) => {
+      g.line(x, 34, x + dx * 0.55, 42, col, 5, 4.5).line(x + dx * 0.55, 42, x + dx, 50, col, 4.5, 4);
+      g.line(x - 1, 36, x - 1 + dx * 0.9, 49, col === C.pant ? C.pantL : C.pant);
+      g.rect(x + dx - 2, 50, 6, 3, C.shoe).rect(x + dx - 2, 52, 7, 1, C.shoeD);
+    });
+    g.rect(10, 31, 11, 5, C.pant).line(19, 33, 18, 38, C.pantD);
+    // Ceinture à double rangée d'œillets
+    g.rect(10, 30, 11, 4, C.belt); for (let x = 11; x < 19; x += 2) g.set(x, 31, C.eyelet).set(x, 33, C.eyelet); g.rect(19, 30, 2, 4, C.zip);
+    // Buste : col montant, veste courte ouverte, capuche dans le dos
+    const y = 15 + breath;
+    g.poly([[11, y + 1], [19, y], [21, y + 6], [21, 30], [10, 30], [9, y + 5]], C.coat);
+    g.poly([[17, y + 1], [20, y + 2], [21, y + 8], [20, 29], [17, 29]], C.neck);
+    g.line(17, y + 2, 16, 28, C.zip).line(21, y + 4, 21, 27, C.zipD);
+    g.ellipse(9, y + 3, 4, 4, C.coat).line(7, y + 2, 10, y + 7, C.coatL).line(10, y + 8, 11, 29, C.coatD, 2);
+    g.rect(10, 29, 8, 2, C.coatD);
+    // Bras
+    const arm = shock ? [[14, y + 4], [21, y + 9], [24, y + 1]] : walk >= 0 ? [[13, y + 3], [13 - stride[1] * 0.45, y + 9], [13 - stride[1] * 0.8, y + 13]] : [[13, y + 3], [11, y + 9], [12, y + 13 + breath]];
+    g.line(arm[0][0], arm[0][1], arm[1][0], arm[1][1], C.coatL, 4.5, 4).line(arm[1][0], arm[1][1], arm[2][0], arm[2][1], C.coatL, 4, 3.5);
+    g.ellipse(arm[2][0], arm[2][1] + (shock ? -1 : 1), 1.8, 1.8, C.skin);
+    // Cou et tête de profil
+    g.rect(14, y - 3, 5, 5, C.neck);
+    g.ellipse(17, 8 + breath, 5.5, 6, C.skin).poly([[19, 5 + breath], [23, 10 + breath], [21, 11 + breath], [22, 13 + breath], [18, 15 + breath], [14, 13 + breath]], C.skin);
+    g.paint(C.skin, C.skinD, (px, py) => py > 12 + breath && px < 17);
+    g.set(23, 10 + breath, C.skinL).rect(20, 12 + breath, 2, 1, C.lip);
+    if (shock) g.rect(20, 12 + breath, 2, 2, C.ink);
+    // Lunettes transparentes
+    g.rect(18, 6 + breath, 5, 1, C.frame).rect(18, 9 + breath, 5, 1, C.frame).rect(18, 6 + breath, 1, 4, C.frame).rect(22, 6 + breath, 1, 4, C.frame);
+    g.line(14, 8 + breath, 18, 7 + breath, C.frame);
+    g.set(20, 7 + breath, C.eye).set(21, 7 + breath, C.iris).set(21, 8 + breath, shock ? C.eye : C.skinD);
+    if (shock) g.rect(19, 4 + breath, 4, 1, C.ink); else g.rect(19, 5 + breath, 4, 1, C.hair);
+    // Oreille et clous
+    g.ellipse(13, 10 + breath, 1.4, 2, C.skinL).set(13, 12 + breath, C.stud).set(14, 12 + breath, C.studD);
+    // Locks courtes
+    g.ellipse(15, 3 + breath, 7, 4, C.hair).ellipse(11, 6 + breath, 4, 4, C.hair);
+    for (const [x0, y0, x1, y1] of [[17, 1, 25, 5], [15, 0, 21, -2], [12, 0, 10, -2], [11, 2, 4, 3], [11, 3, 4, 9], [11, 5, 6, 14], [12, 6, 9, 17], [13, 7, 12, 16], [19, 2, 22, 7], [10, 1, 5, -1]]) lock(g, x0, y0 + breath, x1, y1 + breath, 1.9);
+    for (const [px, py] of [[13, 1], [16, 3], [11, 4], [18, 1], [9, 8]]) g.set(px, py + breath, C.hairL);
+    return g.outline(C.ink);
+  }
+
+  // Assis, vu de dos : premier plan de la cinématique du bureau.
+  function seated() {
+    const g = P.make(64, 62);
+    g.poly([[10, 62], [12, 38], [20, 30], [44, 30], [52, 38], [54, 62]], C.coat);
+    g.ellipse(32, 35, 15, 8, C.coat).ellipse(32, 37, 11, 6, C.coatD).line(19, 34, 32, 44, C.coatL).line(45, 34, 32, 44, C.coatL);
+    g.line(14, 42, 5, 58, C.coat, 9, 6).line(50, 42, 59, 56, C.coat, 9, 6).ellipse(5, 59, 3, 2.5, C.skin).ellipse(60, 57, 3, 2.5, C.skin);
+    g.line(32, 46, 32, 62, C.coatD);
+    g.rect(27, 24, 10, 8, C.neck);
+    g.ellipse(21, 18, 2, 3, C.skin).ellipse(43, 18, 2, 3, C.skin).set(20, 21, C.stud).set(44, 21, C.stud);
+    g.ellipse(32, 15, 11, 11, C.hair);
+    for (let i = 0; i < 17; i++) { const a = Math.PI * (1.02 + (i / 16) * 0.96) - Math.PI; const x = 32 + Math.cos(Math.PI + (i / 16) * Math.PI) * 11, y = 13 + Math.sin(Math.PI + (i / 16) * Math.PI) * 9; lock(g, x, y, x + (x - 32) * 0.35, y + 8 + (i % 3) * 2 + Math.sin(a), 3); }
+    for (let i = 0; i < 7; i++) lock(g, 24 + i * 2.7, 9 + (i % 2) * 3, 23 + i * 3, 23 + (i % 3) * 2, 2.6);
+    // Branches des lunettes qui dépassent
+    g.line(19, 16, 22, 15, C.frame).line(42, 15, 45, 16, C.frame);
+    return g.outline(C.ink);
+  }
+
+  // ───────────── Portrait de dialogue, de face ─────────────
+  // expression : 'neutre', 'surpris', 'determine', 'blase'.
+  function portrait(expression) {
+    const g = P.make(64, 72), cx = 32;
+    // Épaules, veste ouverte, col montant
+    g.poly([[4, 72], [8, 60], [20, 53], [44, 53], [56, 60], [60, 72]], C.coat);
+    g.ellipse(cx, 56, 18, 6, C.coatD);
+    g.poly([[23, 55], [41, 55], [39, 72], [25, 72]], C.neck);
+    g.line(22, 56, 25, 72, C.zip).line(42, 56, 39, 72, C.zip).line(12, 62, 18, 72, C.coatL).line(52, 62, 46, 72, C.coatL);
+    g.rect(26, 46, 12, 10, C.neck).line(26, 49, 37, 49, C.coatL).line(26, 52, 37, 52, C.coatL);
+    // Oreilles et clous
+    for (const [x, d] of [[18, -1], [46, 1]]) { g.ellipse(x, 31, 2.6, 4.2, C.skin).ellipse(x, 31, 1, 2, C.skinD); g.set(x + d, 36, C.stud).set(x + d, 37, C.studD); }
+    // Visage allongé, menton fin
+    g.ellipse(cx, 26, 13.5, 15, C.skin).poly([[19, 30], [45, 30], [41, 42], [35, 47], [29, 47], [23, 42]], C.skin);
+    g.paint(C.skin, C.skinD, (x, y) => x < 22 || x > 43 || (y > 43 && (x < 28 || x > 36)));
+    g.line(30, 44, 34, 44, C.skinL).line(31, 29, 31, 34, C.skinL, 2);
+    g.ellipse(32, 35, 3.4, 1.8, C.skin).set(29, 36, C.skinD).set(35, 36, C.skinD).line(30, 36.5, 34, 36.5, C.skinD);
+    // Yeux et sourcils
+    const wide = expression === 'surpris', low = expression === 'blase', firm = expression === 'determine';
+    for (const [x, d] of [[25, -1], [39, 1]]) {
+      const brow = wide ? 22 : 24;
+      g.line(x - 3, brow + (firm ? (d < 0 ? 0 : 1) : 0), x + 3, brow + (firm ? (d < 0 ? 1 : 0) : 0), C.hair, 1.6);
+      g.rect(x - 2, wide ? 26 : low ? 29 : 27, 5, wide ? 4 : low ? 1 : 2, C.eye);
+      g.rect(x - 0.5, wide ? 27 : low ? 29 : 27, 2, wide ? 2 : low ? 1 : 2, C.iris);
+      g.line(x - 3, wide ? 25 : low ? 28 : 26, x + 3, wide ? 25 : low ? 28 : 26, C.skinD);
+    }
+    // Bouche
+    if (wide) g.ellipse(32, 41.5, 3, 2.6, C.ink).line(30, 39, 34, 39, C.lip).line(30, 44, 34, 44, C.lip);
+    else if (firm) g.line(28, 40, 36, 40, C.lipD).line(29, 41, 35, 41, C.lip).set(36, 39, C.lipD);
+    else g.line(29, 39.5, 35, 39.5, C.lip, 1.5).line(28, 41, 36, 41, C.lipD).line(29, 42, 35, 42, C.lip);
+    // Lunettes à monture transparente : cadre clair, reflets, verres traversants
+    for (const x of [19, 34]) {
+      for (let i = x + 1; i < x + 11; i++) g.set(i, 24, C.frame).set(i, 32, C.frame);
+      for (let j = 25; j < 32; j++) g.set(x, j, C.frame).set(x + 11, j, C.frame);
+      g.set(x + 2, 25, C.lens).set(x + 3, 25, C.lens).set(x + 2, 26, C.lens);
+    }
+    g.line(30, 25, 34, 25, C.frame).line(19, 26, 17, 28, C.frame).line(45, 26, 47, 28, C.frame);
+    // Locks courtes : calotte, puis mèches qui retombent sur le front et les tempes
+    g.ellipse(cx, 13, 15, 9, C.hair);
+    const fringe = [[23, 9, 19, 20], [27, 8, 25, 18], [31, 7, 30, 17], [35, 8, 37, 17], [39, 9, 42, 19]];
+    const sides = [[22, 11, 12, 33], [19, 15, 14, 42], [18, 20, 17, 31], [21, 9, 8, 24], [42, 11, 52, 33], [45, 15, 50, 42], [46, 20, 47, 31], [43, 9, 56, 24],
+      [24, 7, 14, 12], [40, 7, 50, 12], [28, 6, 22, 1], [36, 6, 42, 1], [32, 5, 31, 0], [22, 8, 11, 17], [42, 8, 53, 17]];
+    for (const l of sides) lock(g, ...l, 3);
+    for (const l of fringe) lock(g, ...l, 2.6);
+    for (const [x, y] of [[25, 9], [31, 7], [38, 8], [21, 12], [43, 13], [34, 11], [28, 13]]) g.set(x, y, C.hairL);
+    return g.outline(C.ink);
+  }
+
+  const api = { body, seated, portrait, colors: C, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else (root.LR = root.LR || {}).Hero = api;
+})(typeof window !== 'undefined' ? window : globalThis);
