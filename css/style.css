@@ -660,3 +660,64 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 #prep, #shop, #collection, #custom, #achievements, #board, #settings, #profilePage, #editprofile, #keys, #feedback { background: rgba(7, 2, 26, .93); }
 #perf { position: fixed; left: max(8px, var(--safe-l)); bottom: max(4px, var(--safe-b)); z-index: 12; pointer-events: none; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, .75); color: #4dffb8; font: 700 11px ui-monospace, Menlo, monospace; }
 #perf[hidden] { display: none; }
+
+/* ═════ Refonte des menus et du HUD (même identité néon) ═════ */
+:root { --card: linear-gradient(180deg, rgba(38, 20, 84, .94), rgba(18, 9, 44, .94)); --edge: rgba(150, 130, 255, .26); }
+
+/* En-tête fixe et opaque : le titre ne se superpose plus au contenu qui défile. */
+.sheet-head { margin: 0 -4px 12px; padding: 8px 4px 10px; background: linear-gradient(180deg, #0b0422 72%, rgba(11, 4, 34, 0)); z-index: 4; }
+.sheet-head h2 { font-size: clamp(20px, 5.4vw, 34px); background: linear-gradient(90deg, #fff, var(--cyan) 55%, #ff9df5); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 .1em; min-width: 0; }
+.sheet h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; letter-spacing: .12em; }
+.sheet h3::before { content: ""; width: 4px; height: 1em; border-radius: 4px; background: linear-gradient(var(--cyan), var(--pink)); flex: none; }
+
+/* Réglages : une carte par thème */
+.set-group { background: var(--card); border: 1px solid var(--edge); border-radius: 20px; padding: 12px 14px; margin-bottom: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.set-group h3 { margin: 0; font-size: 13px; }
+.set-group .setline { margin: 0; }
+.set-group .ctrl-help { margin: 0; }
+.set-group .hint { margin: 0; text-align: left; }
+.set-group .btn { min-height: 46px; }
+.set-group select { min-height: 44px; }
+.set-group input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--cyan); }
+.set-group .check-line { min-height: 40px; }
+.danger-group { border-color: rgba(255, 62, 108, .45); }
+#settings.in-pause .menu-only { display: none; }
+
+/* Cartes de la boutique, de la collection, des succès et des missions */
+.card-it, .ach, .ol-row { background: var(--card); border-color: var(--edge); }
+.card-it { border-radius: 20px; }
+.card-it .st { min-height: 34px; display: flex; align-items: center; justify-content: center; }
+.ach.done { background: linear-gradient(180deg, rgba(66, 46, 40, .94), rgba(30, 18, 44, .94)); }
+
+/* Menu principal */
+.side { background: var(--card); border-color: var(--edge); }
+.navgrid button { background: var(--card); border-color: var(--edge); border-radius: 18px; min-height: 66px; align-content: center; }
+.navgrid button svg { width: 26px; height: 26px; padding: 3px; filter: drop-shadow(0 0 6px rgba(62, 242, 255, .6)); }
+.hub-top .profile { background: var(--card); border-color: var(--edge); cursor: pointer; }
+@media (orientation: landscape) and (max-height: 560px) { .navgrid button { min-height: 46px; } .navgrid button svg { width: 18px; height: 18px; padding: 0; } }
+
+/* HUD : chaque information sur un fond sombre, lisible sur tous les décors */
+#hud .hud-l { display: grid; justify-items: start; gap: 5px; max-width: 62vw; }
+#hud .score { padding: 5px 12px 7px; border-radius: 16px; background: linear-gradient(90deg, rgba(8, 3, 26, .82), rgba(8, 3, 26, .55)); border: 1px solid var(--edge); }
+#hud .hud-sub { margin: 0; padding: 4px 10px; border-radius: 99px; background: rgba(8, 3, 26, .72); color: #e8e0ff; letter-spacing: .1em; }
+#hud .hud-sub.beat { color: var(--gold); }
+#hud .hearts:not(:empty) { padding: 4px 8px; border-radius: 99px; background: rgba(8, 3, 26, .72); flex-wrap: wrap; }
+#hud .lives-chip { background: rgba(8, 3, 26, .8); }
+#hud .pws { margin: 0; }
+#hud .hud-r .pill { min-height: 40px; font-size: 16px; border-color: var(--edge); }
+#pauseBtn { width: 52px; min-height: 52px; border-radius: 16px; border: 2px solid rgba(255, 255, 255, .55); }
+#pauseBtn svg { width: 24px; height: 24px; }
+#bossBar { padding: 6px 10px 4px; border-radius: 16px; background: rgba(8, 3, 26, .74); border: 1px solid rgba(255, 46, 76, .55); }
+#skillBar .sk { width: 62px; height: 62px; border-width: 2px; }
+#skillBar .sk small { color: #fff; text-shadow: 0 1px 3px #000; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #hud .hud-l { gap: 3px; max-width: 44vw; } #hud .score { padding: 2px 10px 4px; font-size: 24px; } #hud .hud-sub { font-size: 9.5px; padding: 2px 8px; }
+  #hud .hearts:not(:empty) { padding: 2px 6px; } #pauseBtn { width: 46px; min-height: 46px; } #bossBar { padding: 3px 8px 2px; } #bossPct { font-size: 10px; margin: 0; }
+  #skillBar .sk { width: 52px; height: 52px; }
+}
+
+/* Pause et fin de partie */
+#pause .card { width: min(92vw, 360px); background: var(--card); border: 1px solid var(--edge); }
+#pause .row { gap: 10px; } #pause .btn { min-height: 52px; }
+#results .stats > div { background: var(--card); border-color: var(--edge); }
+.screen .sheet-head { box-shadow: 0 -24px 0 #0b0422; }
