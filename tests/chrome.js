@@ -29,6 +29,10 @@ async function launch(keep) {
   const profile = keep || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-chrome-'));
   if (keep) fs.rmSync(path.join(profile, 'DevToolsActivePort'), { force: true });
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+  // Test interrompu (Ctrl+C, arrêt du processus) : Chrome s'arrête aussi. Un Chrome orphelin a ralenti puis fait échouer des scénarios.
+  const stop = () => { try { proc.kill(); } catch (e) { /* déjà arrêté */ } };
+  process.once('exit', stop);
+  for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => { stop(); process.exit(130); });
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await sleep(100);
   const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
