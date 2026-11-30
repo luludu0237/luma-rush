@@ -361,6 +361,19 @@
     { id: 'neant', name: 'Face au Néant', desc: 'Vaincre le Néant', secret: true, test: s => (s.bosses.neant || {}).kills > 0, reward: { coins: 1000 } },
     { id: 'eclipse_ev', name: 'Éclipse dorée', desc: 'Vivre l’éclipse dorée en Run', secret: true, test: s => !!s.flags.eclipse, reward: { coins: 300 } },
   ];
+  // Chaque succès débloque un titre affichable sur le profil. Les succès déjà obtenus donnent le leur sans rien refaire.
+  const TITLES = {
+    first_boss: 'Briseur de faille', score10k: 'Cinq Chiffres', score50k: 'Légende de la piste', dist5k: 'Marathonien néon', wave10: 'Dernier Debout', waves20: 'Gladiateur',
+    coins1k: 'Glaneur d’éclats', coins10k: 'Fortune Néon', chars3: 'Chef de bande', chars10: 'Grand Collectionneur', noshield: 'Sans Filet', boss_nohit: 'Intouchable',
+    bosses10: 'Chasseur de failles', near50: 'Frôleur', kills500: 'Exterminateur', elites25: 'Tueur d’élites', level10: 'Vétéran de la faille', level25: 'Maître des failles',
+    games50: 'Infatigable', items20: 'Antiquaire', mythic: 'Mythe Vivant', themes: 'Globe-trotteur', egg: 'Dénicheur', konami: 'Vieille École', word: 'Confident de Luma',
+    room: 'Passe-Muraille', neant: 'Vainqueur du Néant', eclipse_ev: 'Témoin de l’Éclipse',
+  };
+  // Indices des succès secrets : assez pour donner envie de chercher, sans livrer la solution.
+  const HINTS = {
+    egg: 'Quelque chose brille parfois très haut au-dessus de la piste.', konami: 'Au menu, les joueurs d’autrefois connaissent la combinaison.', word: 'Au menu, appelle le héros par son nom.',
+    room: 'Le logo en sait plus qu’il n’en a l’air.', neant: 'Ce qui dort derrière la porte cachée peut être vaincu.', eclipse_ev: 'Pendant une course, le ciel devient très rarement doré.',
+  };
   const LEVEL_REWARDS = {
     2: { coins: 150 }, 3: { skill: 'magnet' }, 4: { theme: 'galaxy' }, 5: { coins: 200, note: '3e emplacement de compétence' },
     6: { skin: 'glace' }, 7: { loot: 'rare' }, 8: { char: 'volt' }, 10: { theme: 'forest', loot: 'epic' },
@@ -406,7 +419,7 @@
   // ───────────── Règles de jeu pures ─────────────
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
-    VERSION, NEWS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
+    VERSION, NEWS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
     WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
     mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
@@ -587,6 +600,9 @@
     }
     return out;
   };
+  // Titre affiché : celui choisi s'il est bien débloqué, sinon rien (le titre de niveau est alors utilisé).
+  L.titleOf = save => (save.title && save.ach[save.title] && TITLES[save.title]) || '';
+  L.unlockedTitles = save => ACHIEVEMENTS.filter(a => save.ach[a.id] && TITLES[a.id]).map(a => ({ id: a.id, title: TITLES[a.id] }));
   L.checkAchievements = function (save, rng) {
     const out = [];
     for (const a of ACHIEVEMENTS) {
@@ -660,7 +676,7 @@
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
       upgrades: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
-      lives: 0, boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
+      lives: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
       opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false },
     };
@@ -765,6 +781,7 @@
     s.lives = Math.min(LIFE_PACK.max, num(s.lives));
     for (const k of ['easy', 'hard']) { const x = isObj(s[k]) ? s[k] : {}; s[k] = { best: num(x.best), bestDist: num(x.bestDist), board: (Array.isArray(x.board) ? x.board : []).filter(isObj).slice(0, 10) }; }
     s.boosts = Math.min(BOOST.max, num(s.boosts));
+    s.title = typeof s.title === 'string' ? s.title.slice(0, 40) : '';
     s.fail = isObj(s.fail) && typeof s.fail.key === 'string' && num(s.fail.n) ? { key: s.fail.key.slice(0, 40), n: num(s.fail.n) } : null;
     s.difficulty = ['normal', 'hard', 'easy'].includes(s.difficulty) ? s.difficulty : 'normal';
     const ids = (arr, list) => [...new Set((Array.isArray(arr) ? arr : []).filter(id => byId(list, id)))];

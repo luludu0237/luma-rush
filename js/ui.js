@@ -93,7 +93,7 @@
     $('pfName').textContent = save.profile.name;
     const lv = $('pfLevel'); lv.textContent = ''; lv.append(E.wingEl(Math.floor((li.level - 1) / 10), 34), document.createTextNode('NIV. ' + li.level));
     $('pfXp').style.width = (li.need ? (li.cur / li.need) * 100 : 100) + '%';
-    $('pfXpText').textContent = li.need ? `${fmt(li.cur)} / ${fmt(li.need)} XP · ${title(li.level)}` : 'Niveau maximum';
+    $('pfXpText').textContent = li.need ? `${fmt(li.cur)} / ${fmt(li.need)} XP · ${D.titleOf(save) || title(li.level)}` : D.titleOf(save) || 'Niveau maximum';
     $('pfCoins').textContent = fmt(save.coins);
     const dif = save.difficulty, best = recordOf(dif);
     $('runBest').textContent = best ? `Record ${D.DIFFICULTIES[dif].name} : ${fmt(best)} pts` : 'Course infinie · boss tous les 10 000 pts';
@@ -349,7 +349,8 @@
         const done = info.done, hidden = a.secret && !done; if (done) n++;
         const row = el('div', 'ach tier-' + info.tier + (done ? ' done' : '')), m = el('div', 'medal');
         m.append(E.wingEl({ bronze: 0, silver: 1, gold: 3 }[info.tier], 54));
-        const body = el('div'); body.append(el('b', null, hidden ? '???' : a.name), el('small', null, hidden ? 'Succès secret : continue d’explorer' : a.desc));
+        const body = el('div'); body.append(el('b', null, hidden ? '???' : a.name), el('small', null, hidden ? `Secret · Indice : ${D.HINTS[a.id]}` : a.desc));
+        if (!hidden) body.append(el('small', 'ach-title', `Titre : ${D.TITLES[a.id]}`));
         if (!done && !hidden && info.goal > 1) { const bar = el('div', 'bar'), fill = el('i'); fill.style.width = (info.cur / info.goal) * 100 + '%'; bar.append(fill); body.append(bar, el('small', 'ach-count', `${fmt(info.cur)} / ${fmt(info.goal)}`)); }
         const rw = el('div', 'rw'); rw.append(el('span', 'tier', TIER[info.tier]), el('span', null, done ? '✓ OBTENU' : hidden ? '???' : rewardText(a.reward)));
         row.append(m, body, rw);

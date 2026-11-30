@@ -27,6 +27,16 @@
     const coins = el('div', 'pill'); coins.append(el('i', 'shard'), el('b', null, fmt(save.coins)));
     info.append(bar, el('small', null, li.need ? `${fmt(li.cur)} / ${fmt(li.need)} XP` : 'Niveau maximum'), coins);
     head.append(Pr.avatar(112), info);
+    // Choix du titre parmi ceux gagnés grâce aux succès.
+    const titles = $('pfTitles'); titles.textContent = '';
+    const mine = D.unlockedTitles(save);
+    if (!mine.length) titles.append(el('p', 'hint', 'Débloque un succès pour gagner ton premier titre.'));
+    else for (const t of [{ id: '', title: 'Titre de niveau' }].concat(mine)) {
+      const on = (D.titleOf(save) ? save.title : '') === t.id, b = el('button', 'chip' + (on ? ' on' : ''), t.title);
+      b.setAttribute('aria-pressed', on);
+      b.onclick = () => { save.title = t.id; P.persist(); E.sfx('click'); Pr.render(); };
+      titles.append(b);
+    }
     const grid = (host, rows) => { host.textContent = ''; for (const [k, v] of rows) { const d = el('div'); d.append(el('b', null, String(v)), el('span', null, k)); host.append(d); } };
     grid($('pfProgress'), [['Personnages', `${save.chars.length}/${D.CHARACTERS.length}`], ['Skins', `${save.skins.length}/${D.SKINS.length}`], ['Objets', `${save.items.length}/${D.ITEMS.length}`],
       ['Thèmes', `${save.themes.length}/${D.THEMES.length}`], ['Boss différents vaincus', `${D.BOSSES.filter(b => (save.bosses[b.id] || {}).kills).length}/${D.BOSSES.length}`], ['Succès', `${D.ACHIEVEMENTS.filter(a => save.ach[a.id]).length}/${D.ACHIEVEMENTS.length}`]]);
