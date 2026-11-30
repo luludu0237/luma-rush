@@ -1,5 +1,14 @@
 # Luma Rush — décisions en attente
 
+## État au 30/11/2026 (mission globale 4.0) — ce qui attend ta réponse
+1. **ROOKY** : aperçu envoyé (`js/art/rooky.js` : assis boudeur, patte tendue, patte devant la bouche, en boule ; portraits boudeur, attentif, endormi). À valider ou corriger avant d'en faire un allié ou un boss de l'Aventure.
+2. **Pack 7 vies** : toujours en jeu, inchangé. Trois remplacements possibles détaillés ci-dessous (section 1) ; ma recommandation reste **C (Ralenti du temps)**. Rien n'est supprimé sans ton accord.
+3. **Deuxième secret** : proposition « La faille à contretemps » (section 2), non intégrée.
+4. **Classement mondial** : sans compte, il reposerait sur l'identité invitée (falsifiable) ; à annoncer « non garanti », à modérer, et il demande une migration sur la vraie base.
+5. **Coop entre réseaux différents** : salle en ligne (migration Supabase) et relais TURN (compte Cloudflare, 1 000 Go/mois gratuits annoncés). Rien n'est créé.
+6. **Signalements en ligne** : migration `20261130000000_signalements.sql` et Telegram facultatif, à appliquer par toi (voir `supabase/README.md`).
+
+
 Rien de ce qui suit n'est implémenté.
 
 ## 1. Remplacer le Pack 7 vies
