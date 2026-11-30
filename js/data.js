@@ -16,6 +16,7 @@
     { g: 0, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
     { g: 0, icon: 'glace:ours:walk0', title: 'La Banquise du Titan', text: 'Vagues 21 à 30 : sol glissant, eau glacée, stalactites, Givrelins, Ours de gel, Éclats flottants et Lanciers, puis le Titan du givre.' },
     { g: 0, icon: 'manoir:armure:walk0', title: 'Le Manoir des Ombres', text: 'Vagues 31 à 40 : planchers maudits, lustres qui tombent, Spectres-valets, Armures hantées, Gargouilles et Chandeliers, puis le Roi des ombres.' },
+    { g: 0, icon: 'rpg:57', title: 'Jusqu’à la vague 100', text: 'Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.' },
     { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
     { g: 1, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
     { g: 1, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
@@ -425,6 +426,8 @@
     { id: 'score50k', name: 'Légende de la piste', desc: 'Atteindre 50 000 points en Run', test: s => topScore(s) >= 50000, reward: { coins: 800, loot: 'epic' } },
     { id: 'dist5k', name: 'Marathon', desc: 'Parcourir 5 000 m en une partie', test: s => topDist(s) >= 5000, reward: { coins: 600 } },
     { id: 'wave10', name: 'Survivant', desc: 'Atteindre la vague 10 en Battle', test: s => s.bestWave >= 10, reward: { coins: 500 } },
+    { id: 'wave50', name: 'Éveil', desc: 'Atteindre la vague 50 en Battle', test: s => s.bestWave >= 50, reward: { coins: 2000, loot: 'legendary' } },
+    { id: 'wave100', name: 'Centurion de la faille', desc: 'Atteindre la vague 100 en Battle', test: s => s.bestWave >= 100, reward: { coins: 6000, loot: 'mythic' } },
     { id: 'waves20', name: 'Gladiateur', desc: 'Terminer 20 vagues au total', test: s => s.stats.wavesCleared >= 20, reward: { coins: 300 } },
     { id: 'coins1k', name: 'Pluie d’éclats', desc: 'Collecter 1 000 éclats au total', test: s => s.stats.coinsEarned >= 1000, reward: { coins: 150 } },
     { id: 'coins10k', name: 'Fortune néon', desc: 'Collecter 10 000 éclats au total', test: s => s.stats.coinsEarned >= 10000, reward: { coins: 600, loot: 'rare' } },
@@ -451,7 +454,7 @@
   ];
   // Chaque succès débloque un titre affichable sur le profil. Les succès déjà obtenus donnent le leur sans rien refaire.
   const TITLES = {
-    first_boss: 'Briseur de faille', score10k: 'Cinq Chiffres', score50k: 'Légende de la piste', dist5k: 'Marathonien néon', wave10: 'Dernier Debout', waves20: 'Gladiateur',
+    first_boss: 'Briseur de faille', score10k: 'Cinq Chiffres', score50k: 'Légende de la piste', dist5k: 'Marathonien néon', wave10: 'Dernier Debout', wave50: 'Éveillé', wave100: 'Cent vagues', waves20: 'Gladiateur',
     coins1k: 'Glaneur d’éclats', coins10k: 'Fortune Néon', chars3: 'Chef de bande', chars10: 'Grand Collectionneur', noshield: 'Sans Filet', boss_nohit: 'Intouchable',
     bosses10: 'Chasseur de failles', near50: 'Frôleur', kills500: 'Exterminateur', elites25: 'Tueur d’élites', level10: 'Vétéran de la faille', level25: 'Maître des failles',
     games50: 'Infatigable', items20: 'Antiquaire', mythic: 'Mythe Vivant', themes: 'Globe-trotteur', egg: 'Dénicheur', konami: 'Vieille École', word: 'Confident de Luma',
@@ -767,7 +770,18 @@
   L.offerBoosts = (s, rng) => { const pool = WAVE_BOOSTS.filter(x => !L.boostMaxed(x.id, s)), out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]); return out; };
 
   // Paliers de vagues : une seule fois chacun, enregistrés dans la sauvegarde.
-  L.MILESTONES = { 10: { coins: 300, loot: 'rare' }, 15: { weapon: 'mortar' }, 20: { coins: 600, loot: 'epic' }, 30: { coins: 1200, loot: 'legendary' } };
+  L.MILESTONES = { 10: { coins: 300, loot: 'rare' }, 15: { weapon: 'mortar' }, 20: { coins: 600, loot: 'epic' }, 25: { coins: 800, loot: 'epic' }, 30: { coins: 1200, loot: 'legendary' },
+    50: { coins: 3000, loot: 'legendary' }, 75: { coins: 5000, loot: 'legendary' }, 100: { coins: 10000, loot: 'mythic' } };
+  // 4.0 : grands événements du BATTLE (la vague 10 est le premier : le Gardien des Racines).
+  L.WAVE_EVENTS = {
+    25: { id: 'faille', title: 'FAILLE INSTABLE', sub: 'Un ancien boss arrive avec son escorte' },
+    50: { id: 'eveil', title: 'LE NÉANT S’ÉVEILLE', sub: 'Événement majeur : affronte ton reflet', boss: 'neant', hp: 1.2, aggr: 1.1 },
+    75: { id: 'nuit', title: 'NUIT DE LA FAILLE', sub: 'Désormais : ennemis plus rapides, plus d’élites' },
+    100: { id: 'final', title: 'VAGUE 100', sub: 'Le Néant, forme finale', boss: 'neant', hp: 2.2, aggr: 1.3, cine: ['La faille se déchire…', 'Le Néant : « Tu es allé trop loin. »', 'DERNIER COMBAT'] },
+  };
+  // À partir de la vague 75 (Nuit de la faille) : ennemis 12 % plus rapides et plus d'élites.
+  L.NIGHT_FROM = 75;
+  L.nightSpeed = wave => (wave >= L.NIGHT_FROM ? 1.12 : 1);
   L.milestone = (save, wave) => { const r = L.MILESTONES[wave], k = 'palier' + wave; if (!r || save.flags[k]) return null; save.flags[k] = true; return r; };
   // Vague terminée sans le moindre coup reçu.
   L.perfectBonus = wave => 10 + 2 * wave;
@@ -810,7 +824,7 @@
   // Vagues 5, 15, 25 et 35 : les boss d'origine reviennent en mini-boss, moins résistants, moins vifs et moins violents.
   L.LESSER_BOSS = { hp: 0.55, aggr: 0.8 };
   L.isLesserBossWave = wave => wave % 10 === 5 && wave <= 35;
-  L.eliteChance = wave => Math.min(0.25, 0.02 + wave * 0.012);
+  L.eliteChance = wave => Math.min(0.25, 0.02 + wave * 0.012) + (wave >= 75 ? 0.06 : 0);
   // PV des ennemis : comme avant jusqu'à la vague 8, puis de plus en plus résistants (plafond ×12).
   L.enemyScale = wave => Math.min(12, 1 + 0.09 * (wave - 1) + 0.005 * Math.max(0, wave - 8) ** 2);
   // Dégâts subis : +1 à partir de la vague 15, +2 à partir de la vague 29 (toutes sources, boss compris).
@@ -899,13 +913,13 @@
 
   // ───────────── Succès : catégorie, niveau (bronze, argent, or) et progression ─────────────
   const ACH_PROGRESS = {
-    first_boss: [s => s.stats.bosses, 1], score10k: [s => topScore(s), 10000], score50k: [s => topScore(s), 50000], dist5k: [s => topDist(s), 5000], wave10: [s => s.bestWave, 10],
+    first_boss: [s => s.stats.bosses, 1], score10k: [s => topScore(s), 10000], score50k: [s => topScore(s), 50000], dist5k: [s => topDist(s), 5000], wave10: [s => s.bestWave, 10], wave50: [s => s.bestWave, 50], wave100: [s => s.bestWave, 100],
     waves20: [s => s.stats.wavesCleared, 20], coins1k: [s => s.stats.coinsEarned, 1000], coins10k: [s => s.stats.coinsEarned, 10000], chars3: [s => s.chars.length, 3], chars10: [s => s.chars.length, 10],
     bosses10: [s => s.stats.bosses, 10], near50: [s => s.stats.near, 50], kills500: [s => s.stats.kills, 500], elites25: [s => s.stats.elites, 25], level10: [s => levelInfo(s.xp).level, 10],
     level25: [s => levelInfo(s.xp).level, 25], games50: [s => s.stats.games, 50], items20: [s => s.items.length, 20], themes: [s => THEMES.filter(t => s.themes.includes(t.id)).length, THEMES.length],
   };
   L.ACH_CATEGORIES = [['run', 'Course'], ['battle', 'Combat'], ['collection', 'Collection'], ['progress', 'Progression'], ['secret', 'Secrets']];
-  const ACH_CAT = { score10k: 'run', score50k: 'run', dist5k: 'run', noshield: 'run', near50: 'run', wave10: 'battle', waves20: 'battle', kills500: 'battle', elites25: 'battle',
+  const ACH_CAT = { score10k: 'run', score50k: 'run', dist5k: 'run', noshield: 'run', near50: 'run', wave10: 'battle', wave50: 'battle', wave100: 'battle', waves20: 'battle', kills500: 'battle', elites25: 'battle',
     first_boss: 'battle', boss_nohit: 'battle', bosses10: 'battle', chars3: 'collection', chars10: 'collection', items20: 'collection', mythic: 'collection', themes: 'collection' };
   L.achInfo = (a, save) => {
     const r = a.reward, tier = r.loot === 'epic' || r.loot === 'legendary' || r.coins >= 800 ? 'gold' : r.loot || r.coins >= 400 ? 'silver' : 'bronze';

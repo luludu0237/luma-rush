@@ -386,11 +386,12 @@
       const free = m.portals.filter(x => Math.abs(x - PL.x) > 200);
       if (free.length) { side = free[Math.floor(Math.random() * free.length)]; portal = true; }
     }
+    // Nuit de la faille (vague 75 et après) : plus d'élites, et des ennemis plus rapides (D.nightSpeed).
     const elite = !opts.mini && type !== 'goldbat' && Math.random() < D.eliteChance(W.wave);
     const hp = def.hp * scale * (elite ? 2.4 : 1);
     const e = { type, def, x: side, alt: def.fly ? flyAlt() : 0, vx: 0, va: 0, hp, maxHp: hp, facing: side < midView() ? 1 : -1, t: rand(0, 3),
       atkT: rand(1, 2.5), state: 'move', stT: 0, elite, mini: opts.mini || null, sc: opts.scale || 1, hitT: 0, dead: false, deadT: 0, swings: new Set(), life: type === 'goldbat' ? 9 : 1e9,
-      speed: def.speed * (elite ? 1.25 : 1) * (opts.speedK || 1), w: def.w * (opts.scale || 1), h: def.h * (opts.scale || 1) };
+      speed: def.speed * (elite ? 1.25 : 1) * (opts.speedK || 1) * D.nightSpeed(W.wave), w: def.w * (opts.scale || 1), h: def.h * (opts.scale || 1) };
     e.born = portal ? 0.9 : 0.3; e.portal = portal;
     E.emit(clamp(e.x, camX() + 14, camX() + VW - 14), E.GY - e.alt - e.h / 2, 1, { c: elite ? GOLD : '#b44dff', life: 0.3, size: 26 * e.sc, kind: 2 }); // portail d'arrivée
     if (type === 'turret') {
@@ -678,12 +679,21 @@
     if (spot.index !== W.mapIndex || spot.level !== W.level) {
       setMap(spot.index, spot.level);
       E.floatText('NOUVELLE ZONE : ' + arena().name, midView(), E.GY - 260, '#4dffb8', 20); E.flash = 0.5;
+      if (world && world.cycle && W.wave === world.from) E.floatText(`CYCLE ${world.cycle + 1} · RENFORCÉ`, midView(), E.GY - 232, '#ff5df0', 18);
     }
+    const ev = D.WAVE_EVENTS[W.wave];
+    if (ev && !ev.cine) { LR.UI.banner(ev.title, ev.sub, '#ff5df0'); E.sfx('alarm'); }
     if (D.damageBonus(W.wave) > D.damageBonus(W.wave - 1)) LR.UI.banner('MENACE ACCRUE', 'Les ennemis frappent plus fort', '#ff2e4c');
     if (W.wave % 5 === 0) {
       W.phase = 'boss';
+      if (ev && ev.boss) { // événement : boss imposé, précédé d'une courte cinématique à la vague 100
+        if (ev.cine) { W.phase = 'cine'; W.cine = { lines: ev.cine.slice(), t: 0.4, ev }; return; }
+        startBoss(D.byId(D.BOSSES, ev.boss), false, ev); return;
+      }
       const main = world && W.wave === world.to;
       startBoss(main ? D.byId(D.BOSSES, world.boss) : D.pickBoss(save(), Math.random), !main && D.isLesserBossWave(W.wave));
+      // Faille instable : l'ancien boss arrive avec deux ennemis du monde en escorte.
+      if (ev && ev.id === 'faille' && world) for (let i = 0; i < 2; i++) spawnEnemy(world.enemies[i % world.enemies.length], { x: i ? camX() - 30 : camX() + VW + 30 });
       return;
     }
     W.queue = D.waveList(W.wave, Math.random, world ? world.enemies : null);
@@ -694,11 +704,12 @@
     W.phase = 'fight'; W.spawnT = 0.6;
     E.setZone(W.wave - 1);
   }
-  function startBoss(def, lesser) {
+  // boost : renfort d'un événement (PV et agressivité multipliés).
+  function startBoss(def, lesser, boost) {
     // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
     const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level);
     const aggr = W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level);
-    W.bossName = def.name; W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1)); W.boss.lesser = !!lesser; W.bossHit = false;
+    W.bossName = def.name; W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1) * ((boost && boost.hp) || 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1) * ((boost && boost.aggr) || 1)); W.boss.lesser = !!lesser; W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
     LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col);
@@ -805,6 +816,10 @@
     G.step(dt);
     if (W.director) { if (W.director.update) W.director.update(dt, API); } // l'Aventure remplace les vagues
     else if (W.phase === 'intro' && (W.phaseT -= dt) <= 0) nextWave();
+    if (W.phase === 'cine' && (W.cine.t -= dt) <= 0) { // cinématique de la vague 100 : trois annonces, puis le combat
+      if (W.cine.lines.length) { LR.UI.banner(W.cine.lines.shift(), '', '#ff5df0'); W.cine.t = 2; E.sfx('alarm'); E.shake(6, 0.4); E.flash = 0.4; }
+      else { const ev = W.cine.ev; W.cine = null; W.phase = 'boss'; startBoss(D.byId(D.BOSSES, ev.boss), false, ev); }
+    }
     if (W.phase === 'break') W.phaseT -= dt;
     if (W.phase === 'fight') {
       if (W.queue.length && (W.spawnT -= dt) <= 0) {

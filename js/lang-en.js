@@ -3,6 +3,25 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Jusqu’à la vague 100|Up to wave 100
+Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.|Unstable rift at wave 25, the Void awakens at 50, Night of the rift from 75, final battle at 100. After 40, the worlds return in reinforced cycles.
+Éveil|Awakening
+Atteindre la vague 50 en Battle|Reach wave 50 in Battle
+Centurion de la faille|Rift centurion
+Atteindre la vague 100 en Battle|Reach wave 100 in Battle
+Éveillé|Awakened
+Cent vagues|Hundred waves
+FAILLE INSTABLE|UNSTABLE RIFT
+Un ancien boss arrive avec son escorte|An old boss arrives with its escort
+LE NÉANT S’ÉVEILLE|THE VOID AWAKENS
+Événement majeur : affronte ton reflet|Major event: face your reflection
+NUIT DE LA FAILLE|NIGHT OF THE RIFT
+Désormais : ennemis plus rapides, plus d’élites|From now on: faster enemies, more elites
+VAGUE 100|WAVE 100
+Le Néant, forme finale|The Void, final form
+La faille se déchire…|The rift tears open…
+Le Néant : « Tu es allé trop loin. »|The Void: “You have gone too far.”
+DERNIER COMBAT|FINAL BATTLE
 MANOIR DES OMBRES|MANOR OF SHADOWS
 Manoir des Ombres|Manor of Shadows
 SALLE DU TRÔNE|THRONE ROOM
@@ -1266,6 +1285,7 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^CYCLE (\d+) · RENFORCÉ$/, 'CYCLE $1 · REINFORCED'],
   [/^(.+) · maîtrise \+(\d+) %$/, '$1 · mastery +$2%'],
   [/^Mesuré : (.+) t’a coûté le plus de PV\.$/, 'Measured: $1 cost you the most HP.'],
   [/^Mesuré : un ennemi tient (\d+),(\d) s en moyenne sous tes coups\.$/, 'Measured: an enemy lasts $1.$2 s on average under your attacks.', [1, 2]],

@@ -28,7 +28,7 @@ const shot = (g, x, a, vx) => g.W.bullets.push({ x, a, vx, va: 0, dmg: 100, pier
 
 test('carte : large, jouable sur tous les écrans, arène du Roi d’un seul écran ; vagues 31 à 40', () => {
   const g = game(), world = g.LR.Worlds.forWave(31);
-  assert.equal(world.id, 'manoir'); assert.equal(g.LR.Worlds.forWave(40).id, 'manoir'); assert.equal(g.LR.Worlds.forWave(30).id, 'glace'); assert.equal(g.LR.Worlds.forWave(41), null);
+  assert.equal(world.id, 'manoir'); assert.equal(g.LR.Worlds.forWave(40).id, 'manoir'); assert.equal(g.LR.Worlds.forWave(30).id, 'glace'); assert.equal(g.LR.Worlds.forWave(41).id, 'foret', 'après le Manoir : les mondes reviennent en cycle');
   for (const [VW, GY] of SIZES) {
     const m = Maps.layout(world.level, VW, GY), boss = Maps.layout(world.bossLevel, VW, GY);
     assert.equal(m.width, Math.max(2400, VW)); assert.equal(boss.width, VW);

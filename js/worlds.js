@@ -30,6 +30,20 @@
     if (world.music) for (const l of [world.level, world.bossLevel]) if (l) l.music = world.music;
     list.push(world);
   };
-  W.forWave = wave => list.find(o => wave >= o.from && wave <= o.to) || null;
+  // Après le dernier monde (si le jeu l'active avec W.loop) : les mondes reviennent dans l'ordre, en cycles renforcés.
+  // Les ennemis et les boss deviennent naturellement plus résistants avec le numéro de vague.
+  let looping = false;
+  const derived = {};
+  W.loop = () => { looping = true; };
+  W.forWave = wave => {
+    const hit = list.find(o => wave >= o.from && wave <= o.to);
+    if (hit || !looping) return hit || null;
+    const end = list.reduce((m, o) => Math.max(m, o.to), 0), w = ((wave - 1) % end) + 1, cycle = Math.floor((wave - 1) / end);
+    const base = list.find(o => w >= o.from && w <= o.to);
+    if (!base) return null;
+    const key = base.id + ':' + cycle, shift = cycle * end;
+    return derived[key] || (derived[key] = Object.assign({}, base, { from: base.from + shift, to: base.to + shift, cycle,
+      minis: Object.fromEntries(Object.entries(base.minis || {}).map(([k, m]) => [+k + shift, m])) }));
+  };
   W.list = () => list.slice();
 })(window.LR = window.LR || {});
