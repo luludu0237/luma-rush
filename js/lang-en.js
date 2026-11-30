@@ -3,6 +3,24 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+CALDEIRA|CALDERA
+Caldeira|Caldera
+CŒUR DU CRATÈRE|HEART OF THE CRATER
+Braisard|Emberling
+S’embrase puis brûle tout autour de lui|Flares up, then burns everything around it
+Salamandre|Salamander
+File au ras du sol et brûle|Dashes along the ground and burns
+Obsidien|Obsidian
+Carapace solide : frappe-le après son coup au sol|Hard shell: hit it after its ground slam
+Cendre volante|Flying cinder
+Lâche des braises par-dessus toi|Drops embers on you from above
+Grand Braisier|Great Emberling
+Titan d’obsidienne|Obsidian titan
+COLOSSE DE LAVE|LAVA COLOSSUS
+Gardien du cratère|Guardian of the crater
+La faille a réveillé la montagne ; elle s’est levée pour la refermer, et n’a jamais su s’arrêter.|The rift woke the mountain; it rose to close it, and never learned to stop.
+La Caldeira|The Caldera
+Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.|Waves 11 to 20: lava, fire geysers, Emberlings, Salamanders, shelled Obsidians and Flying cinders, then the Lava Colossus.
 Équilibrage mesuré|Measured balance
 Nocturne et Striker gagnent 1 PV ; Givre, Roquettes et Arc voltaïque frappent plus fort ; un tir rapide ne traverse plus un ennemi collé à toi.|Nocturne and Striker gain 1 HP; Frost, Rockets and Volt arc hit harder; a fast shot no longer passes through an enemy right next to you.
 Semeur de mines|Mine layer

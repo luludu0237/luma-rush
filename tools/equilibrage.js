@@ -1,5 +1,5 @@
 // Luma Rush — banc d'équilibrage reproductible : un robot joue dans le VRAI moteur du BATTLE (Forêt comprise),
-// avec un hasard à graine fixe. Mêmes graines = mêmes résultats. Aucune valeur du jeu n'est modifiée ici.
+// (Forêt et Caldeira comprises), avec un hasard à graine fixe. Mêmes graines = mêmes résultats. Aucune valeur du jeu n'est modifiée ici.
 // Lancer : node tools/equilibrage.js [--vagues 1-12] [--graines 3] [--json fichier]
 'use strict';
 const path = require('node:path'), fs = require('node:fs');
@@ -21,8 +21,8 @@ function game(charId, weaponId, seed) {
   // Seconde chance : seulement l'atout gratuit d'Ossian (le robot n'équipe pas la compétence).
   let used = false;
   const G = absorb({ mods, boost, slots: [], charId, trySecond: () => (mods.freeSecond && !used ? (used = true) : false), second: 0 });
-  const LR = { D: L, E, I, Build: Bd, Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 'sim', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G };
-  for (const f of ['js/bosses.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/battle.js']) load(f, LR, { Math: math });
+  const LR = { D: L, E, I, Build: Bd, Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 'sim', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G };
+  for (const f of ['js/bosses.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   return { Bt, W: Bt.get(), PL: Bt.player(), G, rnd };
 }
@@ -59,7 +59,8 @@ function play(charId, weaponId, seed, a, b) {
   Object.assign(W, { wave: a - 1, phase: 'intro', phaseT: 0 });
   // Départ en cours de partie : les bonus qu'un joueur aurait choisis avant (mêmes règles, même hasard).
   for (let k = 1; k < a; k++) { const offer = L.offerBoosts({ boost: g.G.boost, hp: PL.hp, maxHp: PL.maxHp, baseHp: g.G.mods.hp }, g.rnd); Bt.pickBoost(Bd.recommend(Bt.buildState(), offer)[0].id); }
-  Object.assign(W, { wave: a - 1, phase: 'intro', phaseT: 0 });
+  // Un joueur arrivé à cette vague a déjà battu un boss toutes les 5 vagues : les boss suivants sont plus résistants.
+  Object.assign(W, { wave: a - 1, phase: 'intro', phaseT: 0, bossCount: Math.floor((a - 1) / 5) });
   const waves = [];
   let cur = null, t = 0;
   const LIMIT = 240; // une vague qui dure plus de 4 minutes est notée comme non finie

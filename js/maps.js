@@ -77,7 +77,7 @@
     for (const hz of m.hazards) {
       if (hz.w > 106) bad('danger trop large pour être sauté à ' + r(hz.x));
       for (const b of m.blocks) if (Math.abs(hz.x - b.x) <= (hz.w + b.w) / 2) bad('danger dans un bloc à ' + r(hz.x));
-      if (hz.kind === 'arc' || hz.kind === 'spore') for (const p of m.platforms) if (p.alt < 125 && Math.abs(hz.x - p.x) <= (hz.w + p.w) / 2) bad('arc sur une plateforme basse à ' + r(hz.x));
+      if (hz.kind === 'arc' || hz.kind === 'spore' || hz.kind === 'geyser') for (const p of m.platforms) if (p.alt < 125 && Math.abs(hz.x - p.x) <= (hz.w + p.w) / 2) bad('arc sur une plateforme basse à ' + r(hz.x));
     }
     for (const s of m.bounce) {
       if (s.x - s.w / 2 < 0 || s.x + s.w / 2 > m.width) bad('rebond hors du niveau à ' + r(s.x));

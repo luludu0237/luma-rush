@@ -13,6 +13,7 @@
   const NEWS = [
     { g: 0, icon: 'foret:ronceux:walk0', title: 'La Forêt des Murmures', text: 'Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.' },
     { g: 0, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
+    { g: 0, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
     { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
     { g: 1, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
     { g: 1, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
@@ -346,6 +347,8 @@
     // Boss des mondes : poids nul (jamais tirés au sort). Déclarés ici pour que la sauvegarde conserve leurs victoires.
     { id: 'racines', name: 'GARDIEN DES RACINES', title: 'Cœur de la forêt', weight: 0, minKills: 0, hp: 1250, runHp: 14, col: '#8cc653', col2: '#ffb13e', world: true,
       first: { loot: 'legendary' }, coins: 600, lore: 'La forêt l’a fait pousser pour garder ce que la faille voulait lui voler.' },
+    { id: 'colosse', name: 'COLOSSE DE LAVE', title: 'Gardien du cratère', weight: 0, minKills: 0, hp: 1700, runHp: 16, col: '#ff6a1f', col2: '#ffd34d', world: true,
+      first: { loot: 'legendary' }, coins: 800, lore: 'La faille a réveillé la montagne ; elle s’est levée pour la refermer, et n’a jamais su s’arrêter.' },
     { id: 'neant', name: 'LE NÉANT', title: '???', weight: 0, minKills: 0, hp: 2000, runHp: 18, col: '#ff3e8a', col2: '#ffffff', secret: true,
       first: { loot: 'mythic' }, coins: 1500, lore: 'Ton reflet, nourri par chaque course perdue.' },
   ];

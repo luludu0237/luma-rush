@@ -45,7 +45,7 @@ const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-s
     // Progression plus loin, puis Chrome quitté EN PLEIN JEU, deux fois de suite.
     await c.run('const W = LR.Battle.get(); W.score = 12345; W.coins = 77; Object.assign(W, { wave: 10, phase: "intro", phaseT: 0, boss: null, enemies: [], queue: [] }); LR.Battle.player().inv = 1e9; await new Promise(r => setTimeout(r, 500)); return 1;');
     await reopen(); await click('resumeGameBtn'); await play(); await c.until('LR.Battle.get().wave === 11', 'vague 11', 15000);
-    assert.deepEqual(await c.run('const W = LR.Battle.get(); return [W.mapIndex, W.score >= 12345, W.coins >= 77];'), [1, true, true]);
+    assert.deepEqual(await c.run('const W = LR.Battle.get(); return [W.level && W.level.name, W.score >= 12345, W.coins >= 77];'), ['CALDEIRA', true, true]); // 4.0 : la vague 11 ouvre la Caldeira
     await reopen(); await click('resumeGameBtn'); await play(); await c.until('LR.Battle.get().wave === 11', 'vague 11 à nouveau', 15000);
     step('Chrome quitté en pleine partie, deux fois : vague 11, map, score et éclats retrouvés');
 

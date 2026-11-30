@@ -422,14 +422,15 @@
   function stepMapHazards() {
     for (const hz of arena().hazards) {
       if (Math.abs(PL.x - hz.x) > hz.w / 2 + 8) continue;
-      const cyclic = hz.kind === 'arc' || hz.kind === 'spore';
-      if (!cyclic ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < (hz.kind === 'spore' ? SPORE_H : ARC_H)) hurtPlayer(1, hz.fx);
+      const cyclic = hz.kind === 'arc' || hz.kind === 'spore' || hz.kind === 'geyser';
+      if (!cyclic ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < (hz.kind === 'spore' ? SPORE_H : hz.kind === 'geyser' ? GEYSER_H : ARC_H)) hurtPlayer(1, hz.fx);
     }
   }
-  const ARC_H = 120, SPORE_H = 100, MAX_TURRETS = 3; // au-delà, un petit écran n'a plus la place de les séparer
+  const ARC_H = 120, SPORE_H = 100, GEYSER_H = 125, MAX_TURRETS = 3; // au-delà, un petit écran n'a plus la place de les séparer
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
+    if (e.guard && e.def.armor) n *= e.def.armor; // carapace fermée (Obsidien)
     LR.Build.logDeal(W.log, Math.min(n, e.hp)); if (e.hitAt === undefined) e.hitAt = W.t; e.hp -= n; e.hitT = 0.12;
     // Le pylône est fixé au sol et un bond en cours garde sa trajectoire : le recul ne les déplace pas.
     if (!e.mini && e.type !== 'golem' && e.type !== 'turret' && !e.def.heavy && !e.def.fixed && !e.leap) { e.vx = dir * 160; if (!e.def.fly) e.va = 120; }
@@ -972,7 +973,7 @@
       g.strokeStyle = rgba(ac, 0.3); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 6, y + 10); g.lineTo(x + b.w - 6, GY - 5); g.moveTo(x + b.w - 6, y + 10); g.lineTo(x + 6, GY - 5); g.stroke();
     }
     for (const hz of m.hazards) {
-      if (m.art) { m.art.hazard(g, hz, GY, clock, hz.kind === 'arc' || hz.kind === 'spore' ? Maps.arcState(hz, W.t) : 'on'); continue; }
+      if (m.art) { m.art.hazard(g, hz, GY, clock, hz.kind === 'arc' || hz.kind === 'spore' || hz.kind === 'geyser' ? Maps.arcState(hz, W.t) : 'on'); continue; }
       const x = hz.x - hz.w / 2;
       if (hz.kind === 'lava') {
         glowAt(g, HZ2, hz.x, GY, hz.w * 0.8, 0.7);
