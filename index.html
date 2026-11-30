@@ -42,6 +42,7 @@
   <div class="hud-r">
     <div class="pill"><i class="shard"></i><span id="hCoins">0</span></div>
     <button id="pauseBtn" class="btn icon" aria-label="Pause" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <div class="fxbar" id="hFx"></div>
   </div>
 </div>
 <div id="bossBar" hidden><div class="boss-name"><b id="bossName"></b><small id="bossTitle"></small></div><div class="boss-track"><i id="bossFill"></i></div><em id="bossPct"></em></div>
@@ -141,6 +142,8 @@
   <div class="set-group"><h3>Commandes tactiles</h3>
     <div class="setline"><label class="range">Taille des boutons <input type="range" id="btnScale" min="85" max="120" step="5"><output id="btnScaleVal"></output></label></div>
     <div class="setline"><label class="check-line"><input type="checkbox" id="vibrateChk"> Vibrations</label></div>
+    <div class="setline"><label class="check-line"><input type="checkbox" id="assistChk"> Visée assistée au tactile</label><label class="check-line"><input type="checkbox" id="floatChk"> Joystick flottant</label></div>
+    <p class="hint">Visée assistée : en BATTLE tactile, le héros se retourne pour tirer si aucun ennemi n’est devant lui. Joystick flottant : il se place sous ton pouce, dans la partie basse gauche de l’écran.</p>
     <p class="hint">Les vibrations fonctionnent sur la plupart des Android. Safari sur iPhone ne les propose pas.</p>
     <div class="menu-only">
       <div class="setline"><label for="runTouchSel">RUN MODE</label><select id="runTouchSel"><option value="buttons">Deux boutons : SAUT et GLISSE</option><option value="tap">Toucher = sauter · maintenir = glisser</option><option value="zones">Zones : gauche glisser · droite sauter (saut dosable)</option></select></div>
@@ -286,6 +289,7 @@
 <script src="js/status.js?v=3.6"></script>
 <script src="js/worlds.js?v=3.6"></script>
 <script src="js/pixel.js?v=3.6"></script>
+<script src="js/battle-hud.js?v=3.6"></script>
 <script src="js/worlds/foret-art.js?v=3.6"></script>
 <script src="js/worlds/foret.js?v=3.6"></script>
 <script src="js/run.js?v=3.6"></script>

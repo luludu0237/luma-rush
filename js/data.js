@@ -810,7 +810,7 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
@@ -967,7 +967,7 @@
     s.runControls = ['buttons', 'tap', 'zones'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { ...o, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.opts = { ...o, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

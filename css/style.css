@@ -327,10 +327,28 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
   padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
 
 /* ───────── Commandes tactiles du BATTLE (position et taille fixées par js/controls.js) ───────── */
+.hud-r { position: relative; }
+.fxbar { position: absolute; top: 100%; right: 0; margin-top: 8px; display: flex; flex-direction: row-reverse; gap: 5px; }
+.fx { position: relative; width: 40px; animation: fx-in .22s ease-out; }
+.fx i { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255, 255, 255, .16) 0); box-shadow: 0 2px 8px rgba(0, 0, 0, .55); }
+.fx i::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: rgba(10, 4, 26, .92); }
+.fx canvas { position: relative; width: 24px; height: 24px; image-rendering: pixelated; }
+.fx b { position: absolute; right: -3px; bottom: -3px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: var(--c); color: #0a0418; font: 900 11px/16px system-ui, sans-serif; text-align: center; }
+/* Nom du dernier effet reçu, quelques secondes : un seul à la fois, les noms ne se chevauchent jamais. */
+.fx small { display: none; position: absolute; top: 44px; right: 0; padding: 1px 6px; border-radius: 7px; background: rgba(10, 4, 26, .88); font-size: 9px; line-height: 12px; font-weight: 800; letter-spacing: .02em; color: var(--c); white-space: nowrap; }
+.fx.named small { display: block; }
+@media (max-width: 379px) { .fxbar { gap: 4px; } .fx, .fx i { width: 33px; } .fx i { height: 33px; } .fx i::before { inset: 3px; } .fx canvas { width: 20px; height: 20px; } .fx b { min-width: 14px; font-size: 10px; line-height: 14px; } }
+.fx.ending i { animation: fx-end .28s steps(2, end) infinite; }
+.fx.gone { animation: fx-out .34s ease-in forwards; }
+@keyframes fx-in { from { transform: scale(1.5); opacity: 0; } }
+@keyframes fx-end { 50% { opacity: .45; } }
+@keyframes fx-out { to { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx, .fx.ending i, .fx.gone { animation: none; } .fx.gone { opacity: 0; } }
 #touchBattle { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 4; }
 #touchBattle.on { display: block; }
 #touchBattle.edit { z-index: 7; }
 #touchBattle .tc { position: absolute; pointer-events: auto; touch-action: none; margin: 0; }
+#touchBattle .tc-zone { position: absolute; left: 0; bottom: 0; width: 46%; height: 52%; pointer-events: auto; touch-action: none; }
 .tc-stick { border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: radial-gradient(circle, rgba(255, 255, 255, .06), rgba(10, 4, 30, .55)); }
 .tc-stick::after { content: ""; position: absolute; inset: -16px; border-radius: 50%; }
 .tc-stick .knob { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--theme) 55%, #1b1250); box-shadow: 0 0 16px -2px var(--theme); pointer-events: none; transition: transform .04s linear; }

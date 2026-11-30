@@ -176,6 +176,7 @@
     growl: () => { tone('sawtooth', 150, 70, 0.34, 0.16); tone('square', 96, 52, 0.3, 0.07, 0.03); },
     spore: () => { noise(0.35, 0.18, 900, 'lowpass', 0, sfxBus, 160); tone('sine', 520, 140, 0.3, 0.08); },
     buzz: () => { for (let i = 0; i < 6; i++) tone('sawtooth', 210 + (i % 2) * 34, 0, 0.05, 0.09, i * 0.045); },
+    dart: () => { noise(0.16, 0.2, 4200, 'bandpass', 0, sfxBus, 1100); tone('triangle', 880, 260, 0.12, 0.09); },
     creak: () => { tone('sawtooth', 92, 48, 0.5, 0.13); noise(0.4, 0.14, 600, 'lowpass', 0.05, sfxBus, 90); },
     dbl: () => { tone('square', 480, 960, 0.12, 0.08); tone('triangle', 960, 1500, 0.1, 0.06, 0.03); },
     coin: n => { const f = 880 * Math.pow(2, Math.min(n || 0, 14) / 12); tone('sine', f, 0, 0.08, 0.12); tone('sine', f * 1.5, 0, 0.12, 0.09, 0.05); },

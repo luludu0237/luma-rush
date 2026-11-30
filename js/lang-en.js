@@ -1014,6 +1014,9 @@ Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés
 Abandonner la partie ?|Give up this game?
 La partie se termine et ses gains sont comptés. Elle ne pourra pas être reprise.|The game ends and its rewards are counted. It cannot be resumed.
 PLACE NÉON|NEON SQUARE
+Visée assistée au tactile|Assisted aim on touch
+Joystick flottant|Floating joystick
+Visée assistée : en BATTLE tactile, le héros se retourne pour tirer si aucun ennemi n’est devant lui. Joystick flottant : il se place sous ton pouce, dans la partie basse gauche de l’écran.|Assisted aim: in touch BATTLE, your hero turns to shoot when no enemy is ahead. Floating joystick: it moves under your thumb, in the lower left part of the screen.
 GARDIEN DES RACINES|ROOT GUARDIAN
 Cœur de la forêt|Heart of the forest
 La forêt l’a fait pousser pour garder ce que la faille voulait lui voler.|The forest grew it to guard what the rift wanted to steal.
@@ -1027,6 +1030,7 @@ Sporeur|Sporecap
 Lance des spores empoisonnées|Throws poisonous spores
 Guêpe-épine|Thorn wasp
 Pique en piqué et te ralentit|Dive-stings and slows you
+Pique en piqué, ralentit et lance son dard|Dive-stings, slows you and throws its stinger
 Roncier ancien|Ancient brambler
 Meneur de la meute|Pack leader
 Mini-boss|Mini-boss

@@ -57,7 +57,14 @@
   function skinned(g, h, y, clock) {
     glowAt(g, DANGER2, h.x, y, h.r * 2.4, 0.8);
     g.save(); g.translate(h.x, y);
-    if (h.skin === 'leaf') { g.rotate(Math.atan2(-h.va, h.vx)); g.fillStyle = '#8cc653'; g.beginPath(); g.moveTo(h.r * 1.7, 0); g.lineTo(0, -h.r * 0.75); g.lineTo(-h.r * 1.3, 0); g.lineTo(0, h.r * 0.75); g.closePath(); g.fill(); g.strokeStyle = DANGER; g.lineWidth = 2; g.stroke(); }
+    if (h.skin === 'dart') { // long dard blanc à pointe rouge, avec sa traînée : visible sur le décor sombre
+      g.rotate(Math.atan2(-h.va, h.vx));
+      g.strokeStyle = 'rgba(180,77,255,0.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(-30, 0); g.lineTo(-8, 0); g.stroke();
+      g.fillStyle = '#f4e9ff'; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -4); g.lineTo(-3, 0); g.lineTo(-6, 4); g.closePath(); g.fill(); g.strokeStyle = DANGER; g.lineWidth = 2; g.stroke();
+      g.fillStyle = DANGER; g.beginPath(); g.moveTo(14, 0); g.lineTo(6, -2.5); g.lineTo(6, 2.5); g.closePath(); g.fill();
+      g.strokeStyle = '#b6ff6d'; g.lineWidth = 2; g.beginPath(); g.moveTo(-9, -5); g.lineTo(-4, 0); g.lineTo(-9, 5); g.stroke();
+    }
+    else if (h.skin === 'leaf') { g.rotate(Math.atan2(-h.va, h.vx)); g.fillStyle = '#8cc653'; g.beginPath(); g.moveTo(h.r * 1.7, 0); g.lineTo(0, -h.r * 0.75); g.lineTo(-h.r * 1.3, 0); g.lineTo(0, h.r * 0.75); g.closePath(); g.fill(); g.strokeStyle = DANGER; g.lineWidth = 2; g.stroke(); }
     else { g.fillStyle = '#7d46a0'; g.beginPath(); g.arc(0, 0, h.r, 0, Math.PI * 2); g.fill(); g.strokeStyle = DANGER2; g.lineWidth = 2; g.stroke(); g.fillStyle = '#b6ff6d'; for (let i = 0; i < 3; i++) { const a = clock * 5 + i * 2.1; g.fillRect(Math.cos(a) * h.r * 0.5 - 1.5, Math.sin(a) * h.r * 0.5 - 1.5, 3, 3); } }
     g.restore();
   }

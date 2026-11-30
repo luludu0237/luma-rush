@@ -181,7 +181,7 @@ test('traduction : tout ce que la Forêt affiche a une version anglaise', () => 
 test('pixel art : chaque pose est dessinée dans sa grille, sans être rognée au bord', () => {
   const LR = { Pixel };
   load('js/worlds/foret-art.js', LR);
-  const poses = { ronceux: ['walk0', 'walk1', 'wind', 'roll'], sporeur: ['walk0', 'walk1', 'wind', 'spit'], loupmousse: ['run0', 'run1', 'run2', 'run3', 'crouch', 'leap'], guepe: ['fly0', 'fly1', 'aim', 'dive'], gardien: ['idle0', 'idle1', 'wind', 'strike'] };
+  const poses = { ronceux: ['walk0', 'walk1', 'wind', 'roll'], sporeur: ['walk0', 'walk1', 'wind', 'spit'], loupmousse: ['run0', 'run1', 'run2', 'run3', 'crouch', 'leap'], guepe: ['fly0', 'fly1', 'aim', 'dive', 'throw0', 'throw1'], gardien: ['idle0', 'idle1', 'wind', 'strike'] };
   for (const [id, list] of Object.entries(poses)) {
     const seen = new Set();
     for (const pose of list) for (const phase of id === 'gardien' ? [0, 1, 2] : [0]) {

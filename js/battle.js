@@ -3,7 +3,7 @@
 (function (LR) {
   const D = LR.D, E = LR.E, B = LR.B, G = LR.G, P = LR.P, Bt = (LR.Battle = {});
   const { rand, clamp, rgba, rr, glowAt, HZ, HZ2, GOLD, M1, M2, FONT } = E;
-  const { GRAVITY, JUMP_V, DBL_V, RISE_CUT, ENEMIES, MINIBOSSES } = D, Maps = LR.Maps, Camera = LR.Camera, Status = LR.Status;
+  const { GRAVITY, JUMP_V, DBL_V, RISE_CUT, ENEMIES, MINIBOSSES } = D, Maps = LR.Maps, Camera = LR.Camera, Status = LR.Status, Hud = LR.BattleHud;
 
   let W = null, PL = null;
   // ax / ay : joystick analogique (-1..1, ay positif vers le bas) ; les booléens viennent du clavier.
@@ -133,7 +133,8 @@
     const steer = keys || (Math.abs(input.ax) > 0.05 ? input.ax : 0); // analogique : la vitesse suit l'inclinaison
     const dir = fx.walk ? steer : 0;
     if (!fx.jump) PL.buf = 0;
-    if (dir && PL.atkT <= 0) PL.facing = Math.sign(dir);
+    if (PL.aimT > 0) PL.aimT -= dt;
+    if (dir && PL.atkT <= 0 && !(PL.aimT > 0)) PL.facing = Math.sign(dir);
     if (PL.coyote > 0) PL.coyote -= dt;
     if (PL.dashT > 0) { PL.dashT -= dt; PL.vx = PL.facing * 900; }
     else {
@@ -184,9 +185,27 @@
   // ───────────── Attaques ─────────────
   const dmgMul = () => G.mods.dmg * G.boost.dmg * Status.mods(PL.fx).dmg;
   const crit = () => (Math.random() < G.boost.crit ? 2 : 1);
+  // Visée assistée (commandes tactiles) : si personne n'est devant, le héros se retourne vers l'ennemi visible derrière lui.
+  // On peut donc s'éloigner d'un ennemi tout en le visant. Au clavier, rien ne change.
+  const assisted = () => E.touchMode === 'battle' && !(save().opts && save().opts.assist === false);
+  function assistFacing() {
+    if (!assisted()) return;
+    const reach = melee() ? 120 : 460;
+    let front = Infinity, back = Infinity;
+    const see = (x, a) => {
+      const dx = (x - PL.x) * PL.facing, d = Math.hypot(x - PL.x, a - PL.alt - 26);
+      if (d > reach || !onScreen(x, 0)) return;
+      if (dx > -10) front = Math.min(front, d); else back = Math.min(back, d);
+    };
+    for (const e of W.enemies) if (!e.dead && !(e.portal && e.born > 0)) see(e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
+    if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); see(c.x, c.a); }
+    // Personne devant, ou un ennemi derrière bien plus pressant : demi-tour.
+    if (back < Infinity && (front === Infinity || (back < 90 && front > back * 2))) { PL.facing = -PL.facing; PL.aimT = 0.28; }
+  }
   function attack() {
     if (PL.atkCd > 0 || PL.dead) return;
     PL.atkBuf = 0;
+    assistFacing();
     const rateK = G.boost.rate * (G.mods.rate || 1) * (W.ammo > 0 ? 1.6 : 1);
     if (melee()) {
       PL.combo = PL.comboT > 0 ? (PL.combo + 1) % 3 : 0; PL.comboT = 0.7;
@@ -524,7 +543,7 @@
     get world() { return W; }, get player() { return PL; }, E, B, arena, inArena,
     spawn: (type, opts) => spawnEnemy(type, opts), boss: def => startBoss(def), level: (level) => setMap(-1, level),
     hurt: (damage, effect, source) => hurtPlayer(damage, effect, source), affect: (id, source) => Bt.affect(id, source),
-    strike: box => D.overlap(box, pbox()), physics: groundPhysics, perch, dropDown, walk, fly: flyTo, leap,
+    strike: box => D.overlap(box, pbox()), onScreen: (x, margin) => onScreen(x, margin == null ? 0 : margin), pinned: () => !Status.mods(PL.fx).walk, physics: groundPhysics, perch, dropDown, walk, fly: flyTo, leap,
   };
   // Les ennemis au sol se repoussent doucement : une file reste lisible au lieu d'un seul tas.
   function separate(dt) {
@@ -732,7 +751,8 @@
       }
     }
     updatePlayer(dt);
-    Camera.follow(W.cam, PL.x, E.VW, levelW(), dt, PL.facing);
+    if (levelW() > E.VW) Camera.follow(W.cam, PL.x, E.VW, levelW(), dt, Camera.look(W.cam, dt, { x: PL.x, vx: PL.vx, viewW: E.VW, threats: W.enemies.filter(e => !e.dead && e.type !== 'goldbat').map(e => e.x) }));
+    else W.cam.x = 0;
     for (const z of arena().triggers) if (!W.fired[z.id] && Math.abs(PL.x - z.x) < z.w / 2) { W.fired[z.id] = true; if (W.director && W.director.onTrigger) W.director.onTrigger(z.id, API); }
     const dot = Status.step(PL.fx, dt, PL.hp);
     if (dot) { PL.hp -= dot; PL.hurtT = 0.3; E.flash = 0.2; E.sfx('hurt'); W.waveHit = true; E.floatText('−' + dot + ' PV', PL.x, E.GY - PL.alt - 70, '#ff8a3e', 16); }
@@ -743,6 +763,7 @@
       // Givre : tout ce que fait l'ennemi ralentit (marche, élan, préparation de ses attaques).
       if (e.slowT > 0) e.slowT -= dt;
       if (e.born > 0) e.born -= dt;
+      e.age = (e.age || 0) + dt;
       if (e.portal && e.born > 0) continue; // portail intérieur : ni action ni contact avant la fin de l'avertissement
       enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt);
       keepInside(e);
@@ -782,7 +803,8 @@
     if (d.k === 'battery') { G.refreshCooldowns(0.5); E.floatText('RECHARGE !', PL.x, E.GY - PL.alt - 70, '#3ef2ff', 16); }
   }
   Bt.summary = () => ({ mode: 'battle', perfect: W.perfect, bestStreak: W.bestStreak, score: W.score, wave: W.wave, kills: W.kills, coins: W.coins, greed: G.boost.greed, bosses: W.bossCount, rankStart: D.rankFor(save().completed) });
-  Bt.hud = () => ({ streak: W.streakT > 0 ? W.streak : 0, waveTotal: W.waveTotal, hp: PL.hp, maxHp: PL.maxHp, wave: W.wave, left: W.queue.length + W.enemies.filter(e => !e.dead && e.type !== 'goldbat').length, score: W.score, coins: W.coins, boss: W.boss, shield: W.shield, weapon: W.weapon, melee: melee() });
+  Bt.hud = () => ({ streak: W.streakT > 0 ? W.streak : 0, waveTotal: W.waveTotal, hp: PL.hp, maxHp: PL.maxHp, wave: W.wave, left: W.queue.length + W.enemies.filter(e => !e.dead && e.type !== 'goldbat').length, score: W.score, coins: W.coins, boss: W.boss, shield: W.shield, weapon: W.weapon, melee: melee(),
+    fx: Status.list(PL.fx).map(f => ({ id: f.id, name: f.def.name, col: f.def.col, left: f.left, part: f.part })) });
 
   // ───────────── Rendu ─────────────
   const DROP_ICON = { heart: 'gun:0,0', medkit: 'gun:2,1', ammo: 'gun:0,3', battery: 'gun:1,5' };
@@ -816,12 +838,6 @@
       for (let i = 1; i < 5; i++) { const k = i / 5; g.lineTo(a.x0 + (a.x1 - a.x0) * k + rand(-7, 7), GY - a.a0 - (a.a1 - a.a0) * k + rand(-7, 7)); }
       g.lineTo(a.x1, GY - a.a1); g.stroke(); g.globalAlpha = 1; glowAt(g, a.col, a.x1, GY - a.a1, 18, 0.9);
     }
-    // Repère sur le bord de l'écran : un ennemi arrive de ce côté.
-    for (const e of W.enemies) if (!e.dead && (e.x < cx || e.x > cx + E.VW)) {
-      const left = e.x < cx, x = left ? cx + E.safeL + 12 : cx + E.VW - E.safeR - 12, y = GY - e.alt - e.h / 2, s = left ? 1 : -1;
-      g.fillStyle = e.elite || e.type === 'goldbat' ? GOLD : '#ff2e4c'; g.globalAlpha = 0.55 + 0.35 * Math.sin(clock * 9);
-      g.beginPath(); g.moveTo(x - 7 * s, y); g.lineTo(x + 5 * s, y - 8); g.lineTo(x + 5 * s, y + 8); g.closePath(); g.fill(); g.globalAlpha = 1;
-    }
     drawPlayer(g, clock);
     if (W.slash) {
       const s = W.slash, k = s.t / 0.2, cx = PL.x + PL.facing * 20, cy = GY - PL.alt - 26;
@@ -845,22 +861,24 @@
     g.restore();
     if (art && art.front) art.front(g, cx, clock, view);
     E.vignette(g);
+    Hud.drawArrows(g, Bt.arrows(), clock);
   };
-  // Effets en cours, au-dessus du joueur : nom, couleur et temps restant.
+  // Flèches vers les ennemis hors champ (et vers un boss qui entre).
+  Bt.arrows = function () {
+    const foes = [];
+    for (const e of W.enemies) if (!e.dead) foes.push({ x: e.x, alt: e.alt, h: e.h, fly: !!e.def.fly, kind: e.mini ? 'boss' : e.elite || e.type === 'goldbat' ? 'elite' : 'normal', age: e.age });
+    if (W.boss && W.boss.state !== 'dead') foes.push({ x: W.boss.x, alt: W.boss.alt, h: W.boss.h, kind: 'boss' });
+    return Hud.arrows(foes, { cam: camX(), VW: E.VW, GY: E.GY, S: E.S || 1, W: E.W, H: E.H, safeL: E.safeL, safeR: E.safeR });
+  };
+  // Effets en cours, sur le joueur : une lueur de leur couleur (et la glace). Noms et durées sont affichés en haut de l'écran.
   function drawStatus(g, clock) {
     const list = Status.list(PL.fx);
     if (!list.length || PL.dead) return;
-    const GY = E.GY, base = GY - PL.alt - 74;
-    if (Status.has(PL.fx, 'freeze')) { // pris dans la glace
+    const GY = E.GY;
+    if (Status.has(PL.fx, 'freeze')) {
       rr(g, PL.x - 21, GY - PL.alt - 52, 42, 54, 8); g.fillStyle = 'rgba(170,230,255,0.35)'; g.fill(); g.strokeStyle = '#d9f6ff'; g.lineWidth = 2; g.stroke();
     }
-    list.forEach((f, i) => {
-      const y = base - i * 17, w = 96, x = Math.min(camX() + E.VW - w / 2 - 4, Math.max(camX() + w / 2 + 4, PL.x));
-      glowAt(g, f.def.col, PL.x, GY - PL.alt - 24, 30, 0.2 + 0.08 * Math.sin(clock * 8));
-      g.fillStyle = 'rgba(5,1,18,0.8)'; g.fillRect(x - w / 2, y - 11, w, 15);
-      g.fillStyle = f.def.col; g.fillRect(x - w / 2, y + 2, w * Math.max(0, f.part), 2);
-      g.font = `800 10px ${FONT}`; g.textAlign = 'center'; g.fillText(f.def.name, x, y);
-    });
+    for (const f of list) glowAt(g, f.def.col, PL.x, GY - PL.alt - 24, 30, 0.2 + 0.08 * Math.sin(clock * 8));
   }
   // Blocs solides et dangers de la map. Rouge et orange : ce qui blesse.
   function drawTerrain(g, clock, ac) {

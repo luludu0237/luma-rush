@@ -33,3 +33,6 @@ couvre les ennemis hors écran ou coincés, les plateformes, les maps toutes les
 
 `tests/foret.test.js` (4.0, lot 2) charge la vraie Forêt : carte, 4 ennemis, effets, Gardien des Racines, calendrier
 des boss, sauvegarde, traductions et pixel art (aucune pose rognée).
+
+`tests/mobile.test.js` : caméra, visée assistée, commandes tactiles, flèches, icônes d'effets, dard, verrou du héros et du
+bureau validés. `node tests/mobile-chrome.js` rejoue le tout dans Chrome avec de vrais événements tactiles sur 8 écrans.

@@ -82,7 +82,15 @@
   let nodes = {}, layout = null, editing = false, selected = 'stick', stickPtr = null, kind = 'battle';
   const downBy = new Map(); // un seul doigt par bouton : pas de double commande
   C.layout = () => layout;
-  function resetStick() { stickPtr = null; Bt.setStick(0, 0); if (nodes.stick) nodes.stick.firstChild.style.transform = ''; }
+  function resetStick() { stickPtr = null; Bt.setStick(0, 0); if (!nodes.stick) return; nodes.stick.firstChild.style.transform = ''; nodes.stick.classList.remove('press'); placeStick(); }
+  // Joystick flottant : sa base vient sous le doigt (sans sortir de l'écran), puis retourne à sa place au relâchement.
+  function placeStick(at) {
+    if (!layout || !layout.stick) return;
+    const p = layout.stick, r = p.d / 2;
+    const x = at ? Math.min(E.W * 0.5 - r, Math.max(E.safe.l + 4 + r, at.clientX)) : p.x, y = at ? Math.min(E.H - E.safe.b - 4 - r, Math.max(r, at.clientY)) : p.y;
+    nodes.stick.style.left = x - r + 'px'; nodes.stick.style.top = y - r + 'px';
+    stickBox = at ? { left: x - r, top: y - r, width: p.d } : null;
+  }
   C.release = function () { if (nodes.stick) resetStick(); downBy.clear(); for (const id in nodes) nodes[id].classList.remove('press'); };
 
   C.mount = function (edit, mode) {
@@ -94,6 +102,8 @@
       button('runSlide', 'tc-run tc-slide', 'GLISSE', 'Glisser');
       button('runJump', 'tc-run tc-hop', 'SAUT', 'Sauter');
     } else {
+      // Zone du joystick flottant, ajoutée en premier : les boutons placés dessus restent prioritaires.
+      if (!editing && save.opts.floatStick !== false) { const zone = el('div', 'tc-zone'); zone.setAttribute('aria-hidden', 'true'); root.append(zone); bind('stick', zone, true); }
       const stick = el('div', 'tc-stick'); stick.append(el('div', 'knob')); stick.setAttribute('aria-label', 'Joystick de déplacement'); make('stick', stick);
       button('attack', 'tc-attack', '⚔', 'Attaque'); nodes.attack.append(el('small', null, 'ATTAQUE')); button('jump', 'tc-jump', 'SAUT', 'Saut'); button('dash', 'tc-dash', 'ESQUIVE', 'Esquive');
     }
@@ -140,7 +150,7 @@
     if (id === 'runJump') Run.releaseJump(); else if (id === 'runSlide') Run.releaseSlide();
     else if (id === 'jump') Bt.releaseJump(); else if (id === 'attack') Bt.releaseAttack();
   }
-  function bind(id, node) {
+  function bind(id, node, floating) {
     node.addEventListener('contextmenu', e => e.preventDefault());
     node.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation();
@@ -149,9 +159,9 @@
       // Pendant le décompte de reprise, le joystick est déjà pris en compte : le doigt posé n'a pas à être relevé.
       const st = LR.UI.state();
       if (st !== 'play' && !(id === 'stick' && st === 'resume')) return;
-      node.classList.add('press');
+      if (id !== 'stick') node.classList.add('press');
       // Le dernier doigt posé prend le joystick : un relâchement perdu par le téléphone ne le bloque plus.
-      if (id === 'stick') { stickPtr = e.pointerId; stickBox = null; moveStick(e); return; }
+      if (id === 'stick') { stickPtr = e.pointerId; nodes.stick.classList.add('press'); stickBox = null; if (floating) placeStick(e); moveStick(e); return; }
       // isPrimary = aucun autre doigt à l'écran : un appui encore mémorisé est donc un relâchement perdu.
       if (downBy.has(id) && e.isPrimary) { downBy.delete(id); releaseControl(id); }
       if (downBy.has(id)) return;
@@ -160,7 +170,7 @@
     node.addEventListener('pointermove', e => { if (editing) drag(id, e); else if (id === 'stick' && e.pointerId === stickPtr) moveStick(e); });
     const up = e => {
       if (editing) { endDrag(e); return; }
-      if (id === 'stick') { if (e.pointerId === stickPtr) { node.classList.remove('press'); resetStick(); } return; }
+      if (id === 'stick') { if (e.pointerId === stickPtr) resetStick(); return; }
       if (downBy.get(id) !== e.pointerId) return;
       downBy.delete(id); node.classList.remove('press'); releaseControl(id);
     };

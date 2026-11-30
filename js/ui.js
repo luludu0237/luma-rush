@@ -399,7 +399,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; $('assistChk').checked = save.opts.assist; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -522,6 +522,7 @@
     if (m === 'run' && isTouch && E.H > E.W * 1.2 && !rotateTipShown) { rotateTipShown = true; UI.toast('Astuce : en paysage, le RUN est affiché plus grand', '↻'); }
     E.music.hot = true; E.music.boss = false;
     for (const k in hudCache) delete hudCache[k];
+    clearFx();
   }
   // Barre de compétences au clavier / en RUN ; joystick et boutons personnalisables en BATTLE tactile.
   // Mode dont les boutons sont à l'écran (null : clavier, souris ou RUN sans boutons).
@@ -553,6 +554,7 @@
   };
   $('settleBtn').onclick = () => { settleSaved(); RENDER.hub(); openReveals(); };
   function toMenu() {
+    clearFx();
     C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
     mode = null; state = 'menu'; Run.start(true); E.override = null; E.setZone(0, true); E.music.hot = false; E.music.boss = false;
@@ -671,6 +673,28 @@
   const again = () => { if (overReady && state === 'over' && !$('reveal').classList.contains('on')) startGame(mode, lastOpts); };
 
   // ───────────── HUD ─────────────
+  // Icônes des effets : une par effet, jauge circulaire et secondes restantes ; à la fin, elle rétrécit et disparaît.
+  const fxNodes = new Map();
+  function syncFx(list) {
+    const host = $('hFx'), alive = new Set();
+    for (const f of list) {
+      alive.add(f.id);
+      let n = fxNodes.get(f.id);
+      if (!n) {
+        const box = el('div', 'fx'), ring = el('i'), img = LR.Pixel.toCanvas(LR.BattleHud.icon(f.id, f.col)), secs = el('b');
+        ring.append(img, secs); box.append(ring, el('small', null, f.name)); box.style.setProperty('--c', f.col); box.title = f.name; host.append(box);
+        fxNodes.set(f.id, (n = { box, secs, p: -1, s: '' }));
+        for (const o of fxNodes.values()) o.box.classList.toggle('named', o === n);
+        setTimeout(() => box.classList.remove('named'), 2000);
+      }
+      const p = Math.max(0, Math.round(f.part * 50) * 2), s = String(Math.max(1, Math.ceil(f.left)));
+      if (n.p !== p) { n.p = p; n.box.style.setProperty('--p', p); }
+      if (n.s !== s) { n.s = s; n.secs.textContent = s; }
+      n.box.classList.toggle('ending', f.left < 0.8);
+    }
+    for (const [id, n] of fxNodes) if (!alive.has(id)) { fxNodes.delete(id); n.box.classList.add('gone'); setTimeout(() => n.box.remove(), 340); }
+  }
+  function clearFx() { fxNodes.clear(); $('hFx').textContent = ''; }
   const hudCache = {};
   const setT = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
   const POWC = { shield: ['#4dffb8', 'rpg:25'], magnet: ['#b18cff', 'v:magnet'], hyper: ['#ff9f1c', 'v:hyper'], x2: ['#3ef2ff', null], star: ['#ffe14d', null] };
@@ -695,6 +719,7 @@
       setT('thL', tap ? 'TOUCHE : SAUTER · MAINTIENS : GLISSER' : '▼ GLISSER'); setT('thR', tap ? '' : 'SAUTER ▲');
     } else {
       const h = Bt.hud();
+      syncFx(h.fx);
       setT('hScore', fmt(h.score)); setT('hMult', 'V' + h.wave); setT('hCoins', fmt(h.coins));
       setT('hSub', (h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`) + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : ''));
       const bar = $('hWave'), done = h.boss || !h.waveTotal ? -1 : Math.max(0, Math.min(100, Math.round((1 - h.left / h.waveTotal) * 100)));
@@ -884,6 +909,8 @@
   $('feedbackBtn').onclick = () => openFeedback();
   $('fbBack').onclick = back;
   $('perfChk').onchange = e => { save.opts.perf = e.target.checked; lastStats = null; samples = []; sampleT = 0; $('perf').hidden = true; P.persist(); };
+  $('assistChk').onchange = e => { save.opts.assist = e.target.checked; P.persist(); };
+  $('floatChk').onchange = e => { save.opts.floatStick = e.target.checked; P.persist(); };
   $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
   $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };

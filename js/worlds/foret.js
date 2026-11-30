@@ -108,8 +108,13 @@
     draw(g, e, clock) { art(e, 'sporeur', e.state === 'wind' ? 'wind' : e.state === 'spit' ? 'spit' : walking(e) ? 'walk' + (Math.floor(e.t * 5) % 2) : 'walk0')(g, clock); },
   });
 
+  // Dard lancé : visée annoncée puis figée, portée et vitesse limitées. Un seul à la fois pour tout l'essaim.
+  const DART = (W.DART = { aim: 0.7, lock: 0.4, speed: 330, life: 1.15, min: 120, max: 340, first: 2.4, every: 3.8 });
+  const dartBusy = api => B.hz.some(h => h.skin === 'dart') || api.world.enemies.some(o => !o.dead && o.state === 'aimdart');
+  const tail = e => ({ x: e.x + e.facing * 16, alt: e.alt - 4 });
+
   W.enemy('guepe', {
-    def: { name: 'Guêpe-épine', hp: 18, speed: 165, dmg: 1, cost: 1, from: 2, w: 40, h: 28, fly: true, coins: 2, score: 140, desc: 'Pique en piqué et te ralentit' },
+    def: { name: 'Guêpe-épine', hp: 18, speed: 165, dmg: 1, cost: 1, from: 2, w: 40, h: 28, fly: true, coins: 2, score: 140, desc: 'Pique en piqué, ralentit et lance son dard' },
     ai(e, dt, api) {
       const P = api.player, dx = gap(api, e), side = Math.sign(dx) || 1;
       e.touchFx = e.state === 'charge' ? 'slow' : null;
@@ -122,12 +127,39 @@
         if (e.stT > 0.55) { e.state = 'move'; e.diveT = 2.6; }
         return;
       }
+      if (e.state === 'aimdart') {
+        if (!api.onScreen(e.x)) { e.state = 'move'; return; } // sortie de l'écran : le tir est annulé
+        if (e.stT < DART.lock) { // la visée suit le joueur, puis se fige : il reste le temps de s'écarter
+          const from = tail(e), ax = P.x - from.x, aa = P.alt + 22 - from.alt, d = Math.hypot(ax, aa) || 1;
+          e.aimX = ax / d; e.aimA = aa / d;
+        }
+        if (e.stT > DART.aim) {
+          const from = tail(e);
+          B.orb(from.x, from.alt, e.aimX * DART.speed, e.aimA * DART.speed, { r: 6, life: DART.life, skin: 'dart' });
+          E.sfx('dart'); e.state = 'thrown'; e.stT = 0;
+        }
+        return;
+      }
+      if (e.state === 'thrown') { if (e.stT > 0.4) { e.state = 'move'; e.dartT = DART.every; e.diveT = Math.max(e.diveT || 0, 1.4); } return; }
       let tx = P.x - side * 140;
       if (tx !== api.inArena(tx, e.w)) tx = P.x + side * 140;
       api.fly(e, dt, tx, P.alt + 105, e.speed);
+      const far = Math.hypot(dx, P.alt + 22 - e.alt);
+      // Jamais depuis hors champ, à bout portant, sur un joueur immobilisé, ni pendant qu'un autre dard est en route.
+      if (e.inside && api.onScreen(e.x) && far > DART.min && far < DART.max && cool(e, 'dartT', dt, DART.first) && !api.pinned() && !dartBusy(api)) {
+        e.state = 'aimdart'; e.stT = 0; e.facing = side; E.sfx('buzz'); return;
+      }
       if (e.inside && Math.abs(dx) < 260 && cool(e, 'diveT', dt, 1.6)) { e.state = 'atk'; e.stT = 0; }
     },
-    draw(g, e, clock) { art(e, 'guepe', e.state === 'atk' ? 'aim' : e.state === 'charge' ? 'dive' : 'fly' + (Math.floor(e.t * 16) % 2), { rot: e.state === 'charge' ? e.facing * 0.35 : 0 })(g, clock); },
+    draw(g, e, clock) {
+      const pose = e.state === 'atk' ? 'aim' : e.state === 'charge' ? 'dive' : e.state === 'aimdart' ? 'throw0' : e.state === 'thrown' ? 'throw1' : 'fly' + (Math.floor(e.t * 16) % 2);
+      if (e.state === 'aimdart' && !e.dead) { // ligne de visée : pointillés qui suivent, trait plein une fois figée
+        const from = tail(e), locked = e.stT >= DART.lock, len = 120;
+        g.strokeStyle = B.DANGER; g.lineWidth = locked ? 2.5 : 1.5; g.globalAlpha = locked ? 0.9 : 0.5; if (!locked) g.setLineDash([6, 7]);
+        g.beginPath(); g.moveTo(from.x, E.GY - from.alt); g.lineTo(from.x + e.aimX * len, E.GY - from.alt - e.aimA * len); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      }
+      art(e, 'guepe', pose, { rot: e.state === 'charge' ? e.facing * 0.35 : e.state === 'aimdart' ? -e.facing * 0.22 : e.state === 'thrown' ? e.facing * 0.2 : 0 })(g, clock);
+    },
   });
 
   // Mini-boss des vagues 3 et 8 : versions géantes des ennemis de la forêt.

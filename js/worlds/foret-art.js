@@ -256,13 +256,18 @@
     for (const [x, y] of [[11, 9], [17, 7], [20, 8], [24, 6]]) g.ellipse(x, y + low, 1.5, 1, C.mossL);
     return g.outline(INK);
   };
-  // Guêpe-épine : volante, son dard ralentit. pose : 'fly0', 'fly1', 'aim', 'dive'.
+  // Guêpe-épine : volante, son dard ralentit. pose : 'fly0', 'fly1', 'aim', 'dive', 'throw0' (arme le dard), 'throw1' (l'a lancé).
   S_.guepe = pose => {
     const g = P.make(32, 28, 1, 2), up = pose === 'fly1' || pose === 'dive';
     const wing = (x, y) => { g.ellipse(x, y, up ? 3 : 7, up ? 6 : 3, '#bfe9e0'); g.line(x - 2, y + 1, x + 2, y - 1, '#7fb8b4'); };
     wing(11, up ? 6 : 8);
-    const tail = pose === 'aim' ? [[10, 15], [14, 21]] : [[9, 14], [2, 17]];
-    g.line(tail[0][0], tail[0][1], tail[1][0], tail[1][1], '#e9d9ee', 3, 1); g.set(tail[1][0], tail[1][1], C.red);
+    // Lancer : l'abdomen se replie vers l'avant, le dard luit ; une fois parti, il manque au bout de l'abdomen.
+    const curl = pose === 'throw0' || pose === 'throw1';
+    const tail = pose === 'aim' ? [[10, 15], [14, 21]] : curl ? [[11, 16], [20, 21]] : [[9, 14], [2, 17]];
+    if (curl) g.line(7, 15, 12, 20, '#c9d63a', 4, 3);
+    if (pose === 'throw1') { g.line(tail[0][0], tail[0][1], 16, 20, '#e9d9ee', 3, 2); for (const y of [18, 21, 23]) g.line(21, y, 27, y, '#e9d9ee'); }
+    else { g.line(tail[0][0], tail[0][1], tail[1][0], tail[1][1], '#e9d9ee', 3, 1); g.set(tail[1][0], tail[1][1], C.red); }
+    if (pose === 'throw0') g.rect(tail[1][0] + 1, tail[1][1] - 1, 3, 3, C.red).set(tail[1][0] + 2, tail[1][1], C.white);
     g.ellipse(10, 13, 6, 4.5, '#c9d63a'); for (const x of [7, 11]) g.rect(x, 8, 2, 11, '#2c2a14');
     g.ellipse(17, 12, 4, 4, '#3d5a22').ellipse(22, 10, 4.5, 4, '#2c3f1a');
     g.rect(23, 8, 3, 3, pose === 'aim' || pose === 'dive' ? C.red : C.amber).set(23, 8, C.white);

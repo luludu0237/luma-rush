@@ -148,19 +148,24 @@
   function baseLayout(w, h, safe, mode, scale) {
     if (mode === 'run') return runLayout(w, h, safe, scale);
     const k = clamp(Math.min(w, h) / 390, 0.8, 1.35), size = (base, lo, hi) => Math.max(I.MIN_TARGET, Math.round(clamp(base * k, lo, hi) * scale));
-    const st = size(112, 92, 150), at = size(76, 62, 96), ju = size(62, 52, 80), da = size(54, 46, 70), sk = size(48, I.MIN_TARGET, 60);
+    const st = h > w ? size(116, 96, 150) : size(112, 92, 150), // en paysage, la hauteur manque : taille inchangée
+      at = size(84, 70, 104), ju = size(70, 58, 88), da = size(62, 54, 80), sk = size(50, I.MIN_TARGET, 62);
     const m = 14, gap = 10, bottom = h - safe.b - m, left = safe.l + m, right = w - safe.r - m;
     const o = {};
     o.stick = { x: left + 4 + st / 2, y: bottom - st / 2, d: st };
     o.attack = { x: right - at / 2, y: bottom - at / 2 - 4, d: at };
     o.jump = { x: o.attack.x - at / 2 - gap - ju / 2, y: bottom - ju / 2 - 6, d: ju };
     o.dash = { x: o.jump.x - ju / 2 - gap - da / 2, y: bottom - da / 2, d: da };
+    // Portrait : l'esquive se place au-dessus, entre saut et attaque. Les trois boutons suivent l'arc du pouce
+    // et le joystick garde toute sa place, même sur un écran de 320 px.
+    if (h > w) o.dash = { x: o.attack.x - at / 2 - 2, y: o.attack.y - at / 2 - gap - da / 2 + 6, d: da };
     const row = 3 * sk + 2 * gap, x0 = o.stick.x + st / 2 + gap, x1 = o.dash.x - da / 2 - gap;
     if (w > h && x1 - x0 >= row) { // paysage : les compétences au centre, entre les deux pouces
       const start = (x0 + x1 - row) / 2;
       for (let i = 0; i < 3; i++) o['skill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y: bottom - sk / 2, d: sk };
     } else { // portrait (ou paysage étroit) : rangée au-dessus des boutons d'action
-      const y = bottom - Math.max(st, at + 4) - gap - sk / 2;
+      const top = Math.min(bottom - Math.max(st, at + 4), o.dash.y - da / 2); // au-dessus de la plus haute commande
+      const y = top - gap - sk / 2;
       for (let i = 0; i < 3; i++) o['skill' + (i + 1)] = { x: right - sk / 2 - (2 - i) * (sk + gap), y, d: sk };
     }
     return o;
