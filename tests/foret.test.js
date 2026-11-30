@@ -16,7 +16,7 @@ function game({ VW = 640, GY = 748, seed = 7 } = {}) {
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const banners = [];
-  const LR = { D: L, E, I, Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }),
+  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }),
     UI: absorb({ banner: (a, b) => banners.push([a, b]) }), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
   for (const f of ['js/bosses.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();

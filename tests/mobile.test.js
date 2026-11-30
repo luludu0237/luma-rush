@@ -13,7 +13,7 @@ function game({ VW = 640, GY = 748, touch = false, assist = true, forest = true,
   const save = L.freshSave(), mods = L.mods(save, 'luma'); save.opts.assist = assist;
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const LR = { D: L, E, I, Maps, Camera, Status, Pixel, BattleHud: Hud, ForetArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
+  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, BattleHud: Hud, ForetArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
   for (const f of ['js/bosses.js', 'js/worlds.js', ...(forest ? ['js/worlds/foret.js'] : []), 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   const W = Bt.get(), PL = Bt.player(); W.phase = 'preview';

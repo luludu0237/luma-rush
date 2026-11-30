@@ -94,8 +94,64 @@
     }
     return { id, score: Math.round(score * 10) / 10, gain, reason };
   };
-  // Classe les bonus proposés ; en cas d'égalité, l'ordre proposé est conservé.
-  B.recommend = (s, offered) => offered.map((b, i) => Object.assign(B.evaluate(s, b.id || b), { i })).sort((a, b) => b.score - a.score || a.i - b.i);
+  // ───────────── Journal de la partie : uniquement des mesures prises en jeu ─────────────
+  const blank = () => ({ taken: {}, lost: 0, hits: 0, dealt: 0, fightT: 0, moveT: 0, dashes: 0, kills: 0, killT: 0 });
+  B.newLog = () => ({ cur: blank(), waves: [] });
+  B.logHurt = (log, n, key) => { const w = log.cur; w.lost += n; w.hits++; w.taken[key] = (w.taken[key] || 0) + n; };
+  B.logDeal = (log, n) => { if (n > 0) log.cur.dealt += n; };
+  B.logTick = (log, dt, fighting, moving) => { if (fighting) { log.cur.fightT += dt; if (moving) log.cur.moveT += dt; } };
+  B.logDash = log => { log.cur.dashes++; };
+  // Temps entre le premier coup reçu par un ennemi et sa mort : la vraie mesure de « dégâts suffisants ».
+  B.logKill = (log, t) => { if (t >= 0) { log.cur.kills++; log.cur.killT += t; } };
+  // Fin de vague : on garde les 3 dernières.
+  B.logClose = (log, wave) => { log.waves.push(Object.assign(log.cur, { wave })); if (log.waves.length > 3) log.waves.shift(); log.cur = blank(); };
+  // Ancienne reprise ou donnée abîmée : journal neuf plutôt qu'une erreur.
+  B.logFrom = v => (v && v.cur && Array.isArray(v.waves) ? v : B.newLog());
+
+  // Synergie active → bonus de vague qui la renforce.
+  const SYN_BOOST = { arsenal: 'power', duelliste: 'power', colosse: 'vital', forteresse: 'vital', gardien: 'focus', tempo: 'rate' };
+  const OFFENSE = ['power', 'rate', 'crit'], DEFENSE = ['vital', 'heal', 'leech'], SLOW_KILL = 2.5;
+  // Lecture des vagues jouées. Le style n'est pas conclu sous 8 s de combat mesuré.
+  B.read = (log, s) => {
+    const out = { lines: [], offense: 1, defense: 1, mobility: 1, top: null, killT: null, style: null, syn: [] };
+    if (!log || !log.waves.length) return out;
+    const last = log.waves[log.waves.length - 1], sum = { taken: {}, lost: 0, dealt: 0, fightT: 0, moveT: 0, dashes: 0, kills: 0, killT: 0 };
+    for (const w of log.waves) { for (const k in w.taken) sum.taken[k] = (sum.taken[k] || 0) + w.taken[k]; for (const k of ['lost', 'dealt', 'fightT', 'moveT', 'dashes', 'kills', 'killT']) sum[k] += w[k] || 0; }
+    const top = Object.entries(sum.taken).sort((a, b) => b[1] - a[1])[0];
+    if (top) out.top = { key: top[0], hp: top[1] };
+    if (last.lost >= 2 || last.lost >= s.maxHp * 0.4) { out.defense = 1.35; out.lines.push({ k: 'hurt', lost: last.lost, top: out.top }); }
+    else if (last.lost === 0 && last.fightT >= 8) { out.offense = 1.15; out.defense = 0.8; out.lines.push({ k: 'clean' }); }
+    // Au moins 4 éliminations mesurées ; au-delà de 2,5 s sous les coups, les ennemis tombent trop lentement.
+    if (sum.kills >= 4) {
+      out.killT = Math.round(sum.killT / sum.kills * 10) / 10;
+      if (out.killT > SLOW_KILL) { out.offense = Math.max(out.offense, 1.3); out.lines.push({ k: 'slow', killT: out.killT }); }
+    }
+    if (sum.fightT >= 8) {
+      const move = sum.moveT / sum.fightT, perMin = sum.dashes / (sum.fightT / 60);
+      out.style = move >= 0.6 || perMin >= 6 ? 'mobile' : move < 0.3 ? 'pose' : 'mixte';
+      if (out.style === 'mobile' && s.boost.speed > 1) { out.mobility = 1.3; out.lines.push({ k: 'fast' }); }
+      else if (out.style === 'pose' && out.defense > 1) { out.mobility = 1.25; out.lines.push({ k: 'still' }); }
+    }
+    out.syn = (s.mods.synergies || []).filter(id => SYN_BOOST[id]);
+    return out;
+  };
+  // Classe les bonus proposés ; en cas d'égalité, l'ordre proposé est conservé. log : journal de la partie (facultatif).
+  B.recommend = (s, offered, log) => {
+    const r = log ? B.read(log, s) : null;
+    return offered.map((b, i) => {
+      const e = Object.assign(B.evaluate(s, b.id || b), { i });
+      if (!r || e.score <= 0) return e;
+      const k = OFFENSE.includes(e.id) ? r.offense : DEFENSE.includes(e.id) ? r.defense : e.id === 'swift' ? r.mobility : 1;
+      const syn = r.syn.find(id => SYN_BOOST[id] === e.id);
+      e.score = Math.round(e.score * k * (syn ? 1.15 : 1) * 10) / 10;
+      // L'explication cite la mesure qui a fait monter ce bonus.
+      if (k > 1 && DEFENSE.includes(e.id) && r.top) e.why = { k: 'hurt', top: r.top };
+      else if (k > 1 && OFFENSE.includes(e.id) && r.lines.some(l => l.k === 'slow')) e.why = { k: 'slow', killT: r.killT };
+      else if (k > 1 && e.id === 'swift') e.why = { k: r.style === 'mobile' ? 'fast' : 'still' };
+      else if (syn) e.why = { k: 'syn', syn };
+      return e;
+    }).sort((a, b) => b.score - a.score || a.i - b.i);
+  };
 
   // ───────────── Reliques ─────────────
   B.EFFECT_NAMES = { dmg: 'Dégâts', hp: 'Points de vie', speed: 'Vitesse', cd: 'Recharge', shield: 'Bouclier', coins: 'Éclats', xp: 'Expérience' };
@@ -167,6 +223,27 @@
   B.compare = (save, from, to, ctx) => {
     const a = B.stats(save, from, ctx), b = B.stats(save, to, ctx);
     return b.map((row, i) => ({ key: row[0], name: row[1], from: a[i][2], to: row[2], unit: row[3], delta: row[2] - a[i][2], better: row[0] === 'cd' ? row[2] < a[i][2] : row[2] > a[i][2] })).filter(r => r.delta !== 0);
+  };
+
+  // Équipement obtenu en plaçant une relique dans un emplacement (elle quitte l'autre si besoin).
+  B.placed = (relics, slot, id) => { const to = relics.slice(); const o = to.indexOf(id); if (o >= 0) to[o] = to[slot] || null; to[slot] = id; return to; };
+  // Meilleur gain possible en équipant cette relique, par rapport à l'équipement actuel. gain 0 : déjà équipée ou équivalente.
+  B.swapGain = (save, id, ctx) => {
+    const slots = D.relicSlots(save), now = B.score(save, save.relics, ctx);
+    if (save.relics.slice(0, slots).includes(id)) return { gain: 0, slot: -1, on: true };
+    let best = { gain: -Infinity, slot: 0, on: false };
+    for (let i = 0; i < slots; i++) { const g = B.score(save, B.placed(save.relics, i, id), ctx) - now; if (g > best.gain) best = { gain: Math.round(g * 100) / 100, slot: i, on: false }; }
+    return best;
+  };
+  // Synergies gagnées ou perdues en passant d'un équipement à un autre.
+  B.synergyDiff = (save, from, to, ctx) => {
+    const c = ctxOf(save, ctx), a = D.mods(save, c.charId, from, c.weaponId).synergies, b = D.mods(save, c.charId, to, c.weaponId).synergies;
+    return { gained: b.filter(x => !a.includes(x)), lost: a.filter(x => !b.includes(x)) };
+  };
+  // Place de la relique parmi celles du même effet (1 = la plus forte) et valeurs possibles par rareté.
+  B.rank = it => {
+    const same = D.ITEMS.filter(x => x.eff === it.eff), vals = D.EFFECT[it.eff].vals;
+    return { place: 1 + same.filter(x => x.val > it.val).length, of: same.length, max: vals[vals.length - 1], vals };
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = B;

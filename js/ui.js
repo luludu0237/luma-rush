@@ -1112,19 +1112,30 @@
   function showBoosts() {
     state = 'modal'; releaseInputs();
     const h = Bt.hud(); $('boostTitle').textContent = `VAGUE ${h.wave} TERMINÉE`;
-    const offered = Bt.offerBoosts(), build = Bt.buildState(), ranked = Bd.recommend(build, offered), best = ranked[0] && ranked[0].score > 0 ? ranked[0].id : null;
-    renderAdvice($('boostAdvice'), build);
+    const offered = Bt.offerBoosts(), build = Bt.buildState(), ranked = Bd.recommend(build, offered, Bt.log()), best = ranked[0] && ranked[0].score > 0 ? ranked[0].id : null;
+    renderAdvice($('boostAdvice'), build, Bd.read(Bt.log(), build));
     const host = $('boostList'); host.textContent = '';
     for (const b of offered) {
       const r = ranked.find(x => x.id === b.id), btn = el('button', b.id === best ? 'best' : '');
       if (b.id === best) btn.append(el('em', 'tag', '★ CONSEILLÉ'));
-      btn.append(E.iconEl(b.icon, 48), el('b', null, b.name), el('small', null, b.text), el('span', 'gain', r.gain), el('span', 'why', r.reason));
+      btn.append(E.iconEl(b.icon, 48), el('b', null, b.name), el('small', null, b.text), el('span', 'gain', r.gain), el('span', 'why', r.why ? whyText(r.why) : r.reason));
       btn.onclick = () => { E.sfx('power'); Bt.pickBoost(b.id); show(null); state = 'play'; };
       host.append(btn);
     }
     show('boost');
   }
-  function renderAdvice(host, build) {
+  // Nom lisible d'une source de dégâts du journal (js/build.js).
+  const srcName = k => k.startsWith('boss:') ? k.slice(5) : k === 'effet' ? 'poison et brûlure' : k === 'piege' ? 'pièges et projectiles' : k === 'coup' ? 'coups divers' : (D.ENEMIES[k] || {}).name || k;
+  const dec = v => v.toFixed(1).replace('.', ',');
+  const STYLE_NAME = { mobile: 'en mouvement', pose: 'posé', mixte: 'mixte' };
+  function whyText(w) {
+    if (w.k === 'hurt') return `Mesuré : ${srcName(w.top.key)} t’a coûté le plus de PV.`;
+    if (w.k === 'slow') return `Mesuré : un ennemi tient ${dec(w.killT)} s en moyenne sous tes coups.`;
+    if (w.k === 'fast') return 'Mesuré : tu joues en mouvement, la vitesse te sert.';
+    if (w.k === 'still') return 'Mesuré : tu restes souvent sur place et tu encaisses. Plus de vitesse aide à esquiver.';
+    return `Renforce ta synergie ${synName(w.syn)}.`;
+  }
+  function renderAdvice(host, build, read) {
     host.textContent = '';
     const t = Bd.threat(build.wave), diag = Bd.diagnose(build);
     const next = [`Prochaine vague ${t.wave}`, t.boss ? 'un boss arrive' : `${t.count} ennemis`, t.mini ? 'mini-boss' : '', !t.boss && t.turret ? 'pylônes à laser' : '', t.harder ? 'ils frappent plus fort' : ''].filter(Boolean).join(' · ');
@@ -1133,6 +1144,12 @@
     for (const v of diag.strong) tags.append(el('span', 'good', v));
     for (const v of diag.weak) tags.append(el('span', 'bad', v));
     host.append(tags);
+    for (const l of (read && read.lines) || []) {
+      const text = l.k === 'hurt' ? `Vague précédente : −${l.lost} PV, surtout ${srcName(l.top.key)}` : l.k === 'clean' ? 'Vague précédente sans dégât : tu peux miser sur l’attaque'
+        : l.k === 'slow' ? `Ennemis lents à tomber : ${dec(l.killT)} s en moyenne sous tes coups` : l.k === 'fast' ? 'Tu joues en mouvement : la vitesse paie' : 'Tu restes sur place en encaissant : bouge davantage';
+      host.append(el('p', 'adv-log' + (l.k === 'hurt' || l.k === 'slow' ? ' alert' : ''), text));
+    }
+    if (read && read.killT !== null && read.style) host.append(el('p', 'adv-dps', `Mesuré sur les dernières vagues : un ennemi tombe en ${dec(read.killT)} s · style ${STYLE_NAME[read.style]}`));
     if (build.mods.synergies.length) host.append(el('p', 'adv-syn', `Synergies actives : ${build.mods.synergies.map(synName).join(' · ')}`));
   }
   const synName = id => (D.RELIC_SYNERGIES.concat(D.WEAPON_SYNERGIES).find(x => x.id === id) || {}).name || id;
@@ -1185,6 +1202,7 @@
       if (on >= 0) marks.append(el('em', 'on', `Emplacement ${on + 1}`));
       if (advised.includes(it.id)) marks.append(el('em', 'adv', '★ CONSEILLÉE'));
       if (info.boosted) marks.append(el('em', 'aff', 'AFFINITÉ'));
+      if (on < 0) { const g = Bd.swapGain(save, it.id, ctx); marks.append(g.gain > 0.5 ? el('em', 'up', '▲ MIEUX') : g.gain < -0.5 ? el('em', 'down', '▼ MOINS BIEN') : el('em', 'same', '= ÉQUIVALENTE')); }
       row.append(E.iconEl('rpg:' + it.idx, 36), body, marks);
       row.onclick = () => { E.sfx('click'); relicPick = it.id; RENDER.relics(); $('relicDetail').scrollIntoView({ block: 'nearest' }); };
       list.append(row);
@@ -1197,6 +1215,8 @@
     const info = Bd.info(save, it, ctx), head = el('div', 'rd-head'), title = el('div');
     title.append(el('b', null, it.name), el('span', 'rlabel r-' + it.rarity, RNAME(it.rarity)), el('p', null, info.text + (info.boosted ? ' (affinité comprise)' : '')));
     head.append(E.iconEl('rpg:' + it.idx, 56), title); box.append(head);
+    const rk = Bd.rank(it), unit = it.eff === 'hp' ? ' PV' : ' %';
+    box.append(el('p', 'hint', `Rang ${rk.place} sur ${rk.of} reliques ${Bd.EFFECT_NAMES[it.eff]} · selon la rareté : ${rk.vals.join(' / ')}${unit}`));
     const lines = (cls, mark, arr) => { const ul = el('ul', cls); for (const v of arr) { const li = el('li'); li.append(el('i', null, mark), el('span', null, v)); ul.append(li); } return ul; };
     box.append(el('h4', null, 'Avantages'), lines('pros', '✓', info.pros), el('h4', null, 'Limites'), lines('cons', '✕', info.cons));
     const syn = el('ul', 'syn');
@@ -1211,6 +1231,9 @@
       const table = el('div', 'stat-lines');
       for (const d2 of diff) table.append(el('span', null, d2.name), el('b', d2.better ? 'up' : 'down', `${d2.from} → ${d2.to}${d2.unit ? ' ' + d2.unit : ''}`));
       cmp.append(diff.length ? table : el('p', 'hint', 'Aucune différence de statistiques.'));
+      const sd = Bd.synergyDiff(save, save.relics, to, ctx);
+      for (const id of sd.gained) cmp.append(el('p', 'syn-up', `Active la synergie ${synName(id)}`));
+      for (const id of sd.lost) cmp.append(el('p', 'syn-down', `Perd la synergie ${synName(id)}`));
       box.append(cmp);
       const b = el('button', 'btn primary', `ÉQUIPER (EMPLACEMENT ${i + 1})`); b.onclick = () => equipRelic(i, it.id); actions.append(b);
     }

@@ -14,7 +14,7 @@ function game(VW = 640, GY = 997) {
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
   let seed = 7;
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // reproductible
-  const LR = { D: L, E, Maps, Camera: require('../js/camera.js'), Status: require('../js/status.js'), P: absorb({ save, game: { id: 't', stats: {} } }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
+  const LR = { D: L, E, Maps, Build: require('../js/build.js'), Camera: require('../js/camera.js'), Status: require('../js/status.js'), P: absorb({ save, game: { id: 't', stats: {} } }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
   load('js/bosses.js', LR, { Math: math });
   load('js/battle.js', LR, { Math: math });
   const Bt = LR.Battle; Bt.start();

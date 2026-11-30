@@ -762,6 +762,7 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .advice p { margin: 0; font-size: 13px; }
 .adv-next { font-weight: 900; color: var(--cyan); } .adv-next.alert { color: #ff8aa6; }
 .adv-dps { color: var(--muted); font-weight: 800; }
+.adv-log { color: #b8f5ff; font-weight: 800; font-size: 12.5px; } .adv-log.alert { color: var(--gold); }
 .adv-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .adv-tags span { padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 800; border: 1px solid; }
 .adv-tags .good { color: #4dffb8; border-color: rgba(77, 255, 184, .5); } .adv-tags .bad { color: var(--gold); border-color: rgba(255, 211, 77, .5); }
@@ -825,3 +826,7 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
   #boost .boosts button > small { display: none; } /* le gain chiffré dit déjà l'effet exact */
   #boost .boosts { gap: 14px; }
 }
+
+/* 4.0 : reliques comparées à l'équipement actuel */
+.relic-marks em.up { color: #4dffb8; } .relic-marks em.down { color: #ff8aa6; } .relic-marks em.same { color: var(--muted); }
+.syn-up { margin: 4px 0 0; color: #4dffb8; font-weight: 800; font-size: 13px; } .syn-down { margin: 4px 0 0; color: #ff8aa6; font-weight: 800; font-size: 13px; }

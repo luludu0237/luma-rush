@@ -3,6 +3,23 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.|Detailed cards, comparison with your gear, synergies gained or lost, and auto-equip.
+Conseils mesurés|Measured advice
+Entre les vagues, les conseils tiennent compte de ta partie : ce qui t’a blessé, le temps que mettent les ennemis à tomber et ton style de jeu.|Between waves, advice takes your game into account: what hurt you, how long enemies take to fall and your play style.
+poison et brûlure|poison and burns
+pièges et projectiles|traps and projectiles
+coups divers|other hits
+en mouvement|on the move
+posé|steady
+mixte|mixed
+Mesuré : tu joues en mouvement, la vitesse te sert.|Measured: you play on the move, speed helps you.
+Mesuré : tu restes souvent sur place et tu encaisses. Plus de vitesse aide à esquiver.|Measured: you often stand still and take hits. More speed helps you dodge.
+Vague précédente sans dégât : tu peux miser sur l’attaque|No damage taken last wave: you can go for offense
+Tu joues en mouvement : la vitesse paie|You play on the move: speed pays off
+Tu restes sur place en encaissant : bouge davantage|You stand still and take hits: move more
+▲ MIEUX|▲ BETTER
+▼ MOINS BIEN|▼ WORSE
+= ÉQUIVALENTE|= EQUAL
 Coursier de lumière, fidèle depuis la première course.|Light courier, loyal since the very first run.
 Polyvalent : recharge des compétences −10 %|All-rounder: skill cooldowns −10%
 Un vieux robot 8-bit qui refuse la retraite.|An old 8-bit robot who refuses to retire.
@@ -1168,6 +1185,14 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^Mesuré : (.+) t’a coûté le plus de PV\.$/, 'Measured: $1 cost you the most HP.'],
+  [/^Mesuré : un ennemi tient (\d+),(\d) s en moyenne sous tes coups\.$/, 'Measured: an enemy lasts $1.$2 s on average under your attacks.', [1, 2]],
+  [/^Renforce ta synergie (.+)\.$/, 'Strengthens your $1 synergy.'],
+  [/^Vague précédente : −(\d+) PV, surtout (.+)$/, 'Last wave: −$1 HP, mostly $2'],
+  [/^Ennemis lents à tomber : (\d+),(\d) s en moyenne sous tes coups$/, 'Enemies fall slowly: $1.$2 s on average under your attacks', [1, 2]],
+  [/^Mesuré sur les dernières vagues : un ennemi tombe en (\d+),(\d) s · style (.+)$/, 'Measured over the last waves: an enemy falls in $1.$2 s · $3 style', [1, 2]],
+  [/^Rang (\d+) sur (\d+) reliques (.+) · selon la rareté : (.+)$/, 'Rank $1 of $2 $3 relics · by rarity: $4', [4]],
+  [/^Active la synergie (.+)$/, 'Activates the $1 synergy'], [/^Perd la synergie (.+)$/, 'Loses the $1 synergy'],
   [/^Fichier « (.+) » préparé : retrouve-le dans tes téléchargements, envoie-le au nouvel appareil, puis touche « Récupérer une sauvegarde » là-bas\.$/, 'File “$1” prepared: find it in your downloads, send it to the new device, then tap “Get a save” there.', [1]],
   [/^Partie enregistrée au début de la vague (\d+)\. Tu peux fermer le jeu et la reprendre plus tard\.$/, 'Game saved at the start of wave $1. You can close the game and resume it later.'],
   [/^NOUVELLE ZONE : (.+)$/, 'NEW AREA: $1'],

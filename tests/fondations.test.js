@@ -13,7 +13,7 @@ function game({ VW = 640, GY = 997, world = false, opts } = {}) {
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // Les tables de données sont partagées : on retire le contenu d'essai de la partie précédente.
   const D = L; delete D.ENEMIES.essai; const old = D.BOSSES.findIndex(x => x.id === 'essaiboss'); if (old >= 0) D.BOSSES.splice(old, 1);
-  const LR = { D, E, Maps, Camera, Status, P: absorb({ save, game: { id: 't', stats: {} } }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
+  const LR = { D, E, Maps, Build: require('../js/build.js'), Camera, Status, P: absorb({ save, game: { id: 't', stats: {} } }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [] }) };
   for (const f of ['js/bosses.js', 'js/worlds.js', 'js/battle.js']) load(f, LR, { Math: math });
   const level = world ? require('./monde-essai.js')(LR) : null;
   const Bt = LR.Battle; Bt.start(typeof opts === 'function' ? opts(level) : opts);

@@ -39,6 +39,7 @@
       director: opts.director || null, fired: {}, sprang: {}, secret: !!opts.secret, laser: 0, shield: 0, hyper: 0, magnet: 0, drone: 0, droneT: 0, ammo: 0,
       swing: 0, leechCount: 0, bossCount: 0, eliteCount: 0, weapon: D.byId(D.WEAPONS, save().weapon) || D.WEAPONS[0], picks: [],
       streak: 0, streakT: 0, bestStreak: 0, perfect: 0, waveHit: false, waveTotal: 0, freeze: 0, arcs: [],
+      log: LR.Build.newLog(), // mesures réelles pour les conseils de vague
     };
     PL = { x: E.VW * 0.3, alt: 0, vx: 0, vy: 0, facing: 1, onGround: true, plat: null, air: mods.airJumps, held: false, buf: 0, fresh: false,
       hp: mods.hp, maxHp: mods.hp, inv: 1, dashT: 0, dashCd: 0, atkCd: 0, atkT: 0, combo: 0, comboT: 0, hurtT: 0, runT: 0, squash: 0, spin: 0,
@@ -52,9 +53,10 @@
   // ───────────── Point de reprise : l'état au début de la vague qui commence ─────────────
   Bt.snapshot = wave => ({ wave, score: W.score, coins: W.coins, kills: W.kills, bossCount: W.bossCount, perfect: W.perfect, bestStreak: W.bestStreak, picks: W.picks.slice(),
     boost: Object.assign({}, G.boost), hp: PL.hp, maxHp: PL.maxHp, second: G.second || 0, char: G.charId, weapon: W.weapon.id,
-    loadout: (G.slots || []).map(s => (s ? s.id : null)), relics: save().relics.slice(), rankStart: D.rankFor(save().completed) });
+    loadout: (G.slots || []).map(s => (s ? s.id : null)), relics: save().relics.slice(), rankStart: D.rankFor(save().completed), log: W.log });
   Bt.restore = function (c) {
     Object.assign(W, { wave: c.wave - 1, score: c.score, coins: c.coins, kills: c.kills, bossCount: c.bossCount, perfect: c.perfect || 0, bestStreak: c.bestStreak || 0, picks: (c.picks || []).slice() });
+    W.log = LR.Build.logFrom(c.log);
     W.weapon = D.byId(D.WEAPONS, c.weapon) || W.weapon;
     Object.assign(G.boost, D.newBoost(), c.boost);
     PL.maxHp = c.maxHp; PL.hp = Math.min(c.maxHp, c.hp); PL.inv = 2; G.second = c.second || 0;
@@ -106,7 +108,7 @@
     Status.onDash(PL.fx); // l'esquive éteint les flammes
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const dir = keys || (Math.abs(input.ax) > 0.05 ? Math.sign(input.ax) : PL.facing); // clavier, puis joystick, puis regard
-    PL.facing = dir; PL.dashT = 0.18; PL.dashCd = 0.85 * G.mods.dashCd; PL.inv = Math.max(PL.inv, 0.28);
+    LR.Build.logDash(W.log); PL.facing = dir; PL.dashT = 0.18; PL.dashCd = 0.85 * G.mods.dashCd; PL.inv = Math.max(PL.inv, 0.28);
     E.sfx('dash'); E.emit(PL.x, E.GY - PL.alt - 20, 12, { c: G.pal(E.clock).glow, sp: 200, life: 0.3, size: 8, ang: dir > 0 ? Math.PI : 0, spread: 0.5 });
   };
   Bt.releaseAll = () => { resetInput(); if (PL) PL.held = false; };
@@ -308,6 +310,7 @@
   function hitBoss(n) {
     const b = W.boss; if (!b) return;
     E.floatText(Math.round(n), b.x + rand(-20, 20), E.GY - b.alt - 30, '#ffffff', 15); E.sfx('hit');
+    if (b.state === 'fight') LR.Build.logDeal(W.log, n);
     if (B.damage(b, n)) bossDefeated();
   }
 
@@ -366,7 +369,7 @@
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
-    e.hp -= n; e.hitT = 0.12;
+    LR.Build.logDeal(W.log, Math.min(n, e.hp)); if (e.hitAt === undefined) e.hitAt = W.t; e.hp -= n; e.hitT = 0.12;
     // Le pylône est fixé au sol et un bond en cours garde sa trajectoire : le recul ne les déplace pas.
     if (!e.mini && e.type !== 'golem' && e.type !== 'turret' && !e.def.heavy && !e.def.fixed && !e.leap) { e.vx = dir * 160; if (!e.def.fly) e.va = 120; }
     E.floatText(Math.round(n), e.x + rand(-10, 10), E.GY - e.alt - e.h - 6, n >= 40 ? GOLD : '#ffffff', n >= 40 ? 17 : 13);
@@ -376,6 +379,7 @@
   }
   function killEnemy(e) {
     e.dead = true; e.deadT = 0;
+    if (e.hitAt !== undefined) LR.Build.logKill(W.log, W.t - e.hitAt);
     const GY = E.GY, cy = GY - e.alt - e.h / 2;
     E.emit(e.x, cy, 18, { c: e.elite ? GOLD : HZ, sp: 320, life: 0.6, size: 10, g: 500 });
     if (e.type === 'bomber') explode(e.x, e.alt + 15, 1);
@@ -403,7 +407,7 @@
   function explode(x, alt, fromEnemy) {
     E.sfx('boom'); E.shake(8, 0.3);
     E.emit(x, E.GY - alt, 30, { c: HZ2, sp: 420, life: 0.6, size: 12 }); E.emit(x, E.GY - alt, 1, { c: HZ2, life: 0.4, size: 90, kind: 2 });
-    if (Math.hypot(PL.x - x, PL.alt + 22 - alt) < 90) hurtPlayer(2);
+    if (Math.hypot(PL.x - x, PL.alt + 22 - alt) < 90) hurtPlayer(2, null, { type: 'bomber' }); // seul le kamikaze explose
     if (fromEnemy) for (const o of W.enemies) if (!o.dead && Math.hypot(o.x - x, o.alt - alt) < 90) hurtEnemy(o, 40, Math.sign(o.x - x) || 1);
   }
   function enemyAI(e, dt) {
@@ -580,6 +584,7 @@
     if (W.boss) W.bossHit = true;
     n += D.damageBonus(W.wave); // les ennemis frappent plus fort à partir des vagues 15 puis 29
     W.waveHit = true; W.streakT = 0; W.streak = 0;
+    LR.Build.logHurt(W.log, Math.min(n, PL.hp), source && source.type ? source.type : W.boss ? 'boss:' + W.bossName : effect ? 'piege' : 'coup');
     PL.hp -= n; PL.inv = 1.0; PL.hurtT = 0.3; E.flash = 0.3; E.shake(8, 0.25); E.sfx('hurt'); E.buzz(60);
     if (effect && PL.hp > 0) Bt.affect(effect, source);
     PL.vx = -PL.facing * 260; if (PL.onGround) { PL.vy = 300; PL.onGround = false; PL.plat = null; }
@@ -626,7 +631,7 @@
     // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
     const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level);
     const aggr = W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level);
-    W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1)); W.boss.lesser = !!lesser; W.bossHit = false;
+    W.bossName = def.name; W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1)); W.boss.lesser = !!lesser; W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
     LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col);
@@ -652,6 +657,7 @@
     W.phase = 'break'; W.phaseT = 1.2;
     const bonus = 15 + 5 * W.wave;
     W.coins += bonus; P.stat('coins', bonus); P.stat('wavesCleared');
+    LR.Build.logClose(W.log, W.wave);
     PL.fx = Status.create(); // une vague gagnée efface les effets
     if (PL.hp < PL.maxHp) PL.hp++;
     for (const d of W.drops) if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); }
@@ -669,6 +675,7 @@
   const boostState = () => ({ boost: G.boost, hp: PL.hp, maxHp: PL.maxHp, baseHp: G.mods.hp });
   Bt.offerBoosts = () => D.offerBoosts(boostState(), Math.random);
   // État du build pour les recommandations (js/build.js).
+  Bt.log = () => W.log;
   Bt.buildState = () => ({ ...boostState(), boost: { ...G.boost }, charId: G.charId, mods: G.mods, weapon: W.weapon, skills: (G.slots || []).filter(Boolean).map(s => s.id), wave: W.wave });
   Bt.pickBoost = function (id) {
     W.picks.push(id);
@@ -755,7 +762,8 @@
     else W.cam.x = 0;
     for (const z of arena().triggers) if (!W.fired[z.id] && Math.abs(PL.x - z.x) < z.w / 2) { W.fired[z.id] = true; if (W.director && W.director.onTrigger) W.director.onTrigger(z.id, API); }
     const dot = Status.step(PL.fx, dt, PL.hp);
-    if (dot) { PL.hp -= dot; PL.hurtT = 0.3; E.flash = 0.2; E.sfx('hurt'); W.waveHit = true; E.floatText('−' + dot + ' PV', PL.x, E.GY - PL.alt - 70, '#ff8a3e', 16); }
+    LR.Build.logTick(W.log, dt, W.boss ? W.boss.state === 'fight' : W.enemies.some(e => !e.dead && e.type !== 'goldbat'), Math.abs(PL.vx) > 40);
+    if (dot) { LR.Build.logHurt(W.log, dot, 'effet'); PL.hp -= dot; PL.hurtT = 0.3; E.flash = 0.2; E.sfx('hurt'); W.waveHit = true; E.floatText('−' + dot + ' PV', PL.x, E.GY - PL.alt - 70, '#ff8a3e', 16); }
     skillTicks(dt);
     slashTick(dt);
     for (const e of W.enemies) {

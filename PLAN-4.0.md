@@ -242,3 +242,32 @@ Le classement mondial sans compte est possible avec l'identité invitée et les 
 4. Coop : d'abord un prototype réseau à deux Chrome (salle, code, prêt, positions), puis combat partagé, réanimation, déconnexions.
 5. Aventure : aperçu pixel du chat ROOKY à valider, puis premier chapitre complet (bureau, Mac, ROOKY), puis les suivants.
 6. Tutoriel, interface, audio, classements, passe mobile sur vrais appareils.
+
+## Mission globale 4.0 (30/11 soir) — plan d'exécution
+
+Référence : bilan du 30/11. Base : `914b5b1` puis le commit des notes. Rien de l'existant n'est refait.
+**Constat d'audit :** le jeu a déjà **11 armes** (7 d'origine + 4 de la 3.5 : Givre, Arc voltaïque, Disque, Mortier), 72 reliques sur 5 raretés et 7 effets, 7 synergies de reliques, 7 synergies d'arme, comparaison et équipement automatique. La phase 1 améliore cela, elle ne le réécrit pas.
+
+| Phase | Livrable vérifiable | Dépend de toi |
+|---|---|---|
+| 1. Reliques et recommandations | Journal de partie réel (dégâts reçus par source, dégâts infligés, temps de combat, esquives, boss) ; conseils de vague qui s'appuient dessus et l'expliquent ; liste des reliques avec mieux / moins bien que l'équipement actuel, synergie déclenchée, rang de valeur | — |
+| 2. Nouvelles armes | Armes à mécanique inédite (pas un simple changement de chiffres), sons, apparence, synergies, améliorations | — |
+| 3. Équilibrage | Simulateur reproductible (graine fixe) qui mesure DPS, survie, vitesse d'élimination par vague et par build ; corrections seulement sur écart mesuré | — |
+| 4. Mondes et boss | Volcan, Glace, Manoir sur le modèle de la Forêt (ennemis, mécaniques, événement, boss), puis la suite jusqu'à 100 ; événements 10 / 25 / 50 / 75 / 100 jouables | — |
+| 5. Aventure | Prologue au bureau (héros et bureau validés), chapitre 1 explorable avec missions, dialogues, Mac en boss | **Aperçu de ROOKY à valider avant de l'intégrer** |
+| 6. Coop | Prototype réseau réel entre deux Chrome (WebRTC, salle locale), puis combat partagé, réanimation, déconnexions | Coop entre réseaux différents : salle en ligne (migration) et relais TURN (compte) à autoriser |
+| 7. Classements | Records par personnage, monde, mode, difficulté, historique ; amis conservés | Classement mondial sans compte : accepter qu'il soit « non garanti » |
+| 8. Finitions | Interface, audio des mondes, performances | Essai sur ton iPhone |
+| 9. Campagne finale | Toutes les suites, Chrome réel, mobile émulé, coop à deux sessions | — |
+
+**Décisions réservées (rien de définitif sans toi) :** Pack 7 vies (étude seulement) ; deuxième secret (proposition seulement) ; aperçu de ROOKY.
+**Honnêteté sur l'ampleur :** ce plan représente plusieurs sessions. Chaque phase est livrée complète et testée avant la suivante ; une phase inachevée est annoncée comme telle.
+**Avant toute publication :** les notes, `supabase/` et `gestion.html` sont maintenant dans Git ; ils seraient visibles sur le site public en cas de push. À décider à ce moment-là.
+
+### Avancement de la mission globale
+- **Phase 1 (reliques et recommandations) : faite.**
+  - Journal de partie (`js/build.js`) : dégâts reçus par source, dégâts infligés, temps de combat, temps en mouvement, esquives, temps réel d'élimination (du premier coup à la mort). Gardé dans le point de reprise.
+  - Conseils de vague : défense renforcée après une vague coûteuse (en citant la source réelle), attaque si les ennemis tiennent plus de 2,5 s en moyenne sous les coups (au moins 4 éliminations mesurées), vitesse selon le style mesuré, bonus qui renforce une synergie active. Sans mesure suffisante : conseils du build seul, comme avant.
+  - Calibrage corrigé pendant l'essai Chrome : les « dégâts par seconde mesurés » comptaient l'approche des ennemis (11/s mesurés pour 56/s possibles) et auraient toujours conseillé l'attaque. Remplacés par le temps d'élimination.
+  - Reliques : repère MIEUX / MOINS BIEN / ÉQUIVALENTE par rapport à l'équipement actuel, rang de valeur dans son type et valeurs par rareté, synergies gagnées ou perdues dans la comparaison.
+  - Tests : `tests/conseils.test.js`, `tests/battle-chrome.js` complété (journal réel, reliques comparées, reprise).
