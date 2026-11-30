@@ -932,6 +932,7 @@
       for (let i = 1; i < 5; i++) { const k = i / 5; g.lineTo(a.x0 + (a.x1 - a.x0) * k + rand(-7, 7), GY - a.a0 - (a.a1 - a.a0) * k + rand(-7, 7)); }
       g.lineTo(a.x1, GY - a.a1); g.stroke(); g.globalAlpha = 1; glowAt(g, a.col, a.x1, GY - a.a1, 18, 0.9);
     }
+    drawPartner(g, clock);
     drawPlayer(g, clock);
     if (W.slash) {
       const s = W.slash, k = s.t / 0.2, cx = PL.x + PL.facing * 20, cy = GY - PL.alt - 26;
@@ -1124,6 +1125,14 @@
     g.save(); g.globalAlpha *= pose.alpha == null ? 1 : pose.alpha;
     P.draw(g, img, PL.x, y + 3, 1.15, { flip: PL.facing < 0, sx: 1 + (pose.squash || 0) * 0.1, sy: 1 - (pose.squash || 0) * 0.1 });
     g.restore();
+  }
+  // Coop : le partenaire, tel que son appareil l'envoie (position, regard, pose), avec son pseudo.
+  Bt.partner = null;
+  function drawPartner(g, clock) {
+    const o = Bt.partner; if (!o || o.seen == null) return;
+    const y = E.GY - o.alt, st = ['idle', 'run', 'jump', 'fall', 'slide', 'hurt', 'attack'].includes(o.st) ? o.st : 'idle';
+    E.drawChar(g, o.char, o.x, y, { st, t: clock, runT: clock * 10, facing: o.facing, alpha: 0.85 }, E.palette(o.char, null, clock));
+    g.fillStyle = '#4dffb8'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(o.name, o.x, y - 66);
   }
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;

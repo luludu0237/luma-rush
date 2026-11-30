@@ -25,10 +25,11 @@ function serve(initial) {
 }
 
 // keep : dossier de profil conservé d'un lancement à l'autre (pour vérifier qu'une sauvegarde survit à la fermeture).
-async function launch(keep) {
+// extra : options supplémentaires de Chrome (ex. WebRTC en local pour la coop).
+async function launch(keep, extra = []) {
   const profile = keep || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-chrome-'));
   if (keep) fs.rmSync(path.join(profile, 'DevToolsActivePort'), { force: true });
-  const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', ...extra, 'about:blank'], { stdio: 'ignore' });
   // Test interrompu (Ctrl+C, arrêt du processus) : Chrome s'arrête aussi. Un Chrome orphelin a ralenti puis fait échouer des scénarios.
   const stop = () => { try { proc.kill(); } catch (e) { /* déjà arrêté */ } };
   process.once('exit', stop);

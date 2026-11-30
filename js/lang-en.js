@@ -3,6 +3,37 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+COOP · TERRAIN D’ESSAI|CO-OP · TEST GROUND
+Code à 5 caractères|5-character code
+COOP À DEUX|TWO-PLAYER CO-OP
+Prototype réseau · salle et code|Network prototype · room and code
+Prototype réseau : créez une salle, partagez le code, puis jouez chacun sur son appareil. Vous vous voyez en direct sur un terrain d’essai. Le combat partagé arrivera dans une prochaine étape.|Network prototype: create a room, share the code, then each play on your own device. You see each other live on a test ground. Shared combat will come in a later step.
+CRÉER UNE SALLE|CREATE A ROOM
+Code :|Code:
+PRÊT|READY
+PAS PRÊT|NOT READY
+LANCER|START
+Coop à deux|Two-player co-op
+Code de la salle|Room code
+En attente d’un ami…|Waiting for a friend…
+Donne-lui le code ci-dessus|Give them the code above
+Connexion directe en cours…|Connecting directly…
+Salle ouverte. En attente de ton ami.|Room open. Waiting for your friend.
+En attente du lancement par l’hôte.|Waiting for the host to start.
+Touchez tous les deux PRÊT.|Both of you, tap READY.
+Tout le monde est prêt : lance la partie !|Everyone is ready: start the game!
+Connexion à la salle…|Joining the room…
+Création de la salle…|Creating the room…
+Salle introuvable : vérifie le code.|Room not found: check the code.
+Cette salle est déjà complète.|This room is already full.
+Le code fait 5 caractères (lettres et chiffres).|The code is 5 characters (letters and digits).
+Trop de salles ouvertes : réessaie plus tard.|Too many rooms open: try again later.
+Salle de coop injoignable. Sur l’ordinateur, lance « node tools/salle.js », puis réessaie.|Co-op room unreachable. On the computer, run “node tools/salle.js”, then try again.
+La salle a expiré.|The room has expired.
+Ton ami s’est déconnecté.|Your friend disconnected.
+Ton ami a quitté la salle.|Your friend left the room.
+Partie terminée|Game over
+TERRAIN D’ESSAI COOP|CO-OP TEST GROUND
 Mode AVENTURE|ADVENTURE mode
 « Le Dernier Commit », chapitre 1 : un prologue au bureau, trois missions dans la faille, des dialogues et un boss inédit, le Mac possédé.|“The Last Commit”, chapter 1: a prologue at the desk, three missions in the rift, dialogue and a brand-new boss, the possessed Mac.
 LA VILLE QUI BUGUE|THE GLITCHING CITY
@@ -1345,6 +1376,8 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^COOP · TERRAIN D’ESSAI · avec (.+)$/, 'CO-OP · TEST GROUND · with $1', [1]],
+  [/^Départ dans (\d+)…$/, 'Starting in $1…'], [/^Toi : (.+)$/, 'You: $1', [1]], [/^(.+) · (.+) · (\d+) reliques? · niveau (\d+)$/, '$1 · $2 · $3 relic(s) · level $4'],
   [/^Récompense : (\d+) éclats \+ objet (.+)$/, 'Reward: $1 shards + $2 item'], [/^(.+) : réussi !$/, '$1: complete!'],
   [/^Mission : fragments (\d+) \/ 3$/, 'Mission: fragments $1 / 3'], [/^Le portail est fermé : fragments (\d+) \/ 3$/, 'The portal is closed: fragments $1 / 3'],
   [/^Mission : élimine les bugs \((\d+)\)$/, 'Mission: wipe out the bugs ($1)'], [/^Luckenson : « (.+) »$/, 'Luckenson: “$1”'], [/^Aventure : (.+)$/, 'Adventure: $1'],

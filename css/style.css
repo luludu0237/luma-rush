@@ -852,3 +852,14 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .dlg canvas { width: 72px; height: 80px; image-rendering: pixelated; background: #170f33; border-radius: 10px; }
 .dlg b { color: var(--cyan); } .dlg p { margin: 4px 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; } .dlg small { color: var(--muted); font-size: 11px; }
 .adv-goal { margin-top: 4px; padding: 3px 9px; border-radius: 99px; background: rgba(0, 0, 0, .55); color: #4dffb8; font: 800 12px var(--font); max-width: 70vw; }
+
+/* 4.0 : coop à deux */
+.mode.coop { grid-column: 1 / -1; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 12px; text-align: left; justify-items: start; padding-top: 10px; padding-bottom: 10px;
+  background: linear-gradient(135deg, #ffb13e, #ff3e8a); box-shadow: 0 14px 40px -12px rgba(255, 177, 62, .55); }
+.mode.coop .mode-ic { grid-row: auto; }
+#coopCode { font: 900 20px var(--font); letter-spacing: .2em; text-transform: uppercase; width: 12ch; text-align: center; } #coopCode::placeholder { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.coop-code { text-align: center; font: 800 16px var(--font); } .coop-code b { font-size: 28px; letter-spacing: .2em; color: var(--cyan); }
+.coop-players { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.coop-card { display: grid; justify-items: center; gap: 4px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 2px solid rgba(255, 255, 255, .12); text-align: center; }
+.coop-card.ready { border-color: #4dffb8; } .coop-card small { color: var(--muted); overflow-wrap: anywhere; } .coop-card em { font: 900 12px var(--font); font-style: normal; color: var(--gold); } .coop-card.ready em { color: #4dffb8; }
+#coopStatus.error { color: #ff8aa6; }

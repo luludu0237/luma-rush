@@ -33,11 +33,11 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['adventure', 'cine', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['coop', 'adventure', 'cine', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['adventure', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['coop', 'adventure', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -500,8 +500,8 @@
     if (state === 'play' || state === 'dying' || state === 'resume') return;
     if (P.isStale()) { location.reload(); return; } // un autre onglet a joué depuis : on repart de la sauvegarde la plus récente
     // Une nouvelle partie remplace la partie sauvegardée : jamais sans prévenir.
-    const adv = opts && opts.adventure; // l'Aventure ne touche pas à la partie de BATTLE en attente
-    if (!adv && save.resume && !save.resume.dead && !(opts && (opts.resume || opts.replace))) {
+    const adv = opts && opts.adventure, coopGame = opts && opts.coop; // ni l'Aventure ni la coop ne touchent à la partie de BATTLE en attente
+    if (!adv && !coopGame && save.resume && !save.resume.dead && !(opts && (opts.resume || opts.replace))) {
       confirmBox('Remplacer la partie sauvegardée ?', 'Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés et elle ne pourra plus être reprise.', null, () => startGame(m, Object.assign({}, opts, { replace: true })));
       return;
     }
@@ -512,13 +512,14 @@
     const assist = easy && D.assistReady(save);
     delete lastOpts.replace;
     if (resume) lastOpts = again1; // « Revanche » relancera une partie neuve, jamais le même point de reprise
-    else if (save.resume && !adv) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
-    G.begin(m); if (!resume && !adv) P.startGame(m, easy);
-    LR.Online.begin(easy || hard || resume || adv ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
+    else if (save.resume && !adv && !coopGame) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
+    G.begin(m); if (!resume && !adv && !coopGame) P.startGame(m, easy);
+    LR.Online.begin(easy || hard || resume || adv || coopGame ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
     resumed = !!resume;
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
-    if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI) : lastOpts);
+    if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI) : lastOpts.coop ? COOP_ARENA : lastOpts);
+    Bt.partner = lastOpts.coop && coop.lobby ? Object.assign({ name: coop.lobby.peer.name, char: coop.lobby.peer.char, x: 0, alt: 0, facing: 1, st: 'idle', seen: null }) : null;
     $('advGoal').hidden = !adv; $('advGoal').textContent = '';
     if (resume) (m === 'run' ? Run : Bt).restore(resume);
     if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
@@ -562,6 +563,9 @@
   };
   $('settleBtn').onclick = () => { settleSaved(); RENDER.hub(); openReveals(); };
   function toMenu() {
+    // Coop : on prévient l'ami et on ferme la salle ; Aventure : dialogue et objectif masqués.
+    if (coop.room) { clearInterval(coop.poll); if (coop.link) coop.link.close(); Object.assign(coop, { room: null, link: null, lobby: null }); }
+    Bt.partner = null; $('advGoal').hidden = true; $('dlg').classList.remove('on');
     clearFx();
     C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
@@ -606,6 +610,7 @@
   UI.onDeath = function (won) { if (state !== 'play') return; P.noteDeath(); state = 'dying'; deathT = 0; timeScale = mode === 'run' ? 0.25 : 0.4; victory = !!won; releaseInputs(); };
   function finish() {
     if (mode === 'battle' && lastOpts.adventure) { finishAdventure(); return; }
+    if (mode === 'battle' && lastOpts.coop) { coopLeave('Partie terminée'); return; }
     state = 'over';
     const sum = (mode === 'run' ? Run : Bt).summary(), out = P.endGame(sum, G.mods);
     const sending = LR.Online.finish(sum), ranked = ++gameNo;
@@ -730,7 +735,8 @@
       const h = Bt.hud();
       syncFx(h.fx);
       setT('hScore', fmt(h.score)); setT('hMult', 'V' + h.wave); setT('hCoins', fmt(h.coins));
-      if (lastOpts.adventure) setT('hSub', LR.Aventure.LEVELS[lastOpts.adventure].name.toUpperCase() + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : '')); // l'Aventure n'a pas de vagues
+      if (lastOpts.coop) setT('hSub', 'COOP · TERRAIN D’ESSAI' + (Bt.partner ? ' · avec ' + Bt.partner.name : ''));
+      else if (lastOpts.adventure) setT('hSub', LR.Aventure.LEVELS[lastOpts.adventure].name.toUpperCase() + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : '')); // l'Aventure n'a pas de vagues
       else setT('hSub', (h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`) + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : ''));
       const bar = $('hWave'), done = h.boss || !h.waveTotal ? -1 : Math.max(0, Math.min(100, Math.round((1 - h.left / h.waveTotal) * 100)));
       if (hudCache.wave !== done) { hudCache.wave = done; bar.hidden = done < 0; bar.firstElementChild.style.width = Math.max(0, done) + '%'; }
@@ -1165,6 +1171,86 @@
   }
   const synName = id => (D.RELIC_SYNERGIES.concat(D.WEAPON_SYNERGIES).find(x => x.id === id) || {}).name || id;
 
+  // ───────────── Coop à deux (prototype réseau) ─────────────
+  const Co = LR.Coop, coop = { room: null, link: null, lobby: null, timer: 0, sendT: 0 };
+  // Terrain d'essai sans ennemis : on s'y voit bouger en direct (le combat partagé n'est pas encore construit).
+  const COOP_ARENA = { level: { name: 'TERRAIN D’ESSAI COOP', width: 1600, start: 0.3, sky: null, plats: [[0.2, 130, 'lo'], [0.4, 140, 'hi'], [0.6, 130, 'lo'], [0.8, 140, 'hi']], blocks: [[0.5, 60, 48]] }, director: { update() {} } };
+  const coopBase = () => new URLSearchParams(location.search).get('salle') || (() => { try { return localStorage.getItem('luma-coop-salle'); } catch (e) { return null; } })() || 'http://127.0.0.1:8790';
+  const coopSay = (text, bad) => { const p = $('coopStatus'); p.textContent = text; p.classList.toggle('error', !!bad); };
+  const COOP_ERR = { salle_introuvable: 'Salle introuvable : vérifie le code.', salle_pleine: 'Cette salle est déjà complète.', code_invalide: 'Le code fait 5 caractères (lettres et chiffres).', plein: 'Trop de salles ouvertes : réessaie plus tard.' };
+  function renderCoop() {
+    const l = coop.lobby;
+    $('coopStart').hidden = !!l; $('coopLobby').hidden = !l; if (!l) return;
+    $('coopCodeShow').textContent = coop.room.code;
+    const host = $('coopPlayers'); host.textContent = '';
+    for (const [p, ready, me] of [[l.me, l.ready.me, true], [l.peer, l.ready.peer, false]]) {
+      const card = el('div', 'coop-card' + (ready ? ' ready' : ''));
+      if (!p) { card.append(el('b', null, 'En attente d’un ami…'), el('small', null, 'Donne-lui le code ci-dessus')); host.append(card); continue; }
+      const ch = D.byId(D.CHARACTERS, p.char), w = D.byId(D.WEAPONS, p.weapon);
+      card.append(charCanvas(ch ? ch.id : 'luma', null, 56, { st: 'idle' }), el('b', null, (me ? 'Toi : ' : '') + p.name),
+        el('small', null, `${ch ? ch.name : '?'} · ${w ? w.name : '?'} · ${p.relics} relique${p.relics > 1 ? 's' : ''} · niveau ${p.level}`), el('em', null, ready ? 'PRÊT' : 'PAS PRÊT'));
+      host.append(card);
+    }
+    $('coopReady').textContent = l.ready.me ? 'PAS PRÊT' : 'PRÊT';
+    $('coopGo').hidden = !l.host; $('coopGo').disabled = !Co.canStart(l);
+    coopSay(!l.connected ? (l.peer ? 'Connexion directe en cours…' : 'Salle ouverte. En attente de ton ami.') : !l.host ? (Co.canStart(Object.assign({}, l, { host: true })) ? 'En attente du lancement par l’hôte.' : 'Touchez tous les deux PRÊT.') : Co.canStart(l) ? 'Tout le monde est prêt : lance la partie !' : 'Touchez tous les deux PRÊT.');
+  }
+  async function coopOpen(join) {
+    if (coop.room) return;
+    E.unlockAudio(); coopSay(join ? 'Connexion à la salle…' : 'Création de la salle…');
+    try {
+      const room = Co.room(coopBase(), window.fetch.bind(window));
+      if (join) await room.join($('coopCode').value); else await room.create();
+      coop.room = room; coop.lobby = Co.lobby(!join, Co.profile(save, D));
+      coop.link = Co.connect(room, !join, window.RTCPeerConnection, onCoopMessage, onCoopState);
+      coop.poll = setInterval(coopPoll, 350); coopPoll(); renderCoop();
+    } catch (e) { coop.room = null; coopSay(COOP_ERR[e.code] || 'Salle de coop injoignable. Sur l’ordinateur, lance « node tools/salle.js », puis réessaie.', true); }
+  }
+  async function coopPoll() {
+    if (!coop.room || coop.polling) return; coop.polling = true;
+    try { const r = await coop.room.poll(); for (const m of r.messages) { if (m.type === 'arrivee') coop.lobby.peer = coop.lobby.peer || { name: '…', char: 'luma', weapon: 'blaster', relics: 0, level: 1 }; await coop.link.handle(m); } renderCoop(); }
+    catch (e) { if (e.code === 'salle_introuvable') coopLeave('La salle a expiré.'); }
+    finally { coop.polling = false; }
+  }
+  function onCoopState(s) {
+    if (s === 'ouvert') { coop.lobby.connected = true; coop.link.send({ t: 'profil', p: coop.lobby.me }); coop.link.send({ t: 'pret', v: coop.lobby.ready.me }); E.sfx('power'); }
+    if (['ferme', 'failed', 'disconnected'].includes(s) && coop.lobby && coop.lobby.connected) coopLeave('Ton ami s’est déconnecté.');
+    renderCoop();
+  }
+  function onCoopMessage(msg) {
+    const what = Co.apply(coop.lobby, msg, Bt.partner ? { partner: Bt.partner, clock: E.clock } : null);
+    if (what === 'lancer') coopLaunch();
+    else if (what === 'quitter') coopLeave('Ton ami a quitté la salle.');
+    else if (what && what !== 'pos') renderCoop();
+  }
+  function coopLaunch() { // compte à rebours commun, puis le terrain d'essai
+    coop.lobby.started = true; let n = 3; coopSay('Départ dans 3…');
+    const tick = () => { n--; if (n > 0) { coopSay(`Départ dans ${n}…`); E.sfx('click'); setTimeout(tick, 700); } else startGame('battle', { coop: true }); };
+    setTimeout(tick, 700);
+  }
+  // Pendant la partie : notre position part 15 fois par seconde.
+  function coopTick(dt) {
+    if (!coop.link || state !== 'play') return;
+    if ((coop.sendT -= dt) > 0) return; coop.sendT = 1 / Co.SEND_HZ;
+    const p = Bt.player(); if (!p) return;
+    coop.link.send({ t: 'pos', x: Math.round(p.x), alt: Math.round(p.alt), f: p.facing, st: p.dead ? 'hurt' : Math.abs(p.vx) > 40 ? (p.onGround ? 'run' : 'jump') : p.onGround ? 'idle' : 'jump' });
+  }
+  function coopLeave(why) {
+    clearInterval(coop.poll); if (coop.link) coop.link.close();
+    Object.assign(coop, { room: null, link: null, lobby: null }); Bt.partner = null;
+    if (state === 'play' || state === 'dying' || state === 'pause') { state = 'over'; $('hud').classList.remove('on'); C.release(); C.visible(false); }
+    lastOpts = {}; show('coop'); renderCoop(); if (why) coopSay(why);
+  }
+  // Sans salle configurée (jeu publié tel quel), le bouton reste caché : la coop n'y fonctionnerait pas.
+  const coopConfigured = () => { if (new URLSearchParams(location.search).get('salle')) return true; try { return !!localStorage.getItem('luma-coop-salle'); } catch (e) { return false; } };
+  $('coopBtn').hidden = !coopConfigured();
+  $('coopBtn').onclick = () => { go('coop'); renderCoop(); };
+  $('coopCreate').onclick = () => coopOpen(false);
+  $('coopJoin').onclick = () => coopOpen(true);
+  $('coopReady').onclick = () => { const l = coop.lobby; if (!l) return; l.ready.me = !l.ready.me; coop.link.send({ t: 'pret', v: l.ready.me }); E.sfx('click'); renderCoop(); };
+  $('coopGo').onclick = () => { if (!coop.lobby || !Co.canStart(coop.lobby)) return; coop.link.send({ t: 'lancer' }); coopLaunch(); };
+  $('coopBack').onclick = () => { if (coop.room) coopLeave(''); go('hub'); };
+
   // ───────────── Aventure ─────────────
   const AV = LR.Aventure;
   // Ce que les metteurs en scène de l'Aventure peuvent demander à l'interface.
@@ -1357,6 +1443,7 @@
       for (let i = 0; i < n; i++) M.update(dt / n);
     }
     if (state === 'play' && mode === 'battle' && Bt.needsBoost()) showBoosts();
+    if (lastOpts && lastOpts.coop) coopTick(rdt);
     if (state === 'play' && tutoStep >= 0) stepTutorial();
     if (state === 'play' && E.watchFrame(rdt)) UI.toast('Rendu allégé pour rester fluide', '⚡');
     if (mode && state !== 'menu' && state !== 'over' && state !== 'preview') { if (hintT > 0 && state === 'play') hintT -= rdt; updHUD(); }
