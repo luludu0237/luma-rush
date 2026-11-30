@@ -2,7 +2,7 @@
 'use strict';
 (function (LR) {
   const D = LR.D, E = LR.E, P = LR.P, G = LR.G, I = LR.I, C = LR.C, Pr = LR.Pr, Run = LR.Run, Bt = LR.Battle;
-  const $ = E.$, fmt = E.fmt, save = P.save, UI = (LR.UI = {});
+  const $ = E.$, fmt = n => E.fmt(n), save = P.save, UI = (LR.UI = {});
   E.clock = 0; E.bgX = 0;
   let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
   let overReady = false, overAnim = null, hintT = 0, victory = false, afterReveal = null;
@@ -396,6 +396,7 @@
   RENDER.settings = function () {
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
+    langPicker($('setLang'));
     $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
@@ -589,7 +590,7 @@
   }
   $('shareBtn').onclick = () => {
     if (!lastResult) return;
-    const sum = lastResult.sum, msg = D.shareText(sum), url = 'https://luludu0237.github.io/luma-rush/';
+    const sum = lastResult.sum, msg = LR.T(D.shareText(sum)), url = 'https://luludu0237.github.io/luma-rush/';
     const download = blob => { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'luma-rush-score.png'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); UI.toast('Image enregistrée', '✓'); };
     try {
       shareImage(sum).toBlob(blob => {
@@ -811,6 +812,15 @@
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
   $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };
 
+  // ───────────── Langue ─────────────
+  function langPicker(host) {
+    tabs(host, [['fr', 'Français'], ['en', 'English']], LR.I18n.lang, id => {
+      if (id === LR.I18n.lang) return;
+      save.lang = id; P.persist(); location.reload(); // rechargement : tous les textes repartent de la bonne langue
+    });
+  }
+  langPicker($('obLang'));
+
   // ───────────── Avis ─────────────
   let fbType = 'bug';
   function openFeedback() { renderFeedback(); go('feedback'); }
@@ -910,7 +920,7 @@
   $('rvOk').onclick = () => openReveals();
   $('sfxBtn').onclick = () => { save.sfx = E.prefs.sfx = !save.sfx; P.persist(); RENDER.settings(); E.sfx('click'); };
   $('musicBtn').onclick = () => { save.music = E.prefs.music = !save.music; P.persist(); E.applyMusic(); RENDER.settings(); };
-  $('resetBtn').onclick = () => confirmBox('Tout effacer ?', 'Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.', 'EFFACER', () => {
+  $('resetBtn').onclick = () => confirmBox('Tout effacer ?', 'Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.', LR.T('EFFACER'), () => {
     P.reset(); applyOpts(); E.setTheme('cyber'); UI.toast('Progression réinitialisée', '✓'); toMenu();
   });
   function applyOpts() {

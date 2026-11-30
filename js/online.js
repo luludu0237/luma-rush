@@ -126,7 +126,7 @@
 
   // ───────────── Jeu et interface ─────────────
   const LR = root.LR, D = LR.D, E = LR.E, P = LR.P, Pr = LR.Pr, O = (LR.Online = { codeFromSearch });
-  const $ = E.$, save = P.save, fmt = E.fmt;
+  const $ = E.$, save = P.save, fmt = n => E.fmt(n);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   let client = null;
   const api = () => client || (client = makeClient(LR.CONFIG, (u, o) => fetch(u, Object.assign({ signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }, o)), localStorage));
@@ -254,7 +254,7 @@
   }
 
   function share(g) {
-    const text = `Défie-moi sur Luma Rush ! Rejoins mon groupe « ${D.safeName(g.name, 'Groupe')} » (code ${g.code})`;
+    const text = LR.T(`Défie-moi sur Luma Rush ! Rejoins mon groupe « ${D.safeName(g.name, 'Groupe')} » (code ${g.code})`);
     const url = inviteUrl(/^https:/.test(location.protocol) ? location.href : 'https://luludu0237.github.io/luma-rush/', g.code);
     const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(`${text} : ${url}`).then(() => toast('Invitation copiée', '✓'), () => toast('Code : ' + g.code, 'ℹ')) : toast('Code : ' + g.code, 'ℹ'));
     if (navigator.share) navigator.share({ text, url }).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy();
@@ -277,7 +277,7 @@
       for (const r of rank((rows || []).map(x => Object.assign({}, x, { name: D.safeName(x.name, 'Joueur') })), m)) {
         const avatar = D.byId(D.CHARACTERS, r.avatar) ? r.avatar : 'luma';
         const row = el('div', 'ol-row' + (r.me ? ' me' : '') + (r[m] ? '' : ' empty') + (r.place && r.place <= 3 ? ' top' + r.place : ''));
-        const who = el('span', 'identity'); who.append(Pr.avatar(36, avatar, 'default'), el('b', null, r.name));
+        const who = el('span', 'identity'); const rn = el('b', null, r.name); rn.setAttribute('translate', 'no'); who.append(Pr.avatar(36, avatar, 'default'), rn);
         if (r.me) who.append(el('em', null, 'MOI'));
         else if (fresh.get(key + r.id) > Date.now()) who.append(el('em', 'new', 'NOUVEAU'));
         const score = el('span', 'ol-score');
@@ -293,7 +293,7 @@
         }
         list.append(row);
       }
-      status(`Actualisé à ${new Date().toLocaleTimeString('fr-FR')} · mise à jour automatique`);
+      status(`Actualisé à ${new Date().toLocaleTimeString(LR.I18n.lang === 'en' ? 'en-GB' : 'fr-FR')} · mise à jour automatique`);
     } catch (e) {
       if (mine !== view) return;
       status(e.message, true);

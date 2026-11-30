@@ -4,7 +4,7 @@
 const VERSION = 'luma-rush-3.4';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/input-core.js', 'js/controls.js', 'js/profile.js', 'js/data.js', 'js/engine.js', 'js/progress.js', 'js/session.js', 'js/bosses.js', 'js/run.js', 'js/battle.js', 'js/config.js', 'js/online.js', 'js/update.js', 'js/ui.js',
+  'js/input-core.js', 'js/controls.js', 'js/profile.js', 'js/data.js', 'js/engine.js', 'js/progress.js', 'js/session.js', 'js/bosses.js', 'js/run.js', 'js/battle.js', 'js/lang-en.js', 'js/i18n.js', 'js/config.js', 'js/online.js', 'js/update.js', 'js/ui.js',
   'assets/characters/striker/idle.png', 'assets/characters/striker/run.png', 'assets/characters/striker/jump.png', 'assets/characters/striker/dash.png',
   'assets/characters/striker/hit.png', 'assets/characters/striker/death.png', 'assets/characters/striker/slash.png',
   'assets/enemies/skeleton/idle.png', 'assets/enemies/skeleton/move.png', 'assets/enemies/skeleton/attack.png', 'assets/enemies/skeleton/death.png',

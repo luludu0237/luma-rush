@@ -723,3 +723,4 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .screen .sheet-head { box-shadow: 0 -24px 0 #0b0422; }
 .ach .ach-title { display: block; color: var(--tier, var(--gold)); font-weight: 800; margin-top: 2px; }
 #pfTitles .chip { min-height: 44px; }
+.lang-pick { justify-content: center; } .lang-pick button { min-width: 96px; }

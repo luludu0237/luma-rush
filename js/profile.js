@@ -2,7 +2,7 @@
 'use strict';
 (function (LR) {
   const D = LR.D, E = LR.E, P = LR.P, Pr = (LR.Pr = {});
-  const $ = E.$, save = P.save, fmt = E.fmt;
+  const $ = E.$, save = P.save, fmt = n => E.fmt(n);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   // Pastille ronde : le personnage choisi, dessiné par le même code que dans le jeu.
@@ -14,7 +14,8 @@
   };
   Pr.identity = function (size, name) {
     const row = el('span', 'identity');
-    row.append(Pr.avatar(size), el('b', null, name || save.profile.name));
+    const who = el('b', null, name || save.profile.name); who.setAttribute('translate', 'no');
+    row.append(Pr.avatar(size), who);
     return row;
   };
 
@@ -22,7 +23,8 @@
   Pr.render = function () {
     const li = P.level(), s = save.stats, head = $('pfHead'); head.textContent = '';
     const info = el('div', 'pfinfo');
-    info.append(el('h3', 'pfname', save.profile.name), el('div', 'lvl', `NIVEAU ${li.level}`));
+    const pfName = el('h3', 'pfname', save.profile.name); pfName.setAttribute('translate', 'no');
+    info.append(pfName, el('div', 'lvl', `NIVEAU ${li.level}`));
     const bar = el('div', 'xpbar'), fill = el('i'); fill.style.width = (li.need ? (li.cur / li.need) * 100 : 100) + '%'; bar.append(fill);
     const coins = el('div', 'pill'); coins.append(el('i', 'shard'), el('b', null, fmt(save.coins)));
     info.append(bar, el('small', null, li.need ? `${fmt(li.cur)} / ${fmt(li.need)} XP` : 'Niveau maximum'), coins);
@@ -64,7 +66,7 @@
     const problem = same ? '' : !check.ok ? check.reason : wait ? `Prochain changement de pseudo dans ${wait} jour${wait > 1 ? 's' : ''}.` : '';
     const valid = problem ? null : same ? save.profile.name : check.name;
     const big = Pr.avatar(112, draft.avatar), sample = el('div', 'sample');
-    const row = el('span', 'identity'); row.append(Pr.avatar(34, draft.avatar), el('b', null, valid || draft.name || '…'));
+    const row = el('span', 'identity'); const pv = el('b', null, valid || draft.name || '…'); pv.setAttribute('translate', 'no'); row.append(Pr.avatar(34, draft.avatar), pv);
     sample.append(el('small', null, 'Aperçu : voici comment tu apparaîtras'), row);
     prev.append(big, sample);
     $('nameError').textContent = problem;

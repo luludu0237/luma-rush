@@ -4,7 +4,7 @@
   const D = LR.D, E = LR.E, B = LR.B, G = LR.G, P = LR.P, Run = (LR.Run = {});
   const { rand, clamp, rgba, rr, glowAt, HZ, HZ2, GOLD, M1, M2, FONT } = E;
   const { GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, UNITS_PER_M, PTS_PER_M, OT, PBOX } = D;
-  const fmt = E.fmt;
+  const fmt = n => E.fmt(n);
 
   const POW = {
     shield: { name: 'Bouclier', color: '#4dffb8', dur: 0 },

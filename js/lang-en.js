@@ -1,0 +1,901 @@
+/* Luma Rush — dictionnaire anglais. Clé = texte français exact affiché par le jeu.
+   PAIRS : « français|english », une paire par ligne. PATTERNS : textes avec des valeurs variables. */
+'use strict';
+(function (root) {
+const PAIRS = `
+Coursier de lumière, fidèle depuis la première course.|Light courier, loyal since the very first run.
+Polyvalent : recharge des compétences −10 %|All-rounder: skill cooldowns −10%
+Un vieux robot 8-bit qui refuse la retraite.|An old 8-bit robot who refuses to retire.
+Cosmétique : aucun bonus, tout le style|Cosmetic: no bonus, all style
+Lame rapide à l’écharpe de feu. Frappe avant qu’on la voie.|A swift blade with a fiery scarf. Strikes before being seen.
+Agile : double saut +20 %, esquive rechargée 30 % plus vite|Agile: double jump +20%, dodge recharges 30% faster
+Un mur blindé sur deux jambes. Lent, mais il encaisse.|An armoured wall on two legs. Slow, but tough.
+Résistant : +2 PV, bouclier +40 %|Tough: +2 HP, shield +40%
+Rōnin cybernétique à la lame de plasma, maître du combo en trois coups.|Cyber ronin with a plasma blade, master of the three-hit combo.
+Combattant : +1 PV, dégâts de mêlée +25 %|Fighter: +1 HP, melee damage +25%
+Sphère d’ingénierie toujours suivie de son mini-drone.|An engineering sphere always followed by its mini drone.
+Technologique : drone personnel permanent|Tech: permanent personal drone
+Une étoile qui a choisi de courir. Son énergie brûle tout.|A star that chose to run. Its energy burns everything.
+Offensive : attaque et laser +35 %|Offensive: attack and laser +35%
+Un squelette de faille libéré par la chute du Roi-Os.|A rift skeleton freed by the fall of the Bone King.
+Immortel : une seconde chance gratuite par partie|Undying: one free second chance per game
+Héritière de la Nuée. Ne touche presque jamais le sol.|Heir of the Swarm. Almost never touches the ground.
+Vol : un saut aérien supplémentaire|Flight: one extra air jump
+Personne ne sait d’où il vient. Certains disent : d’un vieux code.|Nobody knows where it came from. Some say: from an old code.
+Cosmétique : traînée spectrale|Cosmetic: ghostly trail
+Braise|Ember
+Feu|Fire
+Menthe|Mint
+Nature|Nature
+Glace|Ice
+Néant|Void
+Ombre|Shadow
+Robot doré|Golden robot
+Galaxie|Galaxy
+Prisme|Prism
+Fantôme|Ghost
+Chrome Oméga|Omega Chrome
+Œil Rouge|Red Eye
+Os d’ivoire|Ivory Bone
+Sépulcre|Sepulchre
+Nuit d’encre|Ink Night
+Lune pâle|Pale Moon
+Lave vive|Live Lava
+Obsidienne|Obsidian
+Éclipse|Eclipse
+Aurore prismatique|Prismatic Dawn
+Abysse|Abyss
+Vole quelques secondes au-dessus des obstacles et des attaques au sol.|Fly for a few seconds above obstacles and ground attacks.
+Bouclier|Shield
+Bulle qui absorbe les collisions et les attaques pendant sa durée.|A bubble that absorbs hits and attacks while it lasts.
+Hypervitesse|Hyperspeed
+Accélère et pulvérise les dangers traversés.|Speed up and smash every danger you pass through.
+Rayon d’énergie droit devant : détruit obstacles et ennemis.|A straight energy beam that destroys obstacles and enemies.
+Bombe énergétique|Energy bomb
+Onde de choc qui frappe tout autour de toi.|A shockwave that hits everything around you.
+Aimant|Magnet
+Attire les éclats et bonus proches.|Pulls in nearby shards and power-ups.
+Seconde chance|Second chance
+Survis une fois à un coup fatal (1 fois par partie, automatique).|Survive one fatal hit (once per game, automatic).
+Drone protecteur|Guardian drone
+Un drone t’accompagne et tire sur les dangers.|A drone follows you and shoots at dangers.
+Bouclier longue durée|Long-lasting shield
++0,8 s de bouclier par niveau|+0.8 s of shield per level
+Réservoir de jetpack|Jetpack tank
++0,5 s de vol par niveau|+0.5 s of flight per level
+Cristal de laser|Laser crystal
++20 % de puissance laser et bombe par niveau|+20% laser and bomb power per level
+Bobine d’aimant|Magnet coil
++40 de portée et +1 s par niveau|+40 range and +1 s per level
+Processeur de drone|Drone processor
++15 % de cadence et de dégâts par niveau|+15% fire rate and damage per level
+Prospecteur|Prospector
++5 % d’éclats gagnés par niveau|+5% shards earned per level
+Surcadençage|Overclock
+−5 % de temps de recharge par niveau|−5% cooldown per level
+Blaster néon|Neon blaster
+Fiable, équilibré.|Reliable and balanced.
+Mitraillette pulse|Pulse SMG
+Cadence infernale, faibles dégâts.|Insane fire rate, low damage.
+Revolver lourd|Heavy revolver
+Lent mais chaque balle compte.|Slow, but every bullet counts.
+Fusil à dispersion|Scatter gun
+Cinq plombs : dévastateur de près.|Five pellets: devastating up close.
+Pistolet laser|Laser pistol
+Traverse deux ennemis.|Pierces two enemies.
+Transperce toute la ligne.|Pierces the whole line.
+Lance-roquettes|Rocket launcher
+Explosion de zone.|Area explosion.
+La ville néon originelle.|The original neon city.
+Crépuscule néon|Neon dusk
+Aurore glacée|Frozen dawn
+Fournaise|Furnace
+Abysse électrique|Electric abyss
+Monde glacé|Frozen world
+Glaciers, aurores et neige qui tombe.|Glaciers, auroras and falling snow.
+Banquise|Ice floe
+Aurore boréale|Northern lights
+Nuit polaire|Polar night
+Cristal|Crystal
+Monde volcanique|Volcanic world
+Roche en fusion et pluie de braises.|Molten rock and raining embers.
+Coulée|Lava flow
+Cendres|Ashes
+Cœur ardent|Burning core
+Nébuleuses et astéroïdes flottants.|Nebulae and floating asteroids.
+Nébuleuse|Nebula
+Bras spiral|Spiral arm
+Vide|Void
+Forêt magique|Magic forest
+Arbres géants, champignons et lucioles.|Giant trees, mushrooms and fireflies.
+Sous-bois|Undergrowth
+Clairière|Clearing
+Brume|Mist
+Lune des fées|Fairy moon
+Univers futuriste|Future universe
+Mégastructures blanches et anneaux orbitaux.|White megastructures and orbital rings.
+Orbite|Orbit
+Hyperespace|Hyperspace
+SENTINELLE OMÉGA|OMEGA SENTINEL
+Gardienne de la piste|Guardian of the track
+Une IA de sécurité devenue folle depuis l’ouverture des failles.|A security AI gone mad since the rifts opened.
+ROI-OS|BONE KING
+Souverain des cryptes|Ruler of the crypts
+Le roi d’un royaume oublié, traîné dans le monde néon par une faille.|King of a forgotten realm, dragged into the neon world by a rift.
+NUÉE NOCTURNE|NIGHT SWARM
+Reine des chauves-souris|Queen of bats
+Mille ailes, un seul cri. Elle éteint les villes qu’elle survole.|A thousand wings, one scream. Cities go dark beneath her.
+COLOSSE MAGMA|MAGMA COLOSSUS
+Cœur du volcan|Heart of the volcano
+Un golem de roche en fusion. Chaque pas fait trembler la piste.|A molten rock golem. Every step shakes the track.
+PRISME ÉCLIPSE|ECLIPSE PRISM
+Entité rare|Rare entity
+Une entité cristalline qu’on n’aperçoit qu’une fois sur des dizaines.|A crystal being seen only once in dozens of runs.
+LE NÉANT|THE VOID
+Ton reflet, nourri par chaque course perdue.|Your reflection, fed by every lost run.
+Scarabot|Scarabot
+Petit robot rapide|Small fast robot
+Chauve-souris de faille|Rift bat
+Volante, imprévisible|Flying, unpredictable
+Squelette de faille|Rift skeleton
+Résistant, frappe au contact|Sturdy, strikes up close
+Explose près de toi|Explodes near you
+Drone tireur|Gunner drone
+Tire à distance|Shoots from afar
+Pylône sniper|Sniper pylon
+Laser chargé, à esquiver en sautant|Charged laser: jump to dodge
+Golem blindé|Armoured golem
+Très résistant, fonce sur toi|Very tough, charges at you
+Chauve-souris dorée|Golden bat
+Rare : fuit, mais rapporte gros|Rare: it flees, but pays big
+Capitaine Os|Captain Bone
+Golem Alpha|Alpha Golem
+Puissance|Power
+Dégâts +20 %|Damage +20%
+Frénésie|Frenzy
+Cadence d’attaque +15 %|Attack speed +15%
+Vitalité|Vitality
++1 PV max et soin|+1 max HP and heal
+Soin complet|Full heal
+Tous les PV restaurés|All HP restored
+Vélocité|Velocity
+Vitesse +12 %|Speed +12%
+Concentration|Focus
+Recharge des compétences −15 %|Skill cooldowns −15%
+Œil de lynx|Eagle eye
+15 % de coups critiques (x2)|15% critical hits (x2)
+Vampirisme|Vampirism
++1 PV tous les 20 ennemis|+1 HP every 20 enemies
+Cupidité|Greed
+Éclats +25 % cette partie|Shards +25% this game
+Premier sang de faille|First rift blood
+Battre son premier boss|Beat your first boss
+Cinq chiffres|Five digits
+Atteindre 10 000 points en Run|Reach 10,000 points in Run
+Légende de la piste|Track legend
+Atteindre 50 000 points en Run|Reach 50,000 points in Run
+Parcourir 5 000 m en une partie|Run 5,000 m in one game
+Survivant|Survivor
+Atteindre la vague 10 en Battle|Reach wave 10 in Battle
+Gladiateur|Gladiator
+Terminer 20 vagues au total|Clear 20 waves in total
+Pluie d’éclats|Shard rain
+Collecter 1 000 éclats au total|Collect 1,000 shards in total
+Fortune néon|Neon fortune
+Collecter 10 000 éclats au total|Collect 10,000 shards in total
+Petite équipe|Small team
+Débloquer 3 personnages|Unlock 3 characters
+Collectionneur|Collector
+Débloquer 10 personnages|Unlock 10 characters
+Sans filet|No safety net
+Parcourir 1 000 m sans aucun bouclier|Run 1,000 m without any shield
+Intouchable|Untouchable
+Battre un boss sans subir de dégâts|Beat a boss without taking damage
+Chasseur de failles|Rift hunter
+Vaincre 10 boss|Defeat 10 bosses
+Frôleur|Close caller
+50 frôlements au total|50 near misses in total
+Exterminateur|Exterminator
+Éliminer 500 ennemis|Defeat 500 enemies
+Tueur d’élites|Elite slayer
+Éliminer 25 élites|Defeat 25 elites
+Vétéran|Veteran
+Atteindre le niveau 10|Reach level 10
+Maître des failles|Rift master
+Atteindre le niveau 25|Reach level 25
+Accro|Hooked
+Jouer 50 parties|Play 50 games
+Antiquaire|Antiquarian
+Posséder 20 objets différents|Own 20 different items
+Mythe vivant|Living myth
+Obtenir un objet mythique|Get a mythic item
+Globe-trotteur|Globetrotter
+Posséder tous les thèmes|Own every theme
+Curieux|Curious
+Trouver l’œuf doré|Find the golden egg
+Vieux réflexes|Old reflexes
+Entrer un très vieux code au menu|Enter a very old code on the menu
+Il connaît mon nom|It knows my name
+Écrire le nom du héros au menu|Type the hero’s name on the menu
+La salle cachée|The hidden room
+Trouver la salle cachée|Find the hidden room
+Face au Néant|Facing the Void
+Vaincre le Néant|Defeat the Void
+Éclipse dorée|Golden eclipse
+Vivre l’éclipse dorée en Run|Live through the golden eclipse in Run
+Commun|Common
+Épique|Epic
+Légendaire|Legendary
+Mythique|Mythic
+Briseur de faille|Rift Breaker
+Cinq Chiffres|Five Figures
+Marathonien néon|Neon Marathoner
+Dernier Debout|Last One Standing
+Glaneur d’éclats|Shard Gatherer
+Fortune Néon|Neon Tycoon
+Chef de bande|Crew Leader
+Grand Collectionneur|Grand Collector
+Sans Filet|Daredevil
+Vétéran de la faille|Rift Veteran
+Infatigable|Tireless
+Mythe Vivant|Walking Myth
+Dénicheur|Treasure Finder
+Vieille École|Old School
+Confident de Luma|Luma’s Confidant
+Passe-Muraille|Wall Walker
+Vainqueur du Néant|Voidbreaker
+Témoin de l’Éclipse|Eclipse Witness
+Quelque chose brille parfois très haut au-dessus de la piste.|Sometimes something shines very high above the track.
+Au menu, les joueurs d’autrefois connaissent la combinaison.|On the menu, old-school players know the combo.
+Au menu, appelle le héros par son nom.|On the menu, call the hero by name.
+Le logo en sait plus qu’il n’en a l’air.|The logo knows more than it shows.
+Ce qui dort derrière la porte cachée peut être vaincu.|What sleeps behind the hidden door can be beaten.
+Pendant une course, le ciel devient très rarement doré.|During a run, very rarely, the sky turns gold.
+RUN : nouvelle difficulté HARDCORE, avec son propre record.|RUN: new HARDCORE difficulty with its own best score.
+Boss plus lisibles : dangers en rouge et violet, nouvelles animations et nouveaux sons.|Clearer bosses: dangers in red and purple, new animations and sounds.
+Jeton x2 éclats, calendrier de connexion et partage du score.|x2 shard token, login calendar and score sharing.
+Succès classés avec leur progression, bestiaire illustré, nouveau skin Stickman.|Sorted achievements with progress, illustrated bestiary, new Stickman skin.
+Joystick, visée vers le bas, esquive et Striker corrigés.|Fixed joystick, downward aim, dodge and Striker.
+Saute|Jump
+Touche le bouton SAUT.|Tap the JUMP button.
+Appuie sur la touche de saut.|Press the jump key.
+Double saut|Double jump
+En l’air, touche SAUT une 2ᵉ fois.|In the air, tap JUMP again.
+En l’air, appuie encore sur saut.|In the air, press jump again.
+Glisse|Slide
+Touche GLISSE.|Tap SLIDE.
+Appuie sur la touche de glissade.|Press the slide key.
+Course|Running
+Combat|Combat
+Progression|Progress
+3e emplacement de compétence|3rd skill slot
+2e emplacement de relique|2nd relic slot
+Nova disponible en boutique|Nova available in the shop
+Lame du coursier|Courier’s blade
+Épée du gardien|Guardian’s sword
+Rapière d’argent|Silver rapier
+Cimeterre des dunes|Dune scimitar
+Lame de braise|Ember blade
+Épée d’émeraude|Emerald sword
+Lame solaire|Solar blade
+Lance de patrouille|Patrol spear
+Lance au ruban|Ribbon spear
+Trident des abysses|Abyss trident
+Grande lame|Greatblade
+Hachette|Hatchet
+Hache double|Double axe
+Pioche de mineur|Miner’s pickaxe
+Hallebarde lunaire|Moon halberd
+Arc de chasse|Hunting bow
+Arbalète|Crossbow
+Arc long|Longbow
+Arc runique|Runic bow
+Bâton noueux|Gnarled staff
+Bâton de lierre|Ivy staff
+Crosse dorée|Golden crook
+Sceptre de rubis|Ruby sceptre
+Bouclier de bois|Wooden shield
+Pavois d’acier|Steel pavise
+Rondache de bronze|Bronze buckler
+Égide dorée|Golden aegis
+Fiole écarlate|Scarlet vial
+Élixir de vie|Elixir of life
+Fiole d’azur|Azure vial
+Potion de mana|Mana potion
+Pendentif saphir|Sapphire pendant
+Collier étoilé|Starry necklace
+Collier de croc|Fang necklace
+Amulette du crâne|Skull amulet
+Parchemin de givre|Frost scroll
+Parchemin de feu|Fire scroll
+Carte au trésor|Treasure map
+Pierre runique|Runestone
+Anneau d’or|Gold ring
+Anneau saphir|Sapphire ring
+Anneau de rubis|Ruby ring
+Anneau d’émeraude|Emerald ring
+Heaume de garde|Guard helm
+Heaume nasal|Nasal helm
+Heaume du croisé|Crusader helm
+Heaume cornu|Horned helm
+Bottes de cuir|Leather boots
+Solerets d’acier|Steel sabatons
+Bottes ailées|Winged boots
+Bottes de voyage|Travel boots
+Chapeau d’oracle|Oracle hat
+Chapeau d’archimage|Archmage hat
+Diadème|Diadem
+Capuche d’ombre|Shadow hood
+Pagne tressé|Woven loincloth
+Plastron|Breastplate
+Armure cornue|Horned armour
+Armure dorée|Golden armour
+Gant de cuir|Leather glove
+Gant de combat|Battle glove
+Gantelet|Gauntlet
+Gantelet d’acier|Steel gauntlet
+Pomme croquante|Crisp apple
+Fromage affiné|Aged cheese
+Œuf au plat|Fried egg
+Part de tarte|Slice of pie
+Clé de bronze|Bronze key
+Clé d’argent|Silver key
+Bougie éternelle|Eternal candle
+Calice des failles|Rift chalice
+Excalumen|Excalumen
+Chargement…|Loading…
+Chargement|Loading
+Chargement incomplet|Loading incomplete
+RECHARGER|RELOAD
+Une nouvelle version de Luma Rush est prête.|A new version of Luma Rush is ready.
+METTRE À JOUR|UPDATE
+Coursier|Courier
+▶ JOUER|▶ PLAY
+Course infinie|Endless run
+Vagues & boss|Waves & bosses
+Sans boss · plus tranquille|No bosses · more relaxed
+Sans boss|No bosses
+plus tranquille|more relaxed
+BOUTIQUE|SHOP
+PERSONNAGES|CHARACTERS
+PROFIL|PROFILE
+PERSONNALISATION|CUSTOMIZE
+SUCCÈS|ACHIEVEMENTS
+CLASSEMENT|RANKINGS
+AVIS|FEEDBACK
+RÉGLAGES|SETTINGS
+JOUR|DAILY
+SEMAINE|WEEKLY
+RANG|RANK
+PRÉPARATION|LOADOUT
+JOUER EN SOLO|PLAY SOLO
+DÉFIER MES AMIS|CHALLENGE FRIENDS
+CLASSEMENT DU GROUPE|GROUP RANKINGS
+Difficulté|Difficulty
+HARDCORE : la vitesse monte plus vite et les boss attaquent plus souvent. Éclats et XP ×1,5. Record à part, non envoyé au classement entre amis.|HARDCORE: speed rises faster and bosses attack more often. Shards and XP ×1.5. Separate best score, not sent to the friends ranking.
+Mode EASY|EASY mode
+: aucun boss, vitesse qui monte plus lentement, obstacles plus espacés. Records à part, non envoyés au classement entre amis ; éclats et XP réduits de moitié, sans missions ni succès.|: no bosses, slower speed increase, more space between obstacles. Separate best scores, not sent to the friends ranking; shards and XP halved, no missions or achievements.
+BOUTIQUE DE VIES|LIFE SHOP
+Personnage|Character
+Compétences|Skills
+Arme|Weapon
+Reliques|Relics
+C’EST PARTI|LET’S GO
+changent le décor, les couleurs, la musique et l’interface (deux modes)|change scenery, colours, music and interface (both modes)
+Thèmes|Themes
+Apparence de|Look of
+Local · cet appareil|Local · this device
+cet appareil|this device
+Cet appareil|This device
+En ligne · groupe privé|Online · private group
+En ligne|Online
+groupe privé|private group
+ENTRE AMIS|FRIENDS
+CET APPAREIL|THIS DEVICE
+Profil|Profile
+MODIFIER PSEUDO ET PHOTO|EDIT NAME AND PICTURE
+EFFETS SONORES :|SOUND EFFECTS:
+EFFETS SONORES : OUI|SOUND EFFECTS: ON
+EFFETS SONORES : NON|SOUND EFFECTS: OFF
+EFFETS SONORES|SOUND EFFECTS
+MUSIQUE : OUI|MUSIC: ON
+MUSIQUE : NON|MUSIC: OFF
+MUSIQUE|MUSIC
+Affichage et fluidité|Display and performance
+Qualité|Quality
+Auto (allège si l’appareil ralentit)|Auto (lighter if the device slows down)
+Élevée|High
+Économie (téléphones modestes)|Saver (modest phones)
+Secousses de l’écran|Screen shake
+Afficher les images par seconde|Show frames per second
+Commandes tactiles|Touch controls
+Taille des boutons|Button size
+Les vibrations fonctionnent sur la plupart des Android. Safari sur iPhone ne les propose pas.|Vibration works on most Android phones. Safari on iPhone does not offer it.
+Deux boutons : SAUT et GLISSE|Two buttons: JUMP and SLIDE
+Toucher = sauter · maintenir = glisser|Tap = jump · hold = slide
+Toucher = sauter|Tap = jump
+maintenir = glisser|hold = slide
+Zones : gauche glisser · droite sauter (saut dosable)|Zones: left slides · right jumps (variable jump)
+PERSONNALISER LE RUN|CUSTOMIZE RUN
+PERSONNALISER LE BATTLE|CUSTOMIZE BATTLE
+RÉINITIALISER|RESET
+Clavier (PC)|Keyboard (PC)
+PERSONNALISER LES TOUCHES|CUSTOMIZE KEYS
+Aide|Help
+REVOIR LE TUTORIEL|REPLAY TUTORIAL
+Compte et application|Account and app
+Aucun compte en ligne pour le moment : ta progression est enregistrée sur cet appareil. Utilise le transfert ci-dessous pour la retrouver ailleurs.|No online account yet: your progress is saved on this device. Use the transfer below to move it elsewhere.
+INSTALLER LUMA RUSH|INSTALL LUMA RUSH
+PLEIN ÉCRAN|FULL SCREEN
+Transférer la sauvegarde|Transfer your save
+entre navigateur, application installée et Mac|between browser, installed app and Mac
+EXPORTER|EXPORT
+IMPORTER|IMPORT
+COPIER LE CODE|COPY CODE
+TÉLÉCHARGER LE FICHIER|DOWNLOAD FILE
+CHARGER CE CODE|LOAD THIS CODE
+CHOISIR UN FICHIER|CHOOSE A FILE
+Crédits des ressources|Asset credits
+Zone de danger|Danger zone
+RÉINITIALISER LA PROGRESSION|RESET ALL PROGRESS
+Langue|Language
+BIENVENUE|WELCOME
+Choisis ton pseudo pour commencer.|Choose your nickname to start.
+CONTINUER|CONTINUE
+Enregistré sur cet appareil. Tu pourras le modifier dans ton profil.|Saved on this device. You can change it in your profile.
+NOUVEAUTÉS|WHAT’S NEW
+C’EST COMPRIS|GOT IT
+PASSER|SKIP
+DONNER SON AVIS|SEND FEEDBACK
+PARTAGER|SHARE
+COPIER|COPY
+Rien n’est envoyé automatiquement : tu choisis à qui transmettre le message.|Nothing is sent automatically: you choose who receives the message.
+REPRENDRE|RESUME
+Mon titre|My title
+Records|Best scores
+Statistiques|Statistics
+Derniers succès|Latest achievements
+MON PROFIL|MY PROFILE
+Pseudo|Nickname
+Photo de profil|Profile picture
+tes personnages Luma Rush|your Luma Rush characters
+CONFIRMER|CONFIRM
+ANNULER|CANCEL
+TOUCHES|KEYS
+RÉINITIALISER LES TOUCHES|RESET KEYS
+TOUT RÉINITIALISER|RESET ALL
+Taille|Size
+Opacité|Opacity
+TERMINER|DONE
+Glisse chaque commande pour la déplacer. Tourne l’appareil pour régler l’autre orientation.|Drag each control to move it. Rotate the device to set up the other orientation.
+★ NOUVEAU RECORD ★|★ NEW BEST ★
+★ NOUVEAU RECORD EASY ★|★ NEW EASY BEST ★
+★ NOUVEAU RECORD HARDCORE ★|★ NEW HARDCORE BEST ★
+PARTAGER MON SCORE|SHARE MY SCORE
+↻ REVANCHE|↻ REMATCH
+ESPACE|SPACE
+pour rejouer instantanément|to replay instantly
+VAGUE TERMINÉE|WAVE CLEARED
+Choisis un bonus pour la suite|Pick a boost for what comes next
+SUPER !|GREAT!
+Menu principal|Main menu
+Réglages|Settings
+Difficulté du RUN|RUN difficulty
+Récompenses de connexion sur 7 jours|7-day login rewards
+Préparation|Loadout
+Boutique|Shop
+Personnalisation|Customize
+Succès|Achievements
+Classement|Rankings
+Code de sauvegarde|Save code
+Choix du pseudo|Choose a nickname
+Ton pseudo|Your nickname
+Nouveautés|What’s new
+Donner son avis|Send feedback
+Ton message|Your message
+Décris le bug ou ton idée|Describe the bug or your idea
+Modifier le profil|Edit profile
+Touches du clavier|Keyboard keys
+Éditeur de commandes tactiles|Touch control editor
+Fin de partie|Game over
+Fin de partie EASY|EASY game over
+Bonus de vague|Wave boost
+Récompense|Reward
+Confirmation|Confirmation
+Boss inconnu|Unknown boss
+Niveau maximum|Max level
+Course infinie · boss tous les 10 000 pts|Endless run · boss every 10,000 pts
+boss tous les 10 000 pts|boss every 10,000 pts
+Vagues d’ennemis · boss toutes les 5 vagues|Enemy waves · boss every 5 waves
+Vagues d’ennemis|Enemy waves
+boss toutes les 5 vagues|boss every 5 waves
+Légende|Legend
+Recrue|Rookie
+Mêlée|Melee
+Distance|Ranged
+AUTO|AUTO
+aucun objet pour l’instant : bats des boss ou ouvre des capsules|no items yet: beat bosses or open capsules
+Bouton|Button
+SAUT|JUMP
+(maintiens = plus haut, 2ᵉ appui en l’air = double saut) · bouton|(hold = higher, 2nd press in the air = double jump) · button
+GLISSE|SLIDE
+(maintiens pour rester au sol ; en l’air = plongeon) · compétences : boutons ronds|(hold to stay low; in the air = dive) · skills: round buttons
+Toucher|Tap
+l’écran : sauter (un 2ᵉ toucher en l’air = double saut)|the screen: jump (2nd tap in the air = double jump)
+maintenir|hold
+: glisser|: slide
+relâcher|release
+: se relever · boutons ronds : compétences|: stand up · round buttons: skills
+Touche|Tap
+à droite|on the right
+: sauter (maintiens = plus haut, 2ᵉ touche en l’air = double saut)|: jump (hold = higher, 2nd tap in the air = double jump)
+à gauche|on the left
+: glisser · boutons ronds : compétences|: slide · round buttons: skills
+Joystick|Joystick
+: se déplacer (la vitesse suit l’inclinaison ; vers le bas = descendre ; en jetpack, vol dans toutes les directions)|: move (speed follows the tilt; down = drop; with the jetpack, fly in any direction)
+SAUT (double saut)|JUMP (double jump)
+⚔ : attaquer (maintiens)|⚔: attack (hold)
+ESQUIVE|DODGE
+compétences|skills
+sauter (maintiens = plus haut, encore = double saut)|jump (hold = higher, again = double jump)
+glisser / plonger|slide / dive
+se déplacer|move
+sauter|jump
+ou clic : attaquer|or click: attack
+esquive|dodge
+descendre|drop
+pause|pause
+RUN —|RUN —
+Espace|Space
+Maj G|L Shift
+Maj D|R Shift
+Retour|Backspace
+Suppr|Del
+Inser|Ins
+Début|Home
+Fin|End
+Échap|Esc
+Capsule de faille|Rift capsule
+Achat|Purchase
+VIES & BOOSTS|LIVES & BOOSTS
+COMPÉTENCES|SKILLS
+AMÉLIORATIONS|UPGRADES
+ARMES|WEAPONS
+THÈMES|THEMES
+POSSÉDÉ|OWNED
+ACHETER|BUY
+1 utilisation par partie (automatique)|1 use per game (automatic)
+NIVEAU MAX|MAX LEVEL
+AMÉLIORER|UPGRADE
+perforant|piercing
+zone|area
+cosmétique|cosmetic
+Pack 7 vies|7-life pack
+RÉSERVE PLEINE|STOCK FULL
+Réserve de vies pleine|Life stock is full
+Réserve de jetons pleine|Token stock is full
+Pas assez d’éclats|Not enough shards
+Objet inconnu|Unknown item
+Déjà possédé|Already owned
+Niveau max|Max level
+Non achetable|Not for sale
+Acheter un Pack 7 vies ?|Buy a 7-life pack?
+Jeton x2 éclats|x2 shard token
+À la fin de la partie de ton choix, double les éclats gagnés. Ne change ni le score ni les classements.|At the end of any game you choose, doubles the shards earned. Does not change score or rankings.
+Un objet aléatoire jamais en double. Si toute la rareté tirée est déjà possédée : éclats en compensation.|A random item, never a duplicate. If you own the whole rarity drawn, you get shards instead.
+OUVRIR|OPEN
+Ta collection|Your collection
+VOIR|VIEW
+ÉQUIPÉ|EQUIPPED
+CHOISIR|SELECT
+OBJETS|ITEMS
+BESTIAIRE|BESTIARY
+Un personnage secret…|A secret character…
+SÉLECTIONNÉ|SELECTED
+Skin secret|Secret skin
+ÉQUIPER|EQUIP
+Butin de boss, capsules, élites, succès|Boss loot, capsules, elites, achievements
+ÉQUIPÉE|EQUIPPED
+Équiper dans Préparation|Equip in Loadout
+NON TROUVÉ|NOT FOUND
+On dit qu’une salle cachée existe…|They say a hidden room exists…
+Pas encore rencontré.|Not met yet.
+VAINCU|DEFEATED
+À VAINCRE|TO DEFEAT
+INCONNU|UNKNOWN
+SECRET|SECRET
+thème|theme
+skin|skin
+personnage|character
+BRONZE|BRONZE
+ARGENT|SILVER
+OR|GOLD
+✓ OBTENU|✓ UNLOCKED
+Succès secret : continue d’explorer|Secret achievement: keep exploring
+Meilleur score Run|Best Run score
+Meilleure distance|Best distance
+Meilleure vague|Best wave
+Record EASY|EASY best
+Record HARDCORE|HARDCORE best
+Boss vaincus|Bosses defeated
+Éclats gagnés|Shards earned
+Personnages|Characters
+Parties jouées|Games played
+Temps de jeu|Play time
+Ennemis éliminés|Enemies defeated
+Objets|Items
+Boss différents vaincus|Different bosses defeated
+Parties|Games
+Frôlements|Near misses
+JOUEUR|PLAYER
+VAGUE|WAVE
+ENNEMIS|ENEMIES
+PERSO|CHARACTER
+Aucune partie enregistrée pour l’instant.|No game recorded yet.
+OUI|ON
+NON|OFF
+Code, décors, personnages vectoriels (dont Kael), boss, interface, musique et effets sonores : créations originales de Luma Rush.|Code, scenery, vector characters (including Kael), bosses, interface, music and sound effects: original Luma Rush creations.
+Déjà possédé : compensation en éclats.|Already owned: paid back in shards.
+Éclats ajoutés au portefeuille.|Shards added to your wallet.
+Nouvelle récompense de palier !|New milestone reward!
+exclusif de boss|boss exclusive
+Coup de pouce : bouclier offert|A helping hand: free shield
+Astuce : en paysage, le RUN est affiché plus grand|Tip: RUN looks bigger in landscape
+VICTOIRE|VICTORY
+VICTOIRE !|VICTORY!
+POINTS · MODE EASY|POINTS · EASY MODE
+MODE EASY|EASY MODE
+Éclats|Shards
+Frôlés|Near misses
+Vague|Wave
+Ennemis|Enemies
+Éclats doublés|Shards doubled
+Image enregistrée|Image saved
+Image impossible à créer|Could not create the image
+Score copié|Score copied
+Code secret|Secret code
+Mot secret|Secret word
+??? Un secret a été découvert|??? A secret has been found
+SIGNALER UN BUG|REPORT A BUG
+PROPOSER UNE IDÉE|SUGGEST AN IDEA
+Écris d’abord ton message|Write your message first
+Copie impossible|Could not copy
+Message copié|Message copied
+Partage indisponible : message copié|Sharing unavailable: message copied
+Bravo, tu es prêt !|Well done, you’re ready!
+En BATTLE : le joystick pour bouger, ⚔ pour attaquer, ESQUIVE pour éviter. Rouge et violet blessent ; cyan et doré t’aident.|In BATTLE: joystick to move, ⚔ to attack, DODGE to evade. Red and purple hurt; cyan and gold help.
+Commandes tactiles réinitialisées|Touch controls reset
+Une porte s’ouvre quelque part…|A door opens somewhere…
+Tout effacer ?|Erase everything?
+Pièces, niveaux, personnages, objets, succès et records seront supprimés définitivement. Tape EFFACER pour confirmer.|Shards, levels, characters, items, achievements and best scores will be permanently deleted. Type ERASE to confirm.
+EFFACER|ERASE
+Progression réinitialisée|Progress reset
+Rendu allégé pour rester fluide|Lighter graphics to stay smooth
+Luma Rush est installé|Luma Rush is installed
+Tu joues dans l’application Mac Luma Rush ✓|You are playing in the Luma Rush Mac app ✓
+Luma Rush est installé : plein écran et jeu hors ligne ✓|Luma Rush is installed: full screen and offline play ✓
+Sur iPhone : ouvre le jeu dans|On iPhone: open the game in
+, touche|, tap
+Partager|Share
+puis|then
+« Sur l’écran d’accueil »|“Add to Home Screen”
+Installe Luma Rush comme une application : icône, plein écran et jeu hors ligne.|Install Luma Rush as an app: icon, full screen and offline play.
+Sur Mac avec Safari : menu|On Mac with Safari: menu
+Fichier → Ajouter au Dock|File → Add to Dock
+Dans Chrome ou Edge : icône d’installation dans la barre d’adresse, ou menu ⋮ →|In Chrome or Edge: install icon in the address bar, or menu ⋮ →
+Installer Luma Rush|Install Luma Rush
+Plein écran refusé par le navigateur|Full screen refused by the browser
+Colle ici le code de sauvegarde, ou choisis un fichier|Paste your save code here, or choose a file
+Code copié|Code copied
+Sélectionne le code et copie-le|Select the code and copy it
+Code invalide|Invalid code
+Aucun code à importer|No code to import
+Code illisible|Unreadable code
+Ce n’est pas une sauvegarde Luma Rush|This is not a Luma Rush save
+Remplacer la progression ?|Replace your progress?
+Sauvegarde importée|Save imported
+Images manquantes : dessin de secours utilisé|Missing images: fallback drawing used
+Connexion impossible. Vérifie Internet puis réessaie.|Cannot connect. Check your internet and try again.
+Code d’invitation inconnu. Vérifie-le avec ton ami.|Unknown invite code. Check it with your friend.
+Trop de codes erronés : patiente un quart d’heure.|Too many wrong codes: wait fifteen minutes.
+Ce groupe est complet (30 joueurs).|This group is full (30 players).
+Limite atteinte : 10 groupes rejoints, dont 3 créés.|Limit reached: 10 groups joined, including 3 created.
+Nom du groupe : 3 à 24 caractères, sans insulte.|Group name: 3 to 24 characters, no insults.
+Pseudo ou avatar refusé par le serveur.|Nickname or avatar refused by the server.
+Tu ne fais plus partie de ce groupe.|You are no longer in this group.
+Action réservée au créateur du groupe.|Only the group creator can do this.
+Connexion invitée désactivée sur le serveur (Supabase : Authentication → Sign In / Providers → Anonymous).|Guest sign-in is disabled on the server (Supabase: Authentication → Sign In / Providers → Anonymous).
+La base du classement n’est pas encore installée.|The ranking database is not installed yet.
+Trop de demandes : patiente un moment.|Too many requests: wait a moment.
+Score refusé par le serveur.|Score refused by the server.
+Ta connexion au classement a expiré. Rejoins ton groupe avec son code.|Your ranking session expired. Rejoin your group with its code.
+Erreur du serveur. Réessaie plus tard.|Server error. Try again later.
+Hors ligne : ton score est gardé et sera envoyé plus tard.|Offline: your score is kept and will be sent later.
+Score envoyé à tes amis : nouveau record du classement !|Score sent to your friends: new ranking best!
+Score envoyé. Ton record du classement reste meilleur.|Score sent. Your ranking best is still higher.
+Nouveau record envoyé au classement|New best sent to the ranking
+MODIFIER PSEUDO ET AVATAR|EDIT NAME AND AVATAR
+Un joueur crée le groupe et touche « Inviter un ami ».|One player creates the group and taps “Invite a friend”.
+L’ami ouvre le lien reçu et touche « Rejoindre ».|The friend opens the link and taps “Join”.
+Chacun joue quand il veut : les meilleurs scores sont comparés.|Everyone plays whenever they like: best scores are compared.
+Défie tes amis au score. Ce n’est pas une partie en direct à plusieurs.|Challenge your friends on score. This is not live multiplayer.
+Tu as reçu une invitation|You have an invitation
+Rejoindre avec un code|Join with a code
+Code d’invitation|Invite code
+REJOINDRE|JOIN
+Groupe rejoint|Group joined
+Ou créer un groupe privé|Or create a private group
+Nom du groupe|Group name
+CRÉER|CREATE
+Groupe créé : partage son code|Group created: share its code
+Seuls les membres du groupe voient son classement. Les parties jouées après l’inscription comptent. Sur iPhone, le jeu ajouté à l’écran d’accueil et Safari ont chacun leur compte : rejoins avec celui où tu joues.|Only group members see its ranking. Games played after joining count. On iPhone, the Home Screen app and Safari each have their own account: join from the one you play on.
+RETOUR AU CLASSEMENT|BACK TO RANKING
+Groupe|Group
+INVITER UN AMI|INVITE A FRIEND
+▶ LANCER MA PARTIE BATTLE|▶ START MY BATTLE GAME
+Chacun joue quand il veut sur son appareil. Ton meilleur score BATTLE compte dans tous tes groupes.|Everyone plays on their own device whenever they like. Your best BATTLE score counts in all your groups.
+ACTUALISER|REFRESH
+AUTRE GROUPE|OTHER GROUP
+QUITTER LE GROUPE|LEAVE GROUP
+Quitter le groupe ?|Leave the group?
+Groupe quitté|Group left
+NOUVEAU CODE|NEW CODE
+Changer le code ?|Change the code?
+L’ancien code ne fonctionnera plus. Les membres actuels restent dans le groupe.|The old code will stop working. Current members stay in the group.
+Nouveau code créé|New code created
+Invitation copiée|Invite copied
+Nouveaux scores de tes amis|New scores from your friends
+Joueur|Player
+MOI|ME
+NOUVEAU|NEW
+Pas encore de score|No score yet
+Retirer ce joueur ?|Remove this player?
+Joueur retiré, nouveau code créé|Player removed, new code created
+RÉESSAYER|RETRY
+Connexion au classement…|Connecting to the ranking…
+Le classement en ligne n’est pas encore configuré. Le classement local reste disponible.|Online ranking is not set up yet. The local ranking is still available.
+Étoile x3|Star x3
+RUÉE D’ÉCLATS|SHARD RUSH
+Aucun obstacle : ramasse tout !|No obstacles: grab everything!
+GRAVITÉ LUNAIRE|MOON GRAVITY
+Sauts géants|Giant jumps
+HYPERVITESSE|HYPERSPEED
+Vitesse +30 % · score x2|Speed +30% · score x2
+Vitesse +30 %|Speed +30%
+FAILLE DIMENSIONNELLE|DIMENSIONAL RIFT
+Des créatures d’un autre monde !|Creatures from another world!
+PLUIE D’ÉTOILES|STAR SHOWER
+Attrape les étoiles filantes|Catch the shooting stars
+PLUIE DE MÉTÉORES|METEOR SHOWER
+Surveille les impacts !|Watch the impacts!
+La ville s’éteint…|The city goes dark…
+ÉCLIPSE DORÉE|GOLDEN ECLIPSE
+Événement extrêmement rare · éclats x5|Extremely rare event · shards x5
+Événement extrêmement rare|Extremely rare event
+éclats x5|shards x5
+Faille|Rift
+ÉVÉNEMENT SURVÉCU|EVENT SURVIVED
+RECORD DE DISTANCE !|DISTANCE RECORD!
+BOUCLIER BRISÉ|SHIELD BROKEN
+SECONDE CHANCE !|SECOND CHANCE!
+CAPSULE DE FAILLE !|RIFT CAPSULE!
+Capsule de faille (Run)|Rift capsule (Run)
+Œuf doré|Golden egg
+ÉLITE !|ELITE!
+Élite vaincue|Elite defeated
+salle cachée|hidden room
+SOIN COMPLET|FULL HEAL
+RECHARGE !|RECHARGED!
+BOUCLIER !|SHIELD!
+AIMANT !|MAGNET!
+SCORE X2 !|SCORE X2!
+HYPER !|HYPER!
+ÉTOILE X3 !|STAR X3!
+RAGE FINALE|FINAL RAGE
+PHASE 2|PHASE 2
+Sauvegarde illisible : tentative de restauration.|Unreadable save: trying to restore it.
+Progression restaurée depuis la copie de secours.|Progress restored from the backup copy.
+Ancienne sauvegarde importée : tout est conservé.|Old save imported: everything is kept.
+Sauvegarde impossible (stockage plein ou bloqué)|Cannot save (storage full or blocked)
+Défi du jour|Daily challenge
+Défi de la semaine|Weekly challenge
+Appuie sur la nouvelle touche · Échap pour annuler|Press the new key · Esc to cancel
+Appuie sur la nouvelle touche|Press the new key
+Échap pour annuler|Esc to cancel
+Clique sur une touche puis appuie sur la nouvelle. Échap met toujours en pause. Enregistrement automatique.|Click a key, then press the new one. Esc always pauses. Saved automatically.
+Appuie…|Press…
+Touche déjà utilisée|Key already used
+Touche réservée au système ou aux menus|Key reserved for the system or menus
+Cette touche est déjà attribuée à cette action|This key is already assigned to this action
+Maximum atteint|Maximum reached
+Toutes les touches réinitialisées|All keys reset
+Touches RUN réinitialisées|RUN keys reset
+Touches BATTLE réinitialisées|BATTLE keys reset
+Glisser|Slide
+Sauter|Jump
+Joystick de déplacement|Movement joystick
+Attaque|Attack
+ATTAQUE|ATTACK
+Saut|Jump
+Esquive|Dodge
+Disposition paysage|Landscape layout
+Disposition portrait|Portrait layout
+⚠ Des commandes se chevauchent|⚠ Some controls overlap
+Sauter / double saut|Jump / double jump
+Glisser / plonger|Slide / dive
+Compétence 1|Skill 1
+Compétence 2|Skill 2
+Compétence 3|Skill 3
+Aller à gauche|Move left
+Aller à droite|Move right
+Descendre / chute rapide|Drop / fast fall
+Attaquer|Attack
+Débloque un succès pour gagner ton premier titre.|Unlock an achievement to earn your first title.
+Titre de niveau|Level title
+Aucun succès pour l’instant.|No achievements yet.
+Profil mis à jour|Profile updated
+Aperçu : voici comment tu apparaîtras|Preview: this is how you will appear
+3 à 16 caractères : lettres, chiffres, espace, tiret, apostrophe.|3 to 16 characters: letters, numbers, space, hyphen, apostrophe.
+Choisis ton propre pseudo.|Choose your own nickname.
+Utilise des lettres latines, des chiffres, espace, tiret ou apostrophe.|Use Latin letters, numbers, space, hyphen or apostrophe.
+Au moins 2 lettres.|At least 2 letters.
+Pas de numéro de téléphone ni de longue suite de chiffres.|No phone numbers or long strings of digits.
+Ce pseudo est réservé.|This nickname is reserved.
+Ce pseudo n’est pas autorisé.|This nickname is not allowed.
+Secret à découvrir|A secret to find
+Astuce : ESQUIVE te rend invulnérable un instant. Les plateformes permettent de souffler.|Tip: DODGE makes you invulnerable for a moment. Platforms give you room to breathe.
+Coup de pouce : ta prochaine partie EASY commence avec un bouclier.|A helping hand: your next EASY game starts with a shield.
+Astuce : maintiens SAUT pour aller plus haut, et garde le double saut pour la fin.|Tip: hold JUMP to go higher, and save the double jump for the end.
+`;
+
+// [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
+const PATTERNS = [
+  // Les formes précises passent avant les formes générales.
+  [/^Retirer la touche (.+) de (.+)$/, 'Remove key $1 from $2'],
+  [/^(Commun|Rare|Épique|Légendaire|Mythique) ([\d.]+) %$/, '$1 $2%'],
+  [/^Ramasse (.+) éclats en une partie$/, 'Collect $1 shards in one game'], [/^Parcours (.+) m en une partie$/, 'Run $1 m in one game'], [/^Réussis (.+) frôlements en une partie$/, 'Make $1 near misses in one game'],
+  [/^Saute (\d+) fois$/, 'Jump $1 times'], [/^Glisse sous (\d+) obstacles$/, 'Slide under $1 obstacles'], [/^Attrape (\d+) bonus$/, 'Grab $1 power-ups'], [/^Survis à (\d+) événements?$/, 'Survive $1 event(s)'],
+  [/^Pulvérise (\d+) obstacles$/, 'Smash $1 obstacles'], [/^Fais (\d+) doubles sauts$/, 'Do $1 double jumps'], [/^Termine (\d+) parties$/, 'Finish $1 games'], [/^Bats (\d+) boss$/, 'Beat $1 boss(es)'],
+  [/^Élimine (\d+) ennemis en Battle$/, 'Defeat $1 enemies in Battle'], [/^Atteins la vague (\d+) en Battle$/, 'Reach wave $1 in Battle'], [/^Utilise (\d+) compétences$/, 'Use $1 skills'],
+  [/^Parcours (.+) m$/, 'Run $1 m'], [/^Ramasse (\d+) éclats$/, 'Collect $1 shards'], [/^Élimine (\d+) ennemis$/, 'Defeat $1 enemies'], [/^Termine (\d+) vagues$/, 'Clear $1 waves'], [/^Réussis (\d+) frôlements$/, 'Make $1 near misses'],
+  [/^Dégâts \+(\d+) %$/, 'Damage +$1%'], [/^Vitesse en Battle \+(\d+) %$/, 'Battle speed +$1%'], [/^Éclats gagnés \+(\d+) %$/, 'Shards earned +$1%'], [/^Expérience \+(\d+) %$/, 'Experience +$1%'],
+  [/^Recharge des compétences −(\d+) %$/, 'Skill cooldowns −$1%'], [/^Durée du bouclier \+(\d+) %$/, 'Shield duration +$1%'], [/^\+(\d+) PV en Battle$/, '+$1 HP in Battle'],
+  [/^Record (EASY|NORMAL|HARDCORE) : (.+) pts$/, '$1 best: $2 pts'], [/^record (.+)$/, 'best $1'], [/^Record (.+) pts$/, 'Best $1 pts'], [/^Meilleure vague : (\d+)$/, 'Best wave: $1'],
+  [/^RECORD (\d.*)$/, 'BEST $1'], [/^RECORD BATTU$/, 'NEW BEST'], [/^BOSS À (.+)$/, 'BOSS AT $1'], [/^NIV\. (\d+)$/, 'LVL $1'], [/^(.+) XP$/, '$1 XP'],
+  [/^🔥 Série : jour (\d+) — récupérer \+(\d+) ◆$/, '🔥 Streak: day $1 — claim +$2 ◆'], [/^🔥 Série : jour (\d+)$/, '🔥 Streak: day $1'], [/^récupérer \+(\d+) ◆$/, 'claim +$1 ◆'], [/^🔥 Série de (\d+) jours?$/, '🔥 $1-day streak'], [/^reviens demain$/, 'come back tomorrow'],
+  [/^Série de (\d+) jours?$/, '$1-day streak'], [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
+  [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^2e au niveau 12$/, '2nd at level 12'],
+  [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(.+) combat en mêlée : l’arme n’est pas utilisée$/, '$1 fights in melee: the weapon is not used'], [/^(\d+) dég\.$/, '$1 dmg'], [/^(.*?)(\d+) dégâts$/, '$1$2 damage'], [/^([\d.]+) tirs\/s$/, '$1 shots/s'],
+  [/^([\d.]+) s$/, '$1 s'], [/^recharge (\d+) s$/, 'cooldown $1 s'], [/^Donne (\d+) vies supplémentaires pour le mode EASY : au lieu de perdre, tu repars\. (\d+) vies maximum par partie\.$/, 'Gives $1 extra lives for EASY mode: instead of losing, you carry on. $2 lives max per game.'],
+  [/^Prix : (\d+) éclats$/, 'Price: $1 shards'], [/^Tes vies : (\d+) \/ (\d+)$/, 'Your lives: $1 / $2'], [/^Packs disponibles en réserve : (.+)$/, 'Packs in stock: $1'],
+  [/^(\d+) éclats gagnés en jouant \(aucun argent réel\)\. Tu auras (\d+) vies\.$/, '$1 shards earned by playing (no real money). You will have $2 lives.'],
+  [/^Tes jetons : (\d+) \/ (\d+)$/, 'Your tokens: $1 / $2'], [/^rentable au-delà de (\d+) éclats gagnés$/, 'worth it above $1 shards earned'],
+  [/^(\d+)\/(\d+) objets\. Les boss garantissent un objet Rare ou mieux\.$/, '$1/$2 items. Bosses always drop a Rare item or better.'],
+  [/^Boutique$/, 'Shop'], [/^Boutique · (.+) ◆$/, 'Shop · $1 ◆'], [/^Niveau (\d+)$/, 'Level $1'], [/^Vaincre (.+)$/, 'Defeat $1'], [/^Exclusif : (.+) \(50 %\)$/, 'Exclusive: $1 (50%)'], [/^Style : (.+)$/, 'Style: $1'], [/^Style (.+)$/, 'Style $1'],
+  [/^Relique : (.+)$/, 'Relic: $1'], [/^Relique$/, 'Relic'], [/^Rencontré (\d+)×$/, 'Met $1×'], [/^vaincu (\d+)×$/, 'defeated $1×'], [/^objet (.+)\+$/, '$1+ item'],
+  [/^Secret · Indice : (.+)$/, 'Secret · Hint: $1'], [/^Indice : (.+)$/, 'Hint: $1'], [/^Titre : (.+)$/, 'Title: $1'], [/^Luma Rush · version (.+)$/, 'Luma Rush · version $1'], [/^version (.+)$/, 'version $1'],
+  [/^Skin : (.+)$/, 'Skin: $1'], [/^Thème : (.+)$/, 'Theme: $1'], [/^Compétence : (.+)$/, 'Skill: $1'], [/^Nouveau personnage ! (.+)$/, 'New character! $1'], [/^NIVEAU (\d+) !$/, 'LEVEL $1!'], [/^NIVEAU (\d+)$/, 'LEVEL $1'], [/^\+(.+) éclats$/, '+$1 shards'],
+  [/^POINTS$/, 'POINTS'], [/^VAGUE (\d+)$/, 'WAVE $1'], [/^BOSS · VAGUE (\d+)$/, 'BOSS · WAVE $1'], [/^(\d+) ennemis?$/, '$1 enemies'], [/^VAGUE (\d+) TERMINÉE$/, 'WAVE $1 CLEARED'], [/^VAGUE (\d+) TERMINÉE · \+(\d+) ◆$/, 'WAVE $1 CLEARED · +$2 ◆'],
+  [/^\+(.+) éclats bonus$/, '+$1 bonus shards'], [/^(\d+) boss vaincus?$/, '$1 boss(es) defeated'], [/^gains EASY réduits$/, 'reduced EASY rewards'], [/^♥ (\d+) utilisées?, reste (\d+)$/, '♥ $1 used, $2 left'], [/^♥ reste (\d+)$/, '♥ $1 left'],
+  [/^RANG (\d+) — multiplicateur x(\d+) à la prochaine partie !$/, 'RANK $1 — x$2 multiplier next game!'], [/^RANG (\d+)$/, 'RANK $1'], [/^score x(\d+)$/, 'score x$1'],
+  [/^x2 ÉCLATS : \+(.+) ◆ \(1 jeton sur (\d+)\)$/, 'x2 SHARDS: +$1 ◆ (1 token of $2)'], [/^x2 ÉCLATS : \+(.+) ◆ \(jeton (\d+) ◆\)$/, 'x2 SHARDS: +$1 ◆ (token $2 ◆)'],
+  [/^♥ (\d+) VIES?$/, '♥ $1 LIVES'], [/^(\d+) UTILISABLES?$/, '$1 USABLE'], [/^VIE UTILISÉE$/, 'LIFE USED'], [/^RESTE (\d+)$/, '$1 LEFT'], [/^FRÔLÉ ! \+(.+)$/, 'NEAR MISS! +$1'],
+  [/^(.+) m — VITESSE ×(.+)$/, '$1 m — SPEED ×$2'], [/^(.+) m · \+(\d+) ◆$/, '$1 m · +$2 ◆'], [/^ZONE (\d+)$/, 'ZONE $1'], [/^MUNITIONS \+60 %$/, 'AMMO +60%'], [/^\+1 PV$/, '+1 HP'],
+  [/^Mini-boss : (.+)$/, 'Mini-boss: $1'], [/^(\d+) PV max$/, '$1 max HP'], [/^⚠ (.+)$/, '⚠ $1'], [/^(.+) vaincu$/, '$1 defeated'], [/^Boss vaincu : (.+)$/, 'Boss defeated: $1'],
+  [/^Mission : (.+)$/, 'Mission: $1'], [/^Rang (\d+) atteint !$/, 'Rank $1 reached!'], [/^Défi du jour : (.+)$/, 'Daily challenge: $1'], [/^Défi de la semaine : (.+)$/, 'Weekly challenge: $1'], [/^Succès : (.+)$/, 'Achievement: $1'], [/^Niveau (\d+)$/, 'Level $1'],
+  [/^Bienvenue (.+) !$/, 'Welcome $1!', [1]], [/^NOUVEAUTÉS (.+)$/, 'WHAT’S NEW $1'], [/^(\d)\/3 · (.+)$/, '$1/3 · $2'], [/^Appuie sur la touche de saut\. \((.+)\)$/, 'Press the jump key. ($1)'], [/^En l’air, appuie encore sur saut\. \((.+)\)$/, 'In the air, press jump again. ($1)'], [/^Appuie sur la touche de glissade\. \((.+)\)$/, 'Press the slide key. ($1)'],
+  [/^Ajouté au message : (.+)$/, 'Added to your message: $1', [1]], [/^Prochain changement de pseudo dans (\d+) jours?\.$/, 'Next nickname change in $1 day(s).'],
+  [/^Sauvegarde importée : niveau (\d+), (.+) éclats, record (.+)\. Ta progression actuelle est gardée en copie sur cet appareil\.$/, 'Imported save: level $1, $2 shards, best $3. A copy of your current progress is kept on this device.'],
+  [/^Score non classé\. (.*)$/, 'Score not ranked. $1'], [/^Tu ne verras plus le classement de « (.+) »\. Ta progression dans le jeu est conservée\.$/, 'You will no longer see the ranking of “$1”. Your game progress is kept.', [1]],
+  [/^Défie-moi sur Luma Rush ! Rejoins mon groupe « (.+) » \(code (.+)\)$/, 'Challenge me on Luma Rush! Join my group “$1” (code $2)', [1, 2]], [/^Code : (.+)$/, 'Code: $1', [1]], [/^Nouveau score de (.+)$/, 'New score from $1', [1]],
+  [/^(\d+) membres?$/, '$1 member(s)'], [/^(\d+) joueurs?$/, '$1 player(s)'], [/^(\d+) avec un score (RUN|BATTLE)$/, '$1 with a $2 score'], [/^(\d+) sans score$/, '$1 without a score'], [/^Vague (\d+)$/, 'Wave $1'],
+  [/^(.+) pts · (\d+) ennemis$/, '$1 pts · $2 enemies'], [/^Retirer (.+)$/, 'Remove $1', [1]], [/^(.+) sera retiré du groupe et le code d’invitation changera\.$/, '$1 will be removed from the group and the invite code will change.', [1]],
+  [/^Actualisé à (.+)$/, 'Updated at $1'], [/^mise à jour automatique$/, 'auto refresh'], [/^(.+) : ajouter une touche$/, '$1: add a key'], [/^(.+) : touche (.+), modifier$/, '$1: key $2, change'],
+  [/^« (.+) » sert déjà à « (.+) »\. La déplacer vers « (.+) » \?$/, '“$1” is already used for “$2”. Move it to “$3”?'], [/^Impossible : « (.+) » n’aurait plus de touche$/, 'Not possible: “$1” would have no key left'],
+  [/^À (\d+) pts$/, 'At $1 pts'], [/^(\d+) points$/, '$1 points'], [/^(.+) m \((EASY|HARDCORE)\)$/, '$1 m ($2)'], [/^à toi de faire mieux !$/, 'your turn to do better!'], [/^vague (\d+)$/, 'wave $1'], [/^Pavé (\d)$/, 'Numpad $1'],
+];
+
+const LANG_EN = { pairs: PAIRS, patterns: PATTERNS };
+if (typeof module !== 'undefined' && module.exports) module.exports = LANG_EN;
+else root.LR = Object.assign(root.LR || {}, { LANG_EN });
+})(this);
