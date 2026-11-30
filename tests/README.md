@@ -15,6 +15,11 @@ PostgreSQL jetable (Docker lancé, dossier `supabase/` présent). Il ne contacte
 ancien joueur, publie la version de travail à la même adresse (serveur local jetable) et vérifie mise à jour,
 progression, hors-ligne et mise à jour suivante. `node tests/battle-chrome.js` joue dans Chrome au toucher et au clavier.
 
+Comptes, contre un **vrai serveur** Supabase local et jetable (Docker lancé, images déjà présentes, dossier `supabase/`) :
+`node tests/accounts-server.js` (inscription, e-mails réels capturés, migration, deux appareils, conflits, hors-ligne,
+sécurité, récupération) et `node tests/accounts-chrome.js` (le même parcours par l'interface, dans deux Chrome).
+Aucun ne contacte le projet en ligne. Activation réelle : voir `ACTIVATION-COMPTES.md` (local).
+
 Tout nouveau texte affiché doit être ajouté à `js/lang-en.js` : `tests/langues.test.js` vérifie le catalogue et la page.
 
 À chaque nouvelle version : `VERSION` (`js/data.js` et `sw.js`), les `?v=` d'`index.html` et la liste `NEWS`.
