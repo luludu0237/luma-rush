@@ -66,6 +66,7 @@
 
   // ───────────── Canvas & mise à l'échelle ─────────────
   const cvs = (E.cvs = $('game')), ctx = (E.ctx = cvs.getContext('2d', { alpha: false }));
+  E.battleView = false; // posé par l'interface avant chaque redimensionnement
   E.W = 1; E.H = 1; E.DPR = 1; E.S = 1; E.VW = 640; E.VH = 450; E.GY = 324; E.PX = 96; E.LK = 0;
   E.resize = function () {
     // Taille réellement affichée du canvas plein écran : sur iPhone, innerWidth/innerHeight peuvent être en retard après une rotation.
@@ -73,7 +74,7 @@
     cvs.width = Math.round(E.W * E.DPR); cvs.height = Math.round(E.H * E.DPR);
     E.safe = E.safeArea();
     const reserve = E.touchMode ? LR.I.reservePx(E.W, E.H, E.safe, E.touchMode, E.opts.btnScale) : 0;
-    Object.assign(E, LR.I.viewMetrics(E.W, E.H, reserve)); // ≥ 640 unités visibles : assez d'anticipation à vitesse max
+    Object.assign(E, LR.I.viewMetrics(E.W, E.H, reserve, LR.I.minViewWidth(E.W, E.H, E.battleView)));
     E.safeL = E.safe.l / E.S; E.safeR = E.safe.r / E.S;
     E.PX = Math.max(clamp(E.VW * 0.15, 80, 180), E.safeL + 60); // jamais sous l'encoche
     const k = Math.min(2, E.S * E.DPR);

@@ -105,8 +105,12 @@
   // ───────────── Géométrie de l'écran ─────────────
   // Avec des commandes à l'écran, le sol remonte juste assez pour qu'elles tiennent sous l'arène (reserve = leur hauteur en px).
   I.MIN_SKY = 270;
-  I.viewMetrics = function (w, h, reserve = 0) {
-    const S = Math.min(h / 450, w / 640), VW = w / S, VH = h / S;
+  // Largeur minimale visible, en unités du jeu. En BATTLE portrait, l'arène est resserrée : tout est environ 33 % plus grand.
+  // Le RUN garde 640 : la réduire laisserait moins de temps pour voir venir les obstacles.
+  I.VIEW_W = 640; I.PORTRAIT_BATTLE_W = 480;
+  I.minViewWidth = (w, h, battle) => (battle && h > w * 1.2 ? I.PORTRAIT_BATTLE_W : I.VIEW_W);
+  I.viewMetrics = function (w, h, reserve = 0, minW = I.VIEW_W) {
+    const S = Math.min(h / 450, w / minW), VW = w / S, VH = h / S;
     let GY = VH - Math.max(110, VH * 0.28);
     if (reserve) GY = Math.max(I.MIN_SKY, Math.min(GY, (h - reserve) / S));
     return { S, VW, VH, GY };

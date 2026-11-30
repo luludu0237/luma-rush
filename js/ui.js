@@ -26,7 +26,7 @@
     const n = bannerQ.shift(); if (!n) return;
     $('bTitle').textContent = n.title; $('bSub').textContent = n.sub; b.style.setProperty('--c', n.color); b.classList.add('show'); bannerT = 2.1;
   }
-  let bossRef = null, gameNo = 0;
+  let bossRef = null, gameNo = 0, rotateTipShown = false;
   UI.bossBar = function (b) {
     bossRef = b; $('bossBar').hidden = !b;
     if (b) { $('bossName').textContent = b.def.name; $('bossTitle').textContent = b.def.title; $('bossBar').style.setProperty('--bc', b.def.col); }
@@ -493,7 +493,7 @@
     const easy = m === 'run' && !!lastOpts.easy, hard = m === 'run' && !!lastOpts.hard;
     const assist = easy && D.assistReady(save);
     G.begin(m); P.startGame(m, easy); LR.Online.begin(easy || hard ? null : m); // seul le RUN normal rejoint le classement entre amis
-    C.unmount(); E.touchMode = touchModeFor(m); E.resize();
+    C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(lastOpts);
     if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
@@ -501,6 +501,8 @@
     state = 'play'; hintT = 3.5; show(null); $('hud').classList.add('on');
     $('hHearts').hidden = m !== 'battle'; $('hPows').hidden = m !== 'run'; $('hLives').hidden = !easy;
     setupControls();
+    // RUN en portrait : le conseil n'est donné qu'une fois par visite, sans bloquer le jeu.
+    if (m === 'run' && isTouch && E.H > E.W * 1.2 && !rotateTipShown) { rotateTipShown = true; UI.toast('Astuce : en paysage, le RUN est affiché plus grand', '↻'); }
     E.music.hot = true; E.music.boss = false;
     for (const k in hudCache) delete hudCache[k];
   }
@@ -512,7 +514,7 @@
     else { C.unmount(); buildSkillBar(); $('skillBar').classList.add('on'); }
   }
   function toMenu() {
-    C.unmount(); if (E.touchMode) { E.touchMode = null; E.resize(); }
+    C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
     mode = null; state = 'menu'; Run.start(true); E.override = null; E.setZone(0, true); E.music.hot = false; E.music.boss = false;
     clearBanner(); UI.bossBar(null); LR.B.clear();
@@ -747,11 +749,11 @@
   // ───────────── Éditeur des commandes tactiles ─────────────
   function openTouchEditor(m) {
     G.begin(m); mode = m; state = 'preview';
-    E.touchMode = m; E.resize(); if (m === 'battle') Bt.preview(); else Run.start(true); E.clearFx();
+    E.touchMode = m; E.battleView = m === 'battle'; E.resize(); if (m === 'battle') Bt.preview(); else Run.start(true); E.clearFx();
     $('hud').classList.remove('on'); show('touchedit'); C.mount(true, m);
   }
   function closeTouchEditor() {
-    C.unmount(); P.persist(); E.touchMode = null; E.resize();
+    C.unmount(); P.persist(); E.touchMode = null; E.battleView = false; E.resize();
     mode = null; state = 'menu'; Run.start(true); LR.B.clear(); go('settings');
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); E.suspendAudio(); P.flush(); } else E.unlockAudio(); });
