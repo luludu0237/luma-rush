@@ -11,6 +11,8 @@
     'Jeton x2 éclats, calendrier de connexion et partage du score.',
     'Succès classés avec leur progression, bestiaire illustré, nouveau skin Stickman.',
     'Joystick, visée vers le bas, esquive et Striker corrigés.',
+    'Le jeu est disponible en français et en anglais.',
+    'Défie tes amis avec un lien d’invitation. Menus, affichage mobile et titres revus.',
   ];
   const DEFAULT_NAME = 'Coursier';
   // 3 à 16 caractères : lettres (accents compris), chiffres, espace, _ - ’. Renvoie null si invalide.

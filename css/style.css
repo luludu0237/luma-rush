@@ -724,3 +724,4 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .ach .ach-title { display: block; color: var(--tier, var(--gold)); font-weight: 800; margin-top: 2px; }
 #pfTitles .chip { min-height: 44px; }
 .lang-pick { justify-content: center; } .lang-pick button { min-width: 96px; }
+.pfinfo { min-width: 0; } .pfname { overflow-wrap: anywhere; } @media (max-width: 360px) { .pfhead { gap: 10px; } .pfhead > .avatar { width: 84px !important; height: 84px !important; } .pfhead > .avatar canvas { width: 84px !important; height: 84px !important; } .pfhead > * { min-width: 0; } }

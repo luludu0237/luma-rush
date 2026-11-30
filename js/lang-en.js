@@ -256,6 +256,8 @@ Boss plus lisibles : dangers en rouge et violet, nouvelles animations et nouveau
 Jeton x2 éclats, calendrier de connexion et partage du score.|x2 shard token, login calendar and score sharing.
 Succès classés avec leur progression, bestiaire illustré, nouveau skin Stickman.|Sorted achievements with progress, illustrated bestiary, new Stickman skin.
 Joystick, visée vers le bas, esquive et Striker corrigés.|Fixed joystick, downward aim, dodge and Striker.
+Le jeu est disponible en français et en anglais.|The game is available in French and English.
+Défie tes amis avec un lien d’invitation. Menus, affichage mobile et titres revus.|Challenge friends with an invite link. Reworked menus, mobile display and titles.
 Saute|Jump
 Touche le bouton SAUT.|Tap the JUMP button.
 Appuie sur la touche de saut.|Press the jump key.
