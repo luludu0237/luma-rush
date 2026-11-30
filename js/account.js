@@ -106,12 +106,12 @@
         if (d && d.access_token) { keep(d); return { confirm: false }; }
         return { confirm: true };
       },
-      resend: (email, redirect) => call('POST', '/auth/v1/resend' + back(redirect), { type: 'signup', email: checkEmail(email) }),
+      resend: async (email, redirect) => call('POST', '/auth/v1/resend' + back(redirect), { type: 'signup', email: checkEmail(email) }),
       async signIn(email, password) {
         if (typeof password !== 'string' || !password) throw fail('mdp_court');
         return keep(await call('POST', '/auth/v1/token?grant_type=password', { email: checkEmail(email), password }));
       },
-      recover: (email, redirect) => call('POST', '/auth/v1/recover' + back(redirect), { email: checkEmail(email) }),
+      recover: async (email, redirect) => call('POST', '/auth/v1/recover' + back(redirect), { email: checkEmail(email) }),
       updatePassword: password => authed('PUT', '/auth/v1/user', { password: checkPassword(password) }),
       // Déconnexion de CET appareil seulement. La progression locale reste ; hors ligne, la session est effacée quand même.
       async signOut() {

@@ -67,7 +67,8 @@ async function start({ siteUrl, log = () => {} }) {
   const ports = {};
   const gateway = { offline: false };
   const proxy = http.createServer((req, res) => {
-    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, x-client-info', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS' };
+    // Noms en minuscules : ils remplacent ceux du serveur au lieu de s'y ajouter (un doublon est refusé par le navigateur).
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' };
     if (gateway.offline) { req.socket.destroy(); return; }
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
     const m = /^\/(auth|rest)\/v1(\/.*)$/.exec(req.url);

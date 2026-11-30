@@ -873,7 +873,7 @@
   function showNews(then) {
     $('newsVersion').textContent = `Version ${D.VERSION}`;
     const host = $('newsList'); host.textContent = '';
-    const cards = LR.AccountUI && LR.AccountUI.enabled() ? [D.NEWS_ACCOUNT].concat(D.NEWS) : D.NEWS; // annoncé seulement si les comptes sont activés
+    const cards = LR.CONFIG.accounts === true ? [D.NEWS_ACCOUNT].concat(D.NEWS) : D.NEWS; // annoncé seulement si les comptes sont activés
     for (const n of cards) { const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(E.iconEl(n.icon, 40, '#3ef2ff'), body); host.append(card); }
     $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenVersion = D.VERSION; P.persist(); then(); };
     show('news'); $('news').scrollTop = 0;

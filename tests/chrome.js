@@ -8,11 +8,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Sert un dossier interchangeable à la même adresse, avec le même cache de 10 minutes que GitHub Pages.
 function serve(initial) {
-  const state = { root: initial, offline: false };
+  // overrides : fichiers remplacés à la volée (par exemple la configuration d'un serveur de test).
+  const state = { root: initial, offline: false, overrides: {} };
   const server = http.createServer((req, res) => {
     if (state.offline) { req.socket.destroy(); return; }
     let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/luma-rush\/?/, '');
     if (!rel || rel.endsWith('/')) rel += 'index.html';
+    if (state.overrides[rel] !== undefined) { res.writeHead(200, { 'Content-Type': TYPES[path.extname(rel)], 'Cache-Control': 'no-store' }); res.end(state.overrides[rel]); return; }
     const file = path.join(state.root, path.normalize(rel));
     if (!file.startsWith(state.root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' });

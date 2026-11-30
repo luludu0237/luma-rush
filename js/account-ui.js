@@ -31,7 +31,7 @@
   // ───────────── Synchronisation ─────────────
   function badge() {
     const b = $('accountBtn'); b.hidden = !U.enabled();
-    const state = !U.signedIn() ? 'off' : sync.status === 'conflict' || sync.status === 'link' ? 'alert' : sync.status === 'offline' || sync.status === 'error' ? 'wait' : 'ok';
+    const state = !U.signedIn() ? 'off' : sync.status === 'conflict' || sync.status === 'link' ? 'alert' : ['synced', 'pushed', 'pulled'].includes(sync.status) ? 'ok' : 'wait';
     b.dataset.state = state;
     $('obAccount').hidden = !U.enabled();
     $('settingsAccountBtn').hidden = !U.enabled();
@@ -40,6 +40,8 @@
   const refreshView = () => { badge(); if ($('account').classList.contains('on')) render(); };
   async function syncNow(manual) {
     if (!U.signedIn() || P.isStale() || UI.state() !== 'menu') return;
+    // Les pages « nouveautés » et « pseudo » ne sont jamais interrompues par la synchronisation automatique.
+    if (!manual && ($('news').classList.contains('on') || $('onboard').classList.contains('on'))) return;
     if (!manual && (sync.status === 'conflict' || sync.status === 'link')) return; // on attend le choix du joueur
     if (view === 'confirm-link' || view === 'newpass') return;
     last = Date.now(); sync = { status: 'running' }; refreshView();
@@ -252,7 +254,8 @@
   $('accountBtn').onclick = () => { cameFromOnboard = false; if (pending) view = pending.status; U.open(); };
   $('settingsAccountBtn').onclick = () => U.open();
   $('obAccount').onclick = () => { cameFromOnboard = true; view = 'login'; UI.go('account'); };
-  $('accountBack').onclick = () => { E.sfx('click'); if (cameFromOnboard && !save.flags.pseudoChosen) { cameFromOnboard = false; UI.go('onboard'); return; } UI.go('hub'); };
+  // Tant que le pseudo n'est pas choisi (sur cet appareil ou récupéré du compte), « Retour » ramène à sa page.
+  $('accountBack').onclick = () => { E.sfx('click'); cameFromOnboard = false; UI.go(save.flags.pseudoChosen ? 'hub' : 'onboard'); };
 
   let timer = null;
   P.onSaved = () => { clearTimeout(timer); timer = setTimeout(() => { if (UI.state() === 'menu') syncNow(false); }, 4000); };
