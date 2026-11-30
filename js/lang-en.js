@@ -1014,6 +1014,74 @@ Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés
 Abandonner la partie ?|Give up this game?
 La partie se termine et ses gains sont comptés. Elle ne pourra pas être reprise.|The game ends and its rewards are counted. It cannot be resumed.
 PLACE NÉON|NEON SQUARE
+Bienvenue dans Luma Rush !|Welcome to Luma Rush!
+Voici les nouveautés !|Here is what’s new!
+C’est parti !|Let’s go!
+Armes et équipement|Weapons and gear
+Jeu et combats|Gameplay and combat
+Corrections|Fixes
+Visuel et interface|Visuals and interface
+La Forêt des Murmures|The Whispering Forest
+Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.|Waves 1 to 10: a large map to explore, with branches, bouncy mushrooms, brambles, spores and its own music.
+Le Gardien des Racines|The Root Guardian
+Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.|The wave 10 boss, in three phases. On waves 5, 15, 25 and 35, the original bosses return as mini-bosses.
+4 nouveaux ennemis|4 new enemies
+Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.|Brambler, Moss wolf, Sporecap and Thorn wasp, which can also throw its stinger.
+Apparence Stickman|Stickman look
+Une nouvelle apparence rejoint la collection.|A new look joins the collection.
+Effets à surveiller|Effects to watch
+Poison, enracinement et ralentissement : une icône indique chaque effet et le temps restant.|Poison, roots and slowing: an icon shows each effect and the time left.
+Combats plus intenses|More intense fights
+Séries d’éliminations, vagues parfaites, paliers, conseils entre les vagues, mode HARDCORE et nouvelles arènes toutes les 10 vagues.|Kill streaks, perfect waves, milestones, between-wave advice, HARDCORE mode and new arenas every 10 waves.
+Confort sur téléphone|Phone comfort
+Visée assistée, joystick flottant, boutons plus grands et caméra tournée vers la menace.|Assisted aim, floating joystick, bigger buttons and a camera that looks toward threats.
+Sauvegarder et quitter|Save and quit
+BATTLE et RUN se reprennent plus tard, même après avoir fermé le jeu.|BATTLE and RUN can be resumed later, even after closing the game.
+Ennemis et plateformes|Enemies and platforms
+Les ennemis restent à portée, et les plateformes ne sont plus un abri.|Enemies stay within reach, and platforms are no longer a shelter.
+Animations et fin de partie|Animations and game over
+Squelettes et glissade du Stickman corrigés. En paysage, les boutons de fin de partie ne se superposent plus.|Skeletons and Stickman slide fixed. In landscape, game-over buttons no longer overlap.
+Flèches et repères|Arrows and markers
+De grandes flèches indiquent d’où arrivent les ennemis.|Large arrows show where enemies come from.
+Deux boutons pour envoyer et récupérer ta sauvegarde, avec comparaison, copie de secours et annulation.|Two buttons to send and get your save, with comparison, backup copy and undo.
+Français et anglais|French and English
+Tout le jeu est disponible dans les deux langues, avec des menus et un tutoriel revus.|The whole game is available in both languages, with revised menus and tutorial.
+Changer d’appareil|Change device
+ou passer sur l’application installée|or move to the installed app
+1. Sur l’ancien appareil : « Envoyer ma sauvegarde ». 2. Sur le nouveau : « Récupérer une sauvegarde ». Le classement entre amis reste lié à chaque appareil : rejoins ton groupe avec son code.|1. On the old device: “Send my save”. 2. On the new one: “Get a save”. The friends ranking stays tied to each device: join your group again with its code.
+ENVOYER MA SAUVEGARDE|SEND MY SAVE
+RÉCUPÉRER UNE SAUVEGARDE|GET A SAVE
+ANNULER LE DERNIER TRANSFERT|UNDO LAST TRANSFER
+ENREGISTRER LE FICHIER|SAVE THE FILE
+Fichier partagé. Sur le nouvel appareil, touche « Récupérer une sauvegarde » et choisis ce fichier.|File shared. On the new device, tap “Get a save” and pick this file.
+Choisis le fichier reçu. Tu peux aussi coller un code ci-dessous.|Pick the file you received. You can also paste a code below.
+Les deux sauvegardes ont la même progression.|Both saves have the same progress.
+La sauvegarde reçue est plus avancée : rien de ta progression n’est perdu.|The received save is further ahead: none of your progress is lost.
+ATTENTION : la sauvegarde reçue est MOINS avancée que celle de cet appareil.|WARNING: the received save is LESS advanced than the one on this device.
+CONFLIT : chaque sauvegarde contient une progression que l’autre n’a pas. Elles ne sont pas fusionnées : choisis celle à garder.|CONFLICT: each save has progress the other lacks. They are not merged: choose which one to keep.
+Vérifie avant de remplacer|Check before replacing
+Récupérer cette sauvegarde ?|Get this save?
+Une copie de ta progression actuelle est gardée sur cet appareil.|A copy of your current progress is kept on this device.
+La partie en pause sur cet appareil sera mise de côté ; « Annuler le dernier transfert » la rend.|The paused game on this device will be set aside; “Undo last transfer” brings it back.
+Pour remplacer quand même, tape REMPLACER.|To replace anyway, type REMPLACER.
+Sauvegarde récupérée et vérifiée|Save received and checked
+Annuler le dernier transfert ?|Undo the last transfer?
+La progression d’avant le transfert sera remise. La progression actuelle sera copiée à son tour : tu pourras revenir en arrière.|The progress from before the transfer will be restored. Current progress is copied too, so you can go back.
+Progression d’avant le transfert remise|Progress from before the transfer restored
+Reçue|Received
+Actuelle|Current
+Avant transfert|Before transfer
+Record RUN|RUN best
+Missions accomplies|Missions done
+Vies EASY|EASY lives
+Reliques et objets|Relics and items
+* Même nombre ou davantage, mais certains éléments de cet appareil manquent.|* Same count or more, but some items on this device are missing.
+Fichier abîmé : recommence l’envoi depuis l’autre appareil|Damaged file: send it again from the other device
+Sauvegarde d’une version plus récente : mets d’abord le jeu à jour sur cet appareil|Save from a newer version: update the game on this device first
+Le jeu est ouvert dans un autre onglet : ferme-le puis recommence.|The game is open in another tab: close it and try again.
+Impossible de créer la copie de secours (stockage plein ou bloqué) : rien n’a été modifié.|Could not create the backup copy (storage full or blocked): nothing was changed.
+La sauvegarde n’a pas pu être vérifiée après écriture : ta progression précédente a été remise.|The save could not be checked after writing: your previous progress was restored.
+Aucune copie à restaurer.|No copy to restore.
 Visée assistée au tactile|Assisted aim on touch
 Joystick flottant|Floating joystick
 Visée assistée : en BATTLE tactile, le héros se retourne pour tirer si aucun ennemi n’est devant lui. Joystick flottant : il se place sous ton pouce, dans la partie basse gauche de l’écran.|Assisted aim: in touch BATTLE, your hero turns to shoot when no enemy is ahead. Floating joystick: it moves under your thumb, in the lower left part of the screen.
@@ -1175,6 +1243,7 @@ Les comptes ne sont pas encore activés. Ta progression est enregistrée sur cet
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^Fichier « (.+) » préparé : retrouve-le dans tes téléchargements, envoie-le au nouvel appareil, puis touche « Récupérer une sauvegarde » là-bas\.$/, 'File “$1” prepared: find it in your downloads, send it to the new device, then tap “Get a save” there.', [1]],
   [/^Partie enregistrée au début de la vague (\d+)\. Tu peux fermer le jeu et la reprendre plus tard\.$/, 'Game saved at the start of wave $1. You can close the game and resume it later.'],
   [/^NOUVELLE ZONE : (.+)$/, 'NEW AREA: $1'],
   [/^(.+) Tu seras déconnecté : la progression de ton compte en ligne n’est pas effacée\.$/, '$1 You will be signed out: your online account progress is not erased.'],

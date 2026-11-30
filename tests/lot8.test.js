@@ -30,12 +30,13 @@ t('musique du menu : composition de 4 mesures, notes audibles, utilisée seuleme
   const forest = read('js/worlds/foret.js'), tune = forest.slice(forest.indexOf('tune: [') + 7, forest.indexOf(']', forest.indexOf('tune: ['))).split(',').map(Number);
   assert.equal(tune.length, 64); assert.ok(tune.every(n => n === 0 || (n >= 60 && n <= 96)));
 });
-t('nouveautés : une seule fois par version, jamais à un nouveau joueur', () => {
+t('nouveautés : une seule fois par mise à jour importante, jamais d’office à un nouveau joueur', () => {
   const old = L.sanitize({ stats: { games: 12 } });
   assert.equal(L.takeNews(old), true); assert.equal(L.takeNews(old), false);
   assert.equal(L.takeNews(L.sanitize(JSON.parse(JSON.stringify(old)))), false, 'conservé après rechargement');
-  old.seenVersion = '3.3.0'; assert.equal(L.takeNews(old), true);
-  const fresh = L.freshSave(); assert.equal(L.takeNews(fresh), false); assert.equal(fresh.seenVersion, L.VERSION);
+  old.seenVersion = '3.3.0'; assert.equal(L.takeNews(old), false, 'un simple changement de version ne la réaffiche pas');
+  old.seenNews = '3.5'; assert.equal(L.takeNews(old), true, 'une nouvelle mise à jour importante, si');
+  const fresh = L.freshSave(); assert.equal(L.takeNews(fresh), false); assert.equal(fresh.seenNews, L.NEWS_ID);
   assert.ok(L.NEWS.length >= 3);
 });
 t('signature discrète présente sur l’accueil uniquement', () => {

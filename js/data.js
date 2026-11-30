@@ -6,14 +6,26 @@
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
+  // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
+  // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
+  const NEWS_ID = '4.0-foret';
+  const NEWS_GROUPS = ['Nouveautés', 'Armes et équipement', 'Jeu et combats', 'Corrections', 'Visuel et interface'];
   const NEWS = [
-    { icon: 'rpg:6', title: 'Battle plus intense', text: 'Séries d’éliminations, vagues parfaites, paliers récompensés, arrivée des ennemis signalée.' },
-    { icon: 'gun:2,3', title: 'Difficulté revue', text: 'Ennemis et boss de plus en plus résistants, et qui frappent plus fort à partir des vagues 15 et 29. Les bonus ont un plafond.' },
-    { icon: 'gun:3,4', title: '4 nouvelles armes', text: 'Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité, chacune avec sa mécanique.' },
-    { icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison, synergies et équipement automatique.' },
-    { icon: 'rpg:19', title: 'Conseils de combat', text: 'Entre deux vagues, le jeu analyse ton build et t’indique le bonus le plus utile.' },
-    { icon: 'rpg:29', title: 'Sauvegarde renforcée', text: 'Copies de secours, et reprise d’un BATTLE interrompu au début de la vague.' },
-    { icon: 'rpg:57', title: 'Confort', text: 'Français et anglais, tutoriel, HARDCORE, menus revus, invitations entre amis, corrections de commandes.' },
+    { g: 0, icon: 'foret:ronceux:walk0', title: 'La Forêt des Murmures', text: 'Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.' },
+    { g: 0, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
+    { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
+    { g: 1, icon: 'gun:3,4', title: '4 nouvelles armes', text: 'Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité, chacune avec sa mécanique.' },
+    { g: 1, icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison, synergies et équipement automatique.' },
+    { g: 1, icon: 'rpg:50', title: 'Apparence Stickman', text: 'Une nouvelle apparence rejoint la collection.' },
+    { g: 2, icon: 'effet:poison', title: 'Effets à surveiller', text: 'Poison, enracinement et ralentissement : une icône indique chaque effet et le temps restant.' },
+    { g: 2, icon: 'gun:2,3', title: 'Combats plus intenses', text: 'Séries d’éliminations, vagues parfaites, paliers, conseils entre les vagues, mode HARDCORE et nouvelles arènes toutes les 10 vagues.' },
+    { g: 2, icon: 'rpg:61', title: 'Confort sur téléphone', text: 'Visée assistée, joystick flottant, boutons plus grands et caméra tournée vers la menace.' },
+    { g: 2, icon: 'rpg:57', title: 'Sauvegarder et quitter', text: 'BATTLE et RUN se reprennent plus tard, même après avoir fermé le jeu.' },
+    { g: 3, icon: 'rpg:70', title: 'Ennemis et plateformes', text: 'Les ennemis restent à portée, et les plateformes ne sont plus un abri.' },
+    { g: 3, icon: 'gun:2,1', title: 'Animations et fin de partie', text: 'Squelettes et glissade du Stickman corrigés. En paysage, les boutons de fin de partie ne se superposent plus.' },
+    { g: 4, icon: 'rpg:46', title: 'Flèches et repères', text: 'De grandes flèches indiquent d’où arrivent les ennemis.' },
+    { g: 4, icon: 'rpg:38', title: 'Changer d’appareil', text: 'Deux boutons pour envoyer et récupérer ta sauvegarde, avec comparaison, copie de secours et annulation.' },
+    { g: 4, icon: 'rpg:33', title: 'Français et anglais', text: 'Tout le jeu est disponible dans les deux langues, avec des menus et un tutoriel revus.' },
   ];
   const NEWS_ACCOUNT = { icon: 'rpg:57', title: 'Ton compte Luma Rush', text: 'Retrouve ta progression sur tous tes appareils. Facultatif : le jeu reste jouable sans compte.' };
   const DEFAULT_NAME = 'Coursier';
@@ -472,7 +484,7 @@
   // ───────────── Règles de jeu pures ─────────────
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
-    VERSION, NEWS_ACCOUNT, NEWS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
+    VERSION, NEWS_ACCOUNT, NEWS, NEWS_ID, NEWS_GROUPS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
     WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
     STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
@@ -831,9 +843,9 @@
   // Fenêtre « Nouveautés » : une seule fois par version, et jamais pour un joueur qui découvre le jeu.
   L.isReturning = save => save.stats.games > 0 || save.xp > 0 || save.coins > 0 || save.chars.length > 1;
   L.takeNews = function (save) {
-    if (save.seenVersion === VERSION) return false;
+    if (save.seenNews === NEWS_ID) return false;
     const returning = save.stats.games > 0;
-    save.seenVersion = VERSION;
+    save.seenNews = NEWS_ID;
     return returning;
   };
   L.checkName = checkName;
@@ -973,7 +985,12 @@
   };
   // Transfert de sauvegarde entre appareils : fichier JSON ou code (le même JSON en base64).
   // La partie en cours ne se transfère pas : l'importer ailleurs permettrait de la rejouer plusieurs fois.
-  L.exportJson = save => JSON.stringify({ app: 'luma-rush', v: 2, date: new Date().toISOString(), save: Object.assign({}, save, { resume: null }) });
+  // sum : empreinte de contrôle (js/transfer.js), ignorée par les anciennes versions du jeu.
+  L.exportJson = save => {
+    const data = Object.assign({}, save, { resume: null }), text = JSON.stringify(data);
+    let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return JSON.stringify({ app: 'luma-rush', v: 2, date: new Date().toISOString(), sum: (h >>> 0).toString(16).padStart(8, '0'), save: data });
+  };
   L.encodeSave = save => { const b = new TextEncoder().encode(L.exportJson(save)); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
   L.decodeSave = function (text) {
     text = String(text == null ? '' : text).trim();

@@ -399,7 +399,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; $('assistChk').checked = save.opts.assist; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -455,6 +455,7 @@
 
   // ───────────── Confirmation ─────────────
   function confirmBox(titleTxt, text, word, onYes) {
+    $('cfExtra').textContent = ''; $('cfExtra').hidden = true;
     $('cfTitle').textContent = titleTxt; $('cfText').textContent = text;
     const inp = $('cfInput'); inp.hidden = !word; inp.value = ''; inp.placeholder = word || '';
     overlay('confirm', true); if (word) setTimeout(() => inp.focus(), 50);
@@ -939,14 +940,38 @@
 
   // ───────────── Premier lancement : pseudo obligatoire, puis tutoriel ─────────────
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
+  // Illustration de l'en-tête : le Gardien et des ennemis de la Forêt, dessinés par le jeu lui-même.
+  function drawNewsArt() {
+    const g = $('newsArt').getContext('2d'), A = LR.ForetArt;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 640, 240);
+    if (!A) return;
+    g.fillStyle = 'rgba(140, 198, 83, .22)'; g.beginPath(); g.ellipse(320, 222, 270, 16, 0, 0, Math.PI * 2); g.fill();
+    A.draw(g, 'gardien', 'idle0', 320, 236, { scale: 2.9 });
+    A.draw(g, 'loupmousse', 'run0', 130, 226, { scale: 3 }); A.draw(g, 'ronceux', 'walk0', 52, 228, { scale: 2.4 });
+    A.draw(g, 'sporeur', 'wind', 515, 228, { scale: 2.8, flip: true }); A.draw(g, 'guepe', 'throw0', 570, 100, { scale: 2.8, flip: true, mid: true });
+  }
+  // Icône d'une carte : un dessin du jeu (« foret:ennemi:pose », « effet:nom ») ou une icône des planches.
+  function newsIcon(spec) {
+    const [kind, a, b] = spec.split(':');
+    if (kind !== 'foret' && kind !== 'effet') return E.iconEl(spec, 40, '#3ef2ff');
+    const grid = kind === 'effet' ? LR.BattleHud.icon(a, LR.Status.EFFECTS[a].col) : LR.ForetArt.sprites[a](b, 0);
+    const c = LR.Pixel.toCanvas(grid); c.className = 'news-pix'; c.setAttribute('aria-hidden', 'true');
+    return c;
+  }
   function showNews(then) {
-    $('newsVersion').textContent = `Version ${D.VERSION}`;
+    drawNewsArt();
     const host = $('newsList'); host.textContent = '';
-    const cards = LR.CONFIG.accounts === true ? [D.NEWS_ACCOUNT].concat(D.NEWS) : D.NEWS; // annoncé seulement si les comptes sont activés
-    for (const n of cards) { const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(E.iconEl(n.icon, 40, '#3ef2ff'), body); host.append(card); }
-    $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenVersion = D.VERSION; P.persist(); then(); };
+    const cards = LR.CONFIG.accounts === true ? [Object.assign({ g: 0 }, D.NEWS_ACCOUNT)].concat(D.NEWS) : D.NEWS; // annoncé seulement si les comptes sont activés
+    let group = -1;
+    for (const n of cards.slice().sort((x, y) => x.g - y.g)) {
+      if (n.g !== group) { group = n.g; host.append(el('h3', 'news-group', D.NEWS_GROUPS[group])); }
+      const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(newsIcon(n.icon), body); host.append(card);
+    }
+    // La mise à jour n'est marquée comme vue qu'une fois la fenêtre fermée par le joueur.
+    $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenNews = D.NEWS_ID; save.seenVersion = D.VERSION; P.persist(); then(); };
     show('news'); $('news').scrollTop = 0;
   }
+  $('newsBtn').onclick = () => { E.sfx('click'); showNews(() => { RENDER.hub(); show('hub'); }); };
   // ───────────── Premier lancement et retour après mise à jour ─────────────
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
   function arrive() {
@@ -965,8 +990,8 @@
   }
   // Ordre pour un ancien joueur : sauvegarde chargée et migrée, nouveautés, pseudo si nécessaire, menu.
   function boot() {
-    if (D.isReturning(save) && save.seenVersion !== D.VERSION) { showNews(askName); return; }
-    if (!D.isReturning(save)) { save.seenVersion = D.VERSION; P.persist(); }
+    if (D.isReturning(save) && save.seenNews !== D.NEWS_ID) { showNews(askName); return; }
+    if (!D.isReturning(save)) { save.seenNews = D.NEWS_ID; save.seenVersion = D.VERSION; P.persist(); } // nouveau joueur : consultable depuis le menu
     askName();
   }
   function confirmName() {
@@ -1247,30 +1272,71 @@
     t.placeholder = mode === 'import' ? 'Colle ici le code de sauvegarde, ou choisis un fichier' : '';
     E.sfx('click');
   }
-  $('exportBtn').onclick = () => xfer('export');
-  $('importBtn').onclick = () => xfer('import');
+  // « Envoyer » : le menu de partage du téléphone quand il existe (message, AirDrop, e-mail…), sinon un fichier enregistré.
+  const saveFile = type => new File([D.exportJson(save)], LR.Transfer.fileName(save), { type });
+  function download() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([D.exportJson(save)], { type: 'application/json' }));
+    a.download = LR.Transfer.fileName(save);
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    status(`Fichier « ${a.download} » préparé : retrouve-le dans tes téléchargements, envoie-le au nouvel appareil, puis touche « Récupérer une sauvegarde » là-bas.`);
+  }
+  $('exportBtn').onclick = async () => {
+    xfer('export'); status('');
+    let file = null;
+    try { file = ['application/json', 'text/plain'].map(saveFile).find(f => navigator.canShare && navigator.canShare({ files: [f] })) || null; } catch (e) { /* partage de fichiers indisponible */ }
+    if (!file) { download(); return; }
+    try { await navigator.share({ files: [file], title: 'Sauvegarde Luma Rush' }); status('Fichier partagé. Sur le nouvel appareil, touche « Récupérer une sauvegarde » et choisis ce fichier.'); }
+    catch (e) { if (!e || e.name !== 'AbortError') download(); }
+  };
+  $('importBtn').onclick = () => { xfer('import'); status('Choisis le fichier reçu. Tu peux aussi coller un code ci-dessous.'); $('importFile').click(); };
   $('copyCode').onclick = () => {
     const t = $('saveCode'), ok = () => UI.toast('Code copié', '✓');
     const fallback = () => { t.select(); try { if (document.execCommand('copy')) ok(); else throw 0; } catch (e) { UI.toast('Sélectionne le code et copie-le', 'ℹ'); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, fallback); else fallback();
   };
-  $('dlCode').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([D.exportJson(save)], { type: 'application/json' }));
-    a.download = `luma-rush-sauvegarde-${D.dayKey(new Date())}.json`;
-    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-  };
+  $('dlCode').onclick = download;
   $('pickFile').onclick = () => $('importFile').click();
   $('importFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => doImport(String(r.result)); r.readAsText(f); };
   $('loadCode').onclick = () => doImport($('saveCode').value);
-  function doImport(text) {
-    let next;
-    try { next = D.decodeSave(text); } catch (err) { E.sfx('nope'); UI.toast(err.message || 'Code invalide', '✕'); return; }
-    confirmBox('Remplacer la progression ?', `Sauvegarde importée : niveau ${D.levelInfo(next.xp).level}, ${fmt(next.coins)} éclats, record ${fmt(next.best)}. Ta progression actuelle est gardée en copie sur cet appareil.` + linkedNote(), null, async () => {
-      await leaveAccount(); P.replace(next); applyOpts(); E.setTheme(save.theme);
-      $('xferBox').hidden = true; UI.toast('Sauvegarde importée', '✓'); toMenu();
-    });
+  const TR = LR.Transfer;
+  const status = (text, bad) => { const p = $('xferStatus'); p.textContent = text; p.hidden = !text; p.classList.toggle('error', !!bad); };
+  function renderUndo() { $('undoImportBtn').hidden = !P.backup(); }
+  // Tableau « cet appareil / sauvegarde reçue » : seules les lignes qui diffèrent, plus le niveau.
+  function compareTable(cmp, left, right) {
+    const table = el('table', 'cmp'), row = (cells, cls) => { const tr = el('tr', cls || ''); cells.forEach((c, i) => tr.append(el(i ? 'td' : 'th', null, c))); table.append(tr); };
+    row(['', left, right], 'head');
+    for (const r of cmp.rows) if (r.here !== r.there || r.lost || r.gained || r.label === 'Niveau') row([r.label, fmt(r.here), fmt(r.there) + (r.missing && r.there >= r.here ? ' *' : '')], r.lost ? 'lost' : r.gained ? 'gained' : '');
+    $('cfExtra').append(table); $('cfExtra').hidden = false;
+    if (cmp.rows.some(r => r.missing && r.there >= r.here)) $('cfExtra').append(el('p', 'hint', '* Même nombre ou davantage, mais certains éléments de cet appareil manquent.'));
   }
+  const VERDICT = {
+    identique: 'Les deux sauvegardes ont la même progression.',
+    avance: 'La sauvegarde reçue est plus avancée : rien de ta progression n’est perdu.',
+    recul: 'ATTENTION : la sauvegarde reçue est MOINS avancée que celle de cet appareil.',
+    conflit: 'CONFLIT : chaque sauvegarde contient une progression que l’autre n’a pas. Elles ne sont pas fusionnées : choisis celle à garder.',
+  };
+  function afterTransfer(done, text) {
+    if (!done.ok) { E.sfx('nope'); UI.toast(done.error, '✕'); status(done.error, true); return; }
+    applyOpts(); E.setTheme(save.theme); $('xferBox').hidden = true; E.sfx('power'); UI.toast(text, '✓'); toMenu();
+  }
+  function doImport(text) {
+    let got;
+    try { got = TR.read(text); } catch (err) { E.sfx('nope'); const m = err.message || 'Code invalide'; UI.toast(m, '✕'); status(m, true); return; }
+    const cmp = TR.compare(save, got.save), risky = cmp.verdict === 'recul' || cmp.verdict === 'conflit';
+    const paused = !!(save.resume && !save.resume.dead);
+    confirmBox(risky ? 'Vérifie avant de remplacer' : 'Récupérer cette sauvegarde ?', VERDICT[cmp.verdict], risky ? 'REMPLACER' : null, async () => {
+      await leaveAccount(); afterTransfer(P.replace(got.save), 'Sauvegarde récupérée et vérifiée');
+    });
+    compareTable(cmp, 'Cet appareil', 'Reçue');
+    // Une phrase par ligne : chacune est traduite, et le joueur sait exactement ce qui va se passer.
+    for (const text of ['Une copie de ta progression actuelle est gardée sur cet appareil.', paused && 'La partie en pause sur cet appareil sera mise de côté ; « Annuler le dernier transfert » la rend.', risky && 'Pour remplacer quand même, tape REMPLACER.', linkedNote().trim()]) if (text) $('cfExtra').append(el('p', 'hint', text));
+  }
+  $('undoImportBtn').onclick = () => {
+    const old = P.backup(); if (!old) return;
+    confirmBox('Annuler le dernier transfert ?', 'La progression d’avant le transfert sera remise. La progression actuelle sera copiée à son tour : tu pourras revenir en arrière.', null, async () => { await leaveAccount(); afterTransfer(P.undoImport(), 'Progression d’avant le transfert remise'); });
+    compareTable(TR.compare(save, old), 'Actuelle', 'Avant transfert');
+  };
 
   Object.assign(UI, { charCanvas, confirm: confirmBox, go, state: () => state, useSkill, playBattle: () => startGame('battle'), RENDER });
 

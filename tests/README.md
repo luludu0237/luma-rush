@@ -36,3 +36,6 @@ des boss, sauvegarde, traductions et pixel art (aucune pose rognée).
 
 `tests/mobile.test.js` : caméra, visée assistée, commandes tactiles, flèches, icônes d'effets, dard, verrou du héros et du
 bureau validés. `node tests/mobile-chrome.js` rejoue le tout dans Chrome avec de vrais événements tactiles sur 8 écrans.
+
+`tests/transfert.test.js` et `node tests/transfert-chrome.js` (deux Chrome = deux appareils, puis écran de bienvenue) ;
+`node tests/results-chrome.js` : écran de fin en portrait et paysage, après une vraie défaite.

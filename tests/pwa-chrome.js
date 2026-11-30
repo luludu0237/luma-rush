@@ -14,7 +14,7 @@ for (const d of [work, future]) for (const n of ['index.html', 'sw.js', 'manifes
 const NEW = require('../js/data.js').VERSION, SHORT = NEW.slice(0, 3);
 // Version « suivante » fictive, pour vérifier la mise à jour d'après.
 const edit = (f, a, b) => { const p = path.join(future, f), s = fs.readFileSync(p, 'utf8'); assert.ok(s.includes(a), f + ' : ' + a); fs.writeFileSync(p, s.split(a).join(b)); };
-edit('sw.js', `'luma-rush-${SHORT}'`, "'luma-rush-9.9'"); edit('js/data.js', `const VERSION = '${NEW}';`, "const VERSION = '9.9.0';"); edit('index.html', `?v=${SHORT}`, '?v=9.9');
+edit('sw.js', `'luma-rush-${SHORT}'`, "'luma-rush-9.9'"); edit('js/data.js', `const VERSION = '${NEW}';`, "const VERSION = '9.9.0';"); edit('js/data.js', "const NEWS_ID = '", "const NEWS_ID = '9.9-"); // une mise à jour importante edit('index.html', `?v=${SHORT}`, '?v=9.9');
 const step = s => console.log('  ✓ ' + s);
 const OLD_SAVE = { v: 2, coins: 4321, xp: 9000, best: 12345, bestDist: 900, bestWave: 14, chars: ['luma', 'kael'], char: 'kael', skins: ['default', 'braise'], weapons: ['blaster', 'smg'], items: ['i1', 'i2'], relics: ['i1', null], lives: 7, stats: { games: 40, kills: 300 }, profile: { name: 'Ancien', avatar: 'kael' }, flags: { egg: true }, opts: { sfxVol: 0.3, musicVol: 0.2, quality: 'auto', shake: false } };
 const CHECK = `const s = LR.P.save; return { v: LR.D.VERSION, coins: s.coins, xp: s.xp, best: s.best, wave: s.bestWave, chars: s.chars.join(), skins: s.skins.join(), weapons: s.weapons.join(), items: s.items.join(), relic: s.relics[0], lives: s.lives, games: s.stats.games, name: s.profile.name, egg: !!s.flags.egg, sfx: s.opts.sfxVol, id: s.saveId || '' };`;
@@ -54,7 +54,7 @@ const cachesNow = "return (await caches.keys()).filter(k => k.startsWith('luma-r
     // 3. Parcours de l'ancien joueur : nouveautés, pseudo, menu.
     const on = id => `document.getElementById('${id}').classList.contains('on')`;
     await c.until(on('news'), 'page des nouveautés');
-    assert.equal(await c.run("return document.getElementById('newsList').children.length;"), 7);
+    assert.deepEqual(await c.run("return [document.querySelectorAll('#newsList .news-card').length, document.querySelectorAll('#newsList .news-group').length, document.querySelector('#news h2').textContent, document.getElementById('newsOk').textContent];"), [await c.run('return LR.D.NEWS.length;'), 5, 'Bienvenue dans Luma Rush !', 'C’est parti !']);
     await c.run("document.getElementById('splash').style.display = 'none'; return 1;"); await c.sleep(900); await c.shot(path.join(process.env.SHOTS || tmp, 'chrome-news.png'));
     await c.run("document.getElementById('newsOk').click(); return 1;");
     await c.until(on('onboard'), 'page du pseudo');

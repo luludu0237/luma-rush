@@ -90,6 +90,7 @@
           <button data-go="custom"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.8 0 1.5-.7 1.5-1.5 0-.4-.2-.7-.4-1a1.5 1.5 0 0 1 1.1-2.5H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>PERSON&shy;NALISATION</button>
           <button data-go="achievements"><svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4.4 5A5 5 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5 5 0 0 0 3.6-2.9A5 5 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.8A3 3 0 0 1 5 8zm14 0a3 3 0 0 1-2 2.8V7h2z"/></svg>SUCCÈS <em id="achCount"></em></button>
           <button data-go="board"><svg viewBox="0 0 24 24"><path d="M16 11V3H8v6H2v12h20V11zm-6-6h4v14h-4zm-6 6h4v8H4zm16 8h-4v-6h4z"/></svg>CLASSEMENT</button>
+          <button id="newsBtn"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.5 6.2 20l1.6-6.6L2.6 8.9l6.8-.6z"/></svg>NOUVEAUTÉS</button>
           <button id="feedbackBtn"><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4 1-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 3v6h2V6zm0 8v2h2v-2z"/></svg>AVIS</button>
           <button data-go="settings"><svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z"/></svg>RÉGLAGES</button>
         </nav>
@@ -157,11 +158,14 @@
     <div class="ctrl-help" id="installHelp"></div>
     <div class="row"><button class="btn primary" id="installBtn" hidden>INSTALLER LUMA RUSH</button><button class="btn" id="fsBtn" hidden>PLEIN ÉCRAN</button></div>
   </div>
-  <div class="set-group menu-only"><h3>Transférer la sauvegarde <small>entre navigateur, application installée et Mac</small></h3>
-  <div class="row"><button class="btn" id="exportBtn">EXPORTER</button><button class="btn" id="importBtn">IMPORTER</button></div>
+  <div class="set-group menu-only"><h3>Changer d’appareil <small>ou passer sur l’application installée</small></h3>
+  <p class="hint">1. Sur l’ancien appareil : « Envoyer ma sauvegarde ». 2. Sur le nouveau : « Récupérer une sauvegarde ». Le classement entre amis reste lié à chaque appareil : rejoins ton groupe avec son code.</p>
+  <div class="row"><button class="btn primary" id="exportBtn">ENVOYER MA SAUVEGARDE</button><button class="btn primary" id="importBtn">RÉCUPÉRER UNE SAUVEGARDE</button></div>
+  <p class="hint" id="xferStatus" role="status" hidden></p>
+  <div class="row"><button class="btn" id="undoImportBtn" hidden>ANNULER LE DERNIER TRANSFERT</button></div>
   <div id="xferBox" hidden>
     <textarea id="saveCode" spellcheck="false" autocomplete="off" rows="4" aria-label="Code de sauvegarde"></textarea>
-    <div class="row" id="exportRow"><button class="btn" id="copyCode">COPIER LE CODE</button><button class="btn" id="dlCode">TÉLÉCHARGER LE FICHIER</button></div>
+    <div class="row" id="exportRow"><button class="btn" id="copyCode">COPIER LE CODE</button><button class="btn" id="dlCode">ENREGISTRER LE FICHIER</button></div>
     <div class="row" id="importRow"><button class="btn primary" id="loadCode">CHARGER CE CODE</button><button class="btn" id="pickFile">CHOISIR UN FICHIER</button></div>
     <input type="file" id="importFile" accept=".json,application/json,text/plain" hidden>
   </div>
@@ -189,10 +193,10 @@
   <button class="btn ac-link" id="obAccount" hidden>J’AI DÉJÀ UN COMPTE : RETROUVER MA PROGRESSION</button>
   <p class="hint">Enregistré sur cet appareil. Tu pourras le modifier dans ton profil.</p></div></section>
 <section id="news" class="screen" aria-label="Nouveautés"><div class="sheet narrow news-page">
-  <header class="news-hero"><div class="logo" translate="no"><span class="l1">LUMA</span><span class="l2">RUSH</span></div><h2>Luma Rush a évolué !</h2><p id="newsVersion"></p></header>
+  <header class="news-hero"><div class="logo" translate="no"><span class="l1">LUMA</span><span class="l2">RUSH</span></div><h2>Bienvenue dans Luma Rush !</h2><p>Voici les nouveautés !</p><canvas id="newsArt" width="640" height="240" aria-hidden="true"></canvas></header>
   <div class="news-list" id="newsList"></div>
   <p class="hint">Ta progression, tes personnages et tes récompenses sont conservés.</p>
-  <div class="row sticky-actions"><button class="btn primary big" id="newsOk">COMMENCER À JOUER</button></div>
+  <div class="row sticky-actions"><button class="btn primary big" id="newsOk">C’est parti !</button></div>
 </div></section>
 <div id="tuto" class="tuto panel" hidden role="status"><small id="tutoHello"></small><b id="tutoTitle"></b><p id="tutoText"></p>
   <div class="row"><button class="btn primary" id="tutoDone" hidden>C’EST COMPRIS</button><button class="btn" id="tutoSkip">PASSER</button></div></div>
@@ -249,13 +253,13 @@
     <div class="row res-extra"><button class="btn" id="doubleBtn" hidden></button><button class="btn" id="shareBtn">PARTAGER MON SCORE</button></div>
     <div class="panel missions-panel"><div id="resMissions"></div></div>
     <div class="rank-up" id="resRankUp" hidden></div>
-    <div class="row"><button id="againBtn" class="btn primary big">↻ REVANCHE</button><button id="resGroupBtn" class="btn" hidden>CLASSEMENT DU GROUPE</button><button id="resMenuBtn" class="btn">MENU</button></div>
+    <div class="row res-actions"><button id="againBtn" class="btn primary big">↻ REVANCHE</button><button id="resGroupBtn" class="btn" hidden>CLASSEMENT DU GROUPE</button><button id="resMenuBtn" class="btn">MENU</button></div>
     <p class="hint" id="resHint"><kbd>ESPACE</kbd> pour rejouer instantanément</p>
   </div>
 </section>
 <section id="boost" class="screen" aria-label="Bonus de vague"><div class="card wide"><h2 class="title" id="boostTitle">VAGUE TERMINÉE</h2><div class="advice" id="boostAdvice"></div><p class="hint">Choisis un bonus pour la suite</p><div class="boosts" id="boostList"></div></div></section>
 <section id="reveal" class="screen" aria-label="Récompense"><div class="reveal" id="revealCard"><div class="rays"></div><small id="rvSource"></small><div class="rv-art" id="rvArt"></div><div class="rv-rarity" id="rvRarity"></div><h2 id="rvName"></h2><p id="rvDesc"></p><button class="btn primary" id="rvOk">SUPER !</button></div></section>
-<section id="confirm" class="screen" aria-label="Confirmation"><div class="card panel"><h2 class="title small" id="cfTitle"></h2><p id="cfText"></p><input id="cfInput" autocomplete="off" hidden><div class="row"><button class="btn danger" id="cfYes">CONFIRMER</button><button class="btn" id="cfNo">ANNULER</button></div></div></section>
+<section id="confirm" class="screen" aria-label="Confirmation"><div class="card panel"><h2 class="title small" id="cfTitle"></h2><p id="cfText"></p><div id="cfExtra" hidden></div><input id="cfInput" autocomplete="off" hidden><div class="row"><button class="btn danger" id="cfYes">CONFIRMER</button><button class="btn" id="cfNo">ANNULER</button></div></div></section>
 
 <script>
 // Garde-fou : si un fichier du jeu n'a pas chargé (réseau instable), on recharge une fois, puis on l'explique clairement.
@@ -290,6 +294,7 @@
 <script src="js/worlds.js?v=3.6"></script>
 <script src="js/pixel.js?v=3.6"></script>
 <script src="js/battle-hud.js?v=3.6"></script>
+<script src="js/transfer.js?v=3.6"></script>
 <script src="js/worlds/foret-art.js?v=3.6"></script>
 <script src="js/worlds/foret.js?v=3.6"></script>
 <script src="js/run.js?v=3.6"></script>

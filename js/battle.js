@@ -861,7 +861,7 @@
     g.restore();
     if (art && art.front) art.front(g, cx, clock, view);
     E.vignette(g);
-    Hud.drawArrows(g, Bt.arrows(), clock);
+    if (!PL.dead) Hud.drawArrows(g, Bt.arrows(), clock); // plus de repères une fois la partie perdue
   };
   // Flèches vers les ennemis hors champ (et vers un boss qui entre).
   Bt.arrows = function () {

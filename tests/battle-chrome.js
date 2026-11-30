@@ -99,7 +99,7 @@ const $ = id => `document.getElementById('${id}')`;
       await mobile(w, h); await c.reload(); await closeReveals();
       await c.until(`${$('hub')}.classList.contains('on')`, 'menu ' + w);
       for (const [open, id] of [["LR.UI.go('hub')", 'hub'], [`${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 100)); ${$('prepRelicBtn')}.click()`, 'relics'], [`document.querySelectorAll('.relic-row')[0].click()`, 'relics'], ["LR.UI.go('shop'); await new Promise(r => setTimeout(r, 60)); [...document.querySelectorAll('#shopTabs button')][4].click()", 'shop'], ["LR.UI.go('settings')", 'settings'], ["LR.UI.go('achievements')", 'achievements']]) { await c.run(open + '; await new Promise(r => setTimeout(r, 120)); return 1;'); await noOverflow(id); }
-      await c.run("LR.D.NEWS && (LR.P.save.seenVersion = '', LR.P.persist()); return 1;"); await c.reload(); await c.until(`${$('news')}.classList.contains('on')`, 'nouveautés ' + w); await noOverflow('news');
+      await c.run("LR.D.NEWS && (LR.P.save.seenNews = '', LR.P.persist()); return 1;"); await c.reload(); await c.until(`${$('news')}.classList.contains('on')`, 'nouveautés ' + w); await noOverflow('news');
       await c.run(`${$('newsOk')}.click(); return 1;`); await c.until(`${$('hub')}.classList.contains('on')`, 'retour au menu');
     }
     step('mise en page sans débordement à 320, 375, 430, 844×390, 820×1180 et 1440×900 (menu, reliques, boutique, réglages, succès, nouveautés)');

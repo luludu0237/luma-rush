@@ -250,8 +250,8 @@ t('paliers de vagues : une seule fois, même après des centaines de récompense
 // ───── Accueil après mise à jour ─────
 t('ancien joueur : nouveautés d’abord, pseudo ensuite, menu à la fin ; rien à contourner', () => {
   const ui = read('js/ui.js');
-  assert.ok(/if \(D\.isReturning\(save\) && save\.seenVersion !== D\.VERSION\) \{ showNews\(askName\); return; \}/.test(ui));
-  assert.ok(/save\.seenVersion = D\.VERSION; P\.persist\(\); then\(\);/.test(ui), 'marquées vues seulement après le bouton');
+  assert.ok(/if \(D\.isReturning\(save\) && save\.seenNews !== D\.NEWS_ID\) \{ showNews\(askName\); return; \}/.test(ui));
+  assert.ok(/save\.seenNews = D\.NEWS_ID; save\.seenVersion = D\.VERSION; P\.persist\(\); then\(\);/.test(ui), 'marquées vues seulement après le bouton');
   assert.ok(L.isReturning(L.sanitize({ stats: { games: 1 } })) && !L.isReturning(L.freshSave()));
   assert.equal((ui.match(/save\.saveId/g) || []).length, 0, 'le pseudo ne touche pas à l’identifiant');
 });

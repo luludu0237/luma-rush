@@ -142,7 +142,7 @@
 
   // ───────────── Ce qui se synchronise ─────────────
   // Réglages propres à chaque appareil (écran, commandes, son, langue) et partie en cours : jamais envoyés.
-  const DEVICE_KEYS = ['opts', 'keys', 'keyLabels', 'touch', 'runControls', 'sfx', 'music', 'lang', 'rev', 'resume', 'appVersion', 'seenVersion'];
+  const DEVICE_KEYS = ['opts', 'keys', 'keyLabels', 'touch', 'runControls', 'sfx', 'music', 'lang', 'rev', 'resume', 'appVersion', 'seenVersion', 'seenNews'];
   // Envoyés, mais qui changent seuls (nouveau jour, tirage des missions, copies dérivées) : ils ne signalent pas une vraie différence.
   const VOLATILE = ['daily', 'weekly', 'missions', 'vault', 'saveId', 'fail'];
   const cloudData = save => {

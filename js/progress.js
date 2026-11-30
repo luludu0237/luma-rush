@@ -65,16 +65,36 @@
     try { localStorage.removeItem(BACKUP); } catch (e) { /* facultatif */ }
     P.persist();
   };
-  // Remplace la progression par une sauvegarde importée ; l'ancienne est d'abord copiée sur cet appareil.
-  P.replace = function (next) {
-    try { localStorage.setItem('luma-rush-v2-avant-import', JSON.stringify(save)); } catch (e) { /* copie facultative */ }
-    for (const k of Object.keys(save)) delete save[k];
+  // Remplacement par une sauvegarde reçue. Rien n'est modifié sans copie de secours réussie ; le résultat est relu et
+  // vérifié ; au moindre échec, la progression précédente est remise en place. Trois copies sont conservées.
+  const BACKUPS = ['luma-rush-v2-avant-import', 'luma-rush-v2-avant-import-2', 'luma-rush-v2-avant-import-3'];
+  const put = data => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, data); };
+  function swap(next, keepResume) {
+    if (P.isStale()) return { ok: false, error: 'Le jeu est ouvert dans un autre onglet : ferme-le puis recommence.' };
+    const before = JSON.stringify(save);
+    try {
+      const older = BACKUPS.map(k => localStorage.getItem(k));
+      localStorage.setItem(BACKUPS[0], before);
+      if (localStorage.getItem(BACKUPS[0]) !== before) throw new Error('copie illisible');
+      for (let i = 1; i < BACKUPS.length; i++) if (older[i - 1] != null) try { localStorage.setItem(BACKUPS[i], older[i - 1]); } catch (e) { /* anciennes copies : facultatives */ }
+    } catch (e) { return { ok: false, error: 'Impossible de créer la copie de secours (stockage plein ou bloqué) : rien n’a été modifié.' }; }
     const rev = save.rev;
-    Object.assign(save, next, { rev, appVersion: D.VERSION, resume: null });
+    // Les nouveautés déjà vues sur CET appareil le restent.
+    put(Object.assign({}, next, { rev, appVersion: D.VERSION, seenNews: save.seenNews }, keepResume ? null : { resume: null }));
     if (!save.saveId) save.saveId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     D.refillMissions(save);
-    P.persist();
-  };
+    const written = P.persist(), stored = raw(KEY);
+    let checked = false;
+    try { checked = written && LR.Transfer.compare(next, D.sanitize(JSON.parse(stored))).verdict === 'identique'; } catch (e) { /* relecture impossible */ }
+    if (checked) return { ok: true };
+    put(JSON.parse(before)); P.persist();
+    return { ok: false, error: 'La sauvegarde n’a pas pu être vérifiée après écriture : ta progression précédente a été remise.' };
+  }
+  P.replace = next => swap(next, false);
+  // Dernière copie faite avant un transfert (ou null).
+  P.backup = function () { try { const data = JSON.parse(localStorage.getItem(BACKUPS[0])); return data && typeof data === 'object' ? D.sanitize(data) : null; } catch (e) { return null; } };
+  // Annuler le dernier transfert : la copie est remise, partie en pause comprise. L'état actuel est copié à son tour.
+  P.undoImport = function () { const data = P.backup(); return data ? swap(data, true) : { ok: false, error: 'Aucune copie à restaurer.' }; };
   // Progression reçue du compte : les réglages de CET appareil sont gardés. L'appelant enregistre ensuite.
   P.applyCloud = function (data, deviceKeys) {
     const mine = {}; for (const k of deviceKeys) mine[k] = save[k];

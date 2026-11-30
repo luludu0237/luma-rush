@@ -47,7 +47,7 @@ const on = id => `${$(id)}.classList.contains('on')`;
 
     // ───── Ancien joueur sur le Mac ─────
     await mac.go(site.url);
-    await mac.run(`LR.P.replace(LR.D.sanitize(${JSON.stringify(OLD)})); LR.P.save.seenVersion = ''; LR.P.save.flags.pseudoChosen = false; LR.P.persist(); return 1;`);
+    await mac.run(`LR.P.replace(LR.D.sanitize(${JSON.stringify(OLD)})); LR.P.save.seenVersion = ''; LR.P.save.seenNews = ''; LR.P.save.flags.pseudoChosen = false; LR.P.persist(); return 1;`);
     await mac.reload();
     await mac.until(on('news'), 'nouveautés'); assert.ok(await mac.run(`return ${$('newsList')}.innerText.includes('compte');`));
     await A.click('newsOk'); await mac.until(on('onboard'), 'pseudo'); await A.click('obOk'); await mac.until(on('hub'), 'menu');
