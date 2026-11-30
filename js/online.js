@@ -8,7 +8,7 @@
     trop_d_essais: 'Trop de codes erronés : patiente un quart d’heure.',
     groupe_plein: 'Ce groupe est complet (30 joueurs).',
     trop_de_groupes: 'Limite atteinte : 10 groupes rejoints, dont 3 créés.',
-    nom_invalide: 'Nom du groupe : 3 à 24 caractères.',
+    nom_invalide: 'Nom du groupe : 3 à 24 caractères, sans insulte.',
     profil_invalide: 'Pseudo ou avatar refusé par le serveur.',
     pas_membre: 'Tu ne fais plus partie de ce groupe.',
     interdit: 'Action réservée au créateur du groupe.',
@@ -204,7 +204,7 @@
       })),
       el('h3', null, 'Ou créer un groupe privé'),
       field('olName', 'Nom du groupe', 24, 'CRÉER', v => act(async () => {
-        if (v.trim().length < 3) throw fail('nom_invalide');
+        if (v.trim().length < 3 || D.isInsult(v)) throw fail('nom_invalide');
         await profileSync();
         const id = await api().rpc('lr_create_group', { p_name: v });
         toast('Groupe créé : partage son code', '✓'); await enter(id);
@@ -225,11 +225,12 @@
     }
     if (groups.length > 1) {
       const pick = el('div', 'tabs wide');
-      for (const x of groups) { const b = el('button', x.id === current ? 'on' : '', x.name); b.onclick = () => { current = x.id; build(); loadBoard(); }; pick.append(b); }
+      for (const x of groups) { const b = el('button', x.id === current ? 'on' : '', D.safeName(x.name, 'Groupe')); b.setAttribute('translate', 'no'); b.onclick = () => { current = x.id; build(); loadBoard(); }; pick.append(b); }
       box.append(pick);
     }
     const head = el('div', 'panel ol-group'), info = el('div');
-    info.append(el('b', null, g.name), el('small', null, `${g.members} joueur${g.members > 1 ? 's' : ''}`), el('code', null, g.code));
+    const gname = el('b', null, D.safeName(g.name, 'Groupe')); gname.setAttribute('translate', 'no');
+    info.append(gname, el('small', null, `${g.members} joueur${g.members > 1 ? 's' : ''}`), el('code', null, g.code));
     head.append(info, button('INVITER UN AMI', 'primary', () => share(g)));
     const tabs = el('div', 'tabs');
     for (const [id, name] of [['run', 'RUN'], ['battle', 'BATTLE']]) { const b = el('button', id === mode ? 'on' : '', name); b.dataset.m = id; b.onclick = () => { mode = id; build(); loadBoard(); }; tabs.append(b); }
@@ -253,7 +254,7 @@
   }
 
   function share(g) {
-    const text = `Défie-moi sur Luma Rush ! Rejoins mon groupe « ${g.name} » (code ${g.code})`;
+    const text = `Défie-moi sur Luma Rush ! Rejoins mon groupe « ${D.safeName(g.name, 'Groupe')} » (code ${g.code})`;
     const url = inviteUrl(/^https:/.test(location.protocol) ? location.href : 'https://luludu0237.github.io/luma-rush/', g.code);
     const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(`${text} : ${url}`).then(() => toast('Invitation copiée', '✓'), () => toast('Code : ' + g.code, 'ℹ')) : toast('Code : ' + g.code, 'ℹ'));
     if (navigator.share) navigator.share({ text, url }).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy();
@@ -270,10 +271,10 @@
       if (!memory.has(key)) memory.set(key, new Map());
       const changed = news(memory.get(key), rows || [], m);
       for (const id of changed) fresh.set(key + id, Date.now() + 60000);
-      if (changed.length) toast(changed.length > 1 ? 'Nouveaux scores de tes amis' : `Nouveau score de ${rows.find(r => r.id === changed[0]).name}`, '★');
+      if (changed.length) toast(changed.length > 1 ? 'Nouveaux scores de tes amis' : `Nouveau score de ${D.safeName(rows.find(r => r.id === changed[0]).name, 'un ami')}`, '★');
       const total = (rows || []).length, scored = (rows || []).filter(r => r[m]).length;
       $('olSummary').textContent = `${total} membre${total > 1 ? 's' : ''} · ${scored} avec un score ${m.toUpperCase()}` + (total > scored ? ` · ${total - scored} sans score` : '');
-      for (const r of rank(rows || [], m)) {
+      for (const r of rank((rows || []).map(x => Object.assign({}, x, { name: D.safeName(x.name, 'Joueur') })), m)) {
         const avatar = D.byId(D.CHARACTERS, r.avatar) ? r.avatar : 'luma';
         const row = el('div', 'ol-row' + (r.me ? ' me' : '') + (r[m] ? '' : ' empty') + (r.place && r.place <= 3 ? ' top' + r.place : ''));
         const who = el('span', 'identity'); who.append(Pr.avatar(36, avatar, 'default'), el('b', null, r.name));

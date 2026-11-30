@@ -25,14 +25,18 @@
   // shortcut: liste locale courte et contournable ; le contrôle définitif (et l'unicité) devra se faire sur le serveur des comptes.
   const BANNED_PARTS = ['connard', 'connasse', 'conasse', 'salope', 'salopard', 'encule', 'enfoire', 'putain', 'batard', 'niquer', 'pouffiasse', 'petasse', 'enculer', 'hitler', 'nigger', 'nigga', 'negre', 'fuck', 'bitch', 'asshole', 'faggot', 'motherf', 'whore'];
   const BANNED_WORDS = ['con', 'cul', 'pd', 'fdp', 'ntm', 'tg', 'pute', 'bite', 'bit', 'nique', 'merde', 'chatte', 'couille', 'couilles', 'nazi', 'shit', 'cunt', 'dick', 'sex', 'porn', 'porno', 'viol'].filter(w => w !== 'bit');
-  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
+  const MORE_PARTS = ['salaud', 'pedophil', 'pedofil', 'nazisme', 'fachiste', 'suceur', 'suceuse', 'branleur', 'branleuse', 'trouducul', 'fuk', 'fucc', 'cocksuck', 'wanker', 'slut', 'pussy', 'raped', 'rapist', 'siegheil'];
+  const MORE_WORDS = ['fck', 'wtf', 'kkk', 'pedo', 'pede', 'tapette', 'gouine', 'bougnoule', 'youpin', 'chinetoque', 'cretin', 'abruti', 'debile', 'trisomique', 'suicide', 'rape', 'anus', 'penis', 'vagin', 'zob', 'chier', 'fion'];
+  // Noms qui feraient passer un joueur pour l'équipe du jeu.
+  const RESERVED = ['admin', 'administrateur', 'moderateur', 'modo', 'moderator', 'lumarush', 'support', 'officiel', 'official', 'staff', 'systeme', 'system'];
   function isInsult(name) {
-    const plain = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-    const leet = plain.replace(/[013457]/g, c => LEET[c]);
-    for (const v of [plain, leet]) {
+    const plain = name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(); // NFKD ramène aussi les lettres « pleine largeur »
+    const leet = plain.replace(/[01345789]/g, c => LEET[c]);
+    for (const v of [plain, leet, plain.replace(/ph/g, 'f'), leet.replace(/ph/g, 'f')]) {
       const words = v.split(/[^a-z]+/).filter(Boolean), glued = words.join(''), squeezed = glued.replace(/(.)\1+/g, '$1');
-      if (words.concat(glued).some(w => BANNED_WORDS.includes(w))) return true;
-      if (BANNED_PARTS.some(p => glued.includes(p) || squeezed.includes(p))) return true;
+      if (words.concat(glued, squeezed).some(w => BANNED_WORDS.includes(w) || MORE_WORDS.includes(w))) return true;
+      if (BANNED_PARTS.concat(MORE_PARTS).some(p => glued.includes(p) || squeezed.includes(p))) return true;
     }
     return false;
   }
@@ -41,9 +45,16 @@
     const name = cleanName(v);
     if (!name) return { ok: false, reason: '3 à 16 caractères : lettres, chiffres, espace, tiret, apostrophe.' };
     if (name.toLowerCase() === DEFAULT_NAME.toLowerCase()) return { ok: false, reason: 'Choisis ton propre pseudo.' };
+    // Alphabet latin seulement : bloque les lettres d'autres alphabets qui imitent les nôtres pour contourner le filtre.
+    if (!/^[\p{Script=Latin}\p{Nd} _'’-]+$/u.test(name)) return { ok: false, reason: 'Utilise des lettres latines, des chiffres, espace, tiret ou apostrophe.' };
+    if ((name.match(/\p{L}/gu) || []).length < 2) return { ok: false, reason: 'Au moins 2 lettres.' };
+    if ((name.match(/\p{Nd}/gu) || []).length >= 6) return { ok: false, reason: 'Pas de numéro de téléphone ni de longue suite de chiffres.' };
+    if (RESERVED.includes(name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]/g, ''))) return { ok: false, reason: 'Ce pseudo est réservé.' };
     if (isInsult(name)) return { ok: false, reason: 'Ce pseudo n’est pas autorisé.' };
     return { ok: true, name };
   }
+  // Affichage d'un nom venu d'ailleurs (serveur) : le serveur ne filtre pas, le jeu masque.
+  const safeName = (v, fallback) => (typeof v === 'string' && v.trim() && !isInsult(v) ? v : fallback);
 
   // ───────────── Physique & course ─────────────
   const GRAVITY = 2600, JUMP_V = 900, DBL_V = 760, RISE_CUT = 2.2;
@@ -676,7 +687,7 @@
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
       upgrades: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
-      lives: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
+      lives: 0, nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
       opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false },
     };
@@ -704,6 +715,12 @@
     return returning;
   };
   L.checkName = checkName;
+  L.safeName = safeName;
+  L.isInsult = v => isInsult(String(v || ''));
+  // Un changement de pseudo tous les 7 jours. Le premier choix et la photo restent libres.
+  // shortcut: contrôle sur l'appareil, contournable ; la vraie limite viendra avec les comptes (heure du serveur).
+  L.NAME_COOLDOWN = 7 * 86400000;
+  L.nameWait = (save, now) => { const left = (save.nameChangedAt || 0) + L.NAME_COOLDOWN - now; return left > 0 && left <= L.NAME_COOLDOWN ? Math.ceil(left / 86400000) : 0; };
 
   // ───────────── Tutoriel interactif : chaque étape est validée par le geste réel du joueur ─────────────
   L.TUTORIAL = [
@@ -780,6 +797,7 @@
     s.levelClaimed = Math.max(1, num(s.levelClaimed));
     s.lives = Math.min(LIFE_PACK.max, num(s.lives));
     for (const k of ['easy', 'hard']) { const x = isObj(s[k]) ? s[k] : {}; s[k] = { best: num(x.best), bestDist: num(x.bestDist), board: (Array.isArray(x.board) ? x.board : []).filter(isObj).slice(0, 10) }; }
+    s.nameChangedAt = num(s.nameChangedAt);
     s.boosts = Math.min(BOOST.max, num(s.boosts));
     s.title = typeof s.title === 'string' ? s.title.slice(0, 40) : '';
     s.fail = isObj(s.fail) && typeof s.fail.key === 'string' && num(s.fail.n) ? { key: s.fail.key.slice(0, 40), n: num(s.fail.n) } : null;

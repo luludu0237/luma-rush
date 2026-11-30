@@ -59,12 +59,15 @@
   Pr.renderEditor = function () {
     if (!draft) return;
     const prev = $('avatarPreview'); prev.textContent = '';
-    const valid = D.cleanName(draft.name);
+    // Le pseudo actuel reste accepté tel quel : seul un nouveau pseudo passe par le filtre et la limite.
+    const same = D.cleanName(draft.name) === save.profile.name, wait = D.nameWait(save, Date.now()), check = D.checkName(draft.name);
+    const problem = same ? '' : !check.ok ? check.reason : wait ? `Prochain changement de pseudo dans ${wait} jour${wait > 1 ? 's' : ''}.` : '';
+    const valid = problem ? null : same ? save.profile.name : check.name;
     const big = Pr.avatar(112, draft.avatar), sample = el('div', 'sample');
     const row = el('span', 'identity'); row.append(Pr.avatar(34, draft.avatar), el('b', null, valid || draft.name || '…'));
     sample.append(el('small', null, 'Aperçu : voici comment tu apparaîtras'), row);
     prev.append(big, sample);
-    $('nameError').textContent = valid ? '' : '3 à 16 caractères : lettres, chiffres, espace, tiret, apostrophe.';
+    $('nameError').textContent = problem;
     $('profileSave').disabled = !valid;
     const grid = $('avatarGrid'); grid.textContent = '';
     for (const ch of D.CHARACTERS.filter(c => D.avatarAllowed(save, c.id))) {
@@ -77,8 +80,10 @@
   };
   $('nameInput').oninput = e => { if (!draft) return; draft.name = e.target.value; const keep = e.target.selectionStart; Pr.renderEditor(); e.target.selectionStart = e.target.selectionEnd = keep; };
   $('profileSave').onclick = () => {
-    const name = D.cleanName(draft.name);
+    const same = D.cleanName(draft.name) === save.profile.name, check = D.checkName(draft.name);
+    const name = same ? save.profile.name : check.ok && !D.nameWait(save, Date.now()) ? check.name : null;
     if (!name || !D.avatarAllowed(save, draft.avatar)) return;
+    if (!same) save.nameChangedAt = Date.now();
     save.profile = { name, avatar: draft.avatar }; P.persist(); E.sfx('power'); LR.UI.toast('Profil mis à jour', '✓');
     draft = null; LR.UI.go(back);
   };
