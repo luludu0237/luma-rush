@@ -34,6 +34,7 @@
   <div class="hud-l">
     <div class="score"><span id="hScore">0</span><em id="hMult">x1</em></div>
     <div class="hud-sub" id="hSub"></div>
+    <div class="adv-goal" id="advGoal" hidden></div>
     <div class="wave-bar" id="hWave" hidden><i></i></div>
     <div class="hearts" id="hHearts"></div>
     <div class="lives-chip" id="hLives" hidden></div>
@@ -80,6 +81,7 @@
           <button class="mode battle" id="battleBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M6.9 3 3 3v3.9l7.2 7.2-2.8 2.8-1.4-1.4L4.6 17l2 2-2.6 2.6L5.4 23 8 20.4l2 2 1.4-1.4-1.4-1.4 2.8-2.8 7.2 7.2H21v-3.9L6.9 3zM21 3h-3.9l-5.6 5.6 3.9 3.9L21 6.9z"/></svg></span><b>BATTLE MODE</b><small id="battleBest">Vagues &amp; boss</small></button>
           <div class="diffs" id="hubDiff" role="group" aria-label="Difficulté du RUN"></div>
           <button class="mode easy" id="easyBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M12 21.4 10.600 20C5.400 15.400 2 12.300 2 8.500 2 5.400 4.400 3 7.500 3c1.700 0 3.400.8 4.500 2.100C13.100 3.800 14.800 3 16.500 3 19.600 3 22 5.400 22 8.500c0 3.800-3.400 6.900-8.600 11.500z"/></svg></span><b>EASY MODE</b><small id="easyBest">Sans boss · plus tranquille</small></button>
+          <button class="mode adv" id="advBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M4 2h16v14H4zm2 2v10h12V4zm-4 14h20v2H2zm7-11h2v2H9zm4 0h2v2h-2zM9 10h6v1H9z"/></svg></span><b>AVENTURE</b><small id="advNext">Le Dernier Commit · chapitre 1</small></button>
         </div>
         <nav class="navgrid">
           <button data-go="shop"><svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6L5.2 14A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.8-1l3.6-6.5A1 1 0 0 0 20.5 4H5.2l-.9-2zm16 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>BOUTIQUE</button>
@@ -240,6 +242,11 @@
   <div class="row"><button class="btn" id="teReset">RÉINITIALISER</button><button class="btn primary" id="teDone">TERMINER</button></div>
   <small class="hint">Glisse chaque commande pour la déplacer. Tourne l’appareil pour régler l’autre orientation.</small>
 </div></section>
+<section id="adventure" class="screen" aria-label="Aventure"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>AVENTURE</h2><span></span></div>
+  <p class="adv-title" id="advTitle"></p><p class="hint" id="advChapter"></p><div id="advList" class="adv-list"></div><p class="hint" id="advNote"></p></div></section>
+<section id="cine" class="screen" aria-label="Cinématique"><canvas id="cineArt" width="320" height="240" aria-hidden="true"></canvas><p id="cineText" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="cineSkip">PASSER</button><button class="btn primary" id="cineNext">SUITE</button></div></section>
+<div id="dlg" class="dlg" role="dialog" aria-modal="true" aria-label="Dialogue"><canvas id="dlgFace" width="64" height="72" aria-hidden="true"></canvas><div><b id="dlgWho"></b><p id="dlgText" aria-live="polite"></p><small>Touche pour continuer</small></div></div>
 <section id="results" class="screen" aria-label="Fin de partie">
   <div class="card">
     <h2 class="title glitch" id="resTitle">GAME OVER</h2>
@@ -311,6 +318,10 @@
 <script src="js/config.js?v=3.6"></script>
 <script src="js/online.js?v=3.6"></script>
 <script src="js/feedback.js?v=3.6"></script>
+<script src="js/art/hero.js?v=3.6"></script>
+<script src="js/art/bureau.js?v=3.6"></script>
+<script src="js/aventure.js?v=3.6"></script>
+<script src="js/aventure-mac.js?v=3.6"></script>
 <script src="js/ui.js?v=3.6"></script>
 <script src="js/update.js?v=3.6"></script>
 

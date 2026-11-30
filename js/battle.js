@@ -922,6 +922,7 @@
       else { glowAt(g, GOLD, d.x, y - 6, 22, 0.5 + 0.2 * Math.sin(d.t * 6)); E.drawIcon(g, DROP_ICON[d.k], d.x, y - 6 + Math.sin(d.t * 4) * 3, 22); }
     }
     for (const e of W.enemies) drawEnemy(g, e, clock);
+    if (W.director && W.director.draw) W.director.draw(g, API, clock); // Aventure : objets de mission (fragments)
     if (W.boss) B.draw(g, W.boss, clock);
     B.drawHazards(g, clock);
     for (const b of W.bullets) drawShot(g, b, GY - b.a, clock);
@@ -1116,13 +1117,22 @@
       if (e.mini) { g.fillStyle = '#ffb13e'; g.font = `800 11px ${FONT}`; g.textAlign = 'center'; g.fillText(e.name, e.x, y - 5); }
     }
   }
+  // Poses du héros validé : repos, marche (4 images), surprise quand il est touché. Rien n'est redessiné.
+  function drawHero(g, pose, y, clock) {
+    const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'run' || st === 'slide' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(clock * 2) % 2);
+    const P = LR.Pixel, img = P.image('heros:' + name, () => LR.Hero.body(name));
+    g.save(); g.globalAlpha *= pose.alpha == null ? 1 : pose.alpha;
+    P.draw(g, img, PL.x, y + 3, 1.15, { flip: PL.facing < 0, sx: 1 + (pose.squash || 0) * 0.1, sy: 1 - (pose.squash || 0) * 0.1 });
+    g.restore();
+  }
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.dashT > 0 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
     const pose = { st, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
-    E.drawChar(g, G.charId, PL.x, y, pose, pal);
+    // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
+    if (W.director && W.director.hero && LR.Hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
     // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
     if (!melee() && !PL.dead && st !== 'slide') {
       const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0;

@@ -33,11 +33,11 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['adventure', 'cine', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['adventure', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -500,7 +500,8 @@
     if (state === 'play' || state === 'dying' || state === 'resume') return;
     if (P.isStale()) { location.reload(); return; } // un autre onglet a joué depuis : on repart de la sauvegarde la plus récente
     // Une nouvelle partie remplace la partie sauvegardée : jamais sans prévenir.
-    if (save.resume && !save.resume.dead && !(opts && (opts.resume || opts.replace))) {
+    const adv = opts && opts.adventure; // l'Aventure ne touche pas à la partie de BATTLE en attente
+    if (!adv && save.resume && !save.resume.dead && !(opts && (opts.resume || opts.replace))) {
       confirmBox('Remplacer la partie sauvegardée ?', 'Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés et elle ne pourra plus être reprise.', null, () => startGame(m, Object.assign({}, opts, { replace: true })));
       return;
     }
@@ -511,13 +512,14 @@
     const assist = easy && D.assistReady(save);
     delete lastOpts.replace;
     if (resume) lastOpts = again1; // « Revanche » relancera une partie neuve, jamais le même point de reprise
-    else if (save.resume) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
-    G.begin(m); if (!resume) P.startGame(m, easy);
-    LR.Online.begin(easy || hard || resume ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
+    else if (save.resume && !adv) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
+    G.begin(m); if (!resume && !adv) P.startGame(m, easy);
+    LR.Online.begin(easy || hard || resume || adv ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
     resumed = !!resume;
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
-    if (m === 'run') Run.start(false, easy, hard); else Bt.start(lastOpts);
+    if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI) : lastOpts);
+    $('advGoal').hidden = !adv; $('advGoal').textContent = '';
     if (resume) (m === 'run' ? Run : Bt).restore(resume);
     if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
     E.clearFx(); clearBanner(); victory = false;
@@ -603,6 +605,7 @@
   function resume() { if (state !== 'pause') return; show(null); state = 'resume'; countT = 1.5; lastCount = 0; }
   UI.onDeath = function (won) { if (state !== 'play') return; P.noteDeath(); state = 'dying'; deathT = 0; timeScale = mode === 'run' ? 0.25 : 0.4; victory = !!won; releaseInputs(); };
   function finish() {
+    if (mode === 'battle' && lastOpts.adventure) { finishAdventure(); return; }
     state = 'over';
     const sum = (mode === 'run' ? Run : Bt).summary(), out = P.endGame(sum, G.mods);
     const sending = LR.Online.finish(sum), ranked = ++gameNo;
@@ -727,7 +730,8 @@
       const h = Bt.hud();
       syncFx(h.fx);
       setT('hScore', fmt(h.score)); setT('hMult', 'V' + h.wave); setT('hCoins', fmt(h.coins));
-      setT('hSub', (h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`) + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : ''));
+      if (lastOpts.adventure) setT('hSub', LR.Aventure.LEVELS[lastOpts.adventure].name.toUpperCase() + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : '')); // l'Aventure n'a pas de vagues
+      else setT('hSub', (h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`) + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : ''));
       const bar = $('hWave'), done = h.boss || !h.waveTotal ? -1 : Math.max(0, Math.min(100, Math.round((1 - h.left / h.waveTotal) * 100)));
       if (hudCache.wave !== done) { hudCache.wave = done; bar.hidden = done < 0; bar.firstElementChild.style.width = Math.max(0, done) + '%'; }
       const key = h.hp + '/' + h.maxHp + (h.shield > 0 ? 's' : '');
@@ -1160,6 +1164,87 @@
     if (build.mods.synergies.length) host.append(el('p', 'adv-syn', `Synergies actives : ${build.mods.synergies.map(synName).join(' · ')}`));
   }
   const synName = id => (D.RELIC_SYNERGIES.concat(D.WEAPON_SYNERGIES).find(x => x.id === id) || {}).name || id;
+
+  // ───────────── Aventure ─────────────
+  const AV = LR.Aventure;
+  // Ce que les metteurs en scène de l'Aventure peuvent demander à l'interface.
+  const ADV_UI = {
+    dialog(lines, then) {
+      if (state !== 'play') { if (then) then(); return; }
+      state = 'modal'; releaseInputs();
+      const queue = lines.slice(), box = $('dlg');
+      const step = () => {
+        if (!queue.length) { box.classList.remove('on'); box.onclick = null; state = 'play'; if (then) then(); return; }
+        const [who, text] = queue.shift(), face = $('dlgFace'), g = face.getContext('2d');
+        g.clearRect(0, 0, face.width, face.height); g.imageSmoothingEnabled = false;
+        const art = who === 'hero' ? LR.Pixel.toCanvas(LR.Hero.portrait(/!|\?/.test(text) ? 'surpris' : 'determine')) : charCanvas('luma', null, 64, { st: 'idle' });
+        g.drawImage(art, 0, 0, face.width, face.height);
+        $('dlgWho').textContent = who === 'hero' ? 'Luckenson' : 'Luma'; $('dlgText').textContent = text; E.sfx('click');
+      };
+      box.onclick = step; box.classList.add('on'); step();
+    },
+    goal(text) { $('advGoal').textContent = text; },
+    win() { if (state === 'play') UI.onDeath(true); },
+  };
+  RENDER.adventure = function () {
+    $('advTitle').textContent = AV.TITLE; $('advChapter').textContent = AV.CHAPTER;
+    const list = $('advList'); list.textContent = '';
+    for (const id of AV.ORDER) {
+      const lv = AV.LEVELS[id], open = AV.unlocked(save, id), done = AV.done(save, id), row = el('div', 'adv-row' + (done ? ' done' : '') + (open ? '' : ' locked'));
+      const body = el('div'); body.append(el('b', null, lv.name), el('small', null, lv.desc));
+      const rw = AV.REWARDS[id]; if (rw && !done) body.append(el('small', 'adv-reward', `Récompense : ${rw.coins} éclats + objet ${RNAME(rw.loot)}`));
+      const btn = el('button', 'btn' + (open && !done ? ' primary' : ''), done ? (id === 'prologue' ? 'REVOIR' : 'REJOUER') : open ? 'JOUER' : '🔒');
+      btn.disabled = !open; btn.onclick = () => playAdventure(id);
+      row.append(el('span', 'adv-mark', done ? '✓' : open ? '▶' : '🔒'), body, btn); list.append(row);
+    }
+    $('advNote').textContent = AV.done(save, 'mac') ? 'Chapitre 1 terminé. La suite (Forêt, Volcan, Glace) arrivera dans une prochaine mise à jour.' : 'Les chapitres suivants arriveront dans une prochaine mise à jour.';
+  };
+  function playAdventure(id) {
+    E.sfx('click');
+    if (id === 'prologue') { playCine(() => { AV.complete(save, 'prologue'); P.persist(); go('adventure'); }); return; }
+    startGame('battle', { adventure: id });
+  }
+  // Cinématique du prologue : le bureau et le héros validés, zoom, distorsion, puis le noir.
+  function playCine(done) {
+    show('cine'); E.unlockAudio();
+    const cv = $('cineArt'), g = cv.getContext('2d'), frames = AV.PROLOGUE;
+    const desk = LR.Pixel.toCanvas(LR.Bureau.scene({ seated: true }));
+    let i = -1, t = 0, raf = 0, frame = null;
+    const draw = () => {
+      raf = requestAnimationFrame(draw); t += 1 / 60;
+      g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+      if (!frame || frame.scene === 'noir') return;
+      if (frame.scene === 'bureau') g.drawImage(desk, 0, 0);
+      else if (frame.scene === 'ecran') g.drawImage(desk, 110, 60, 110, 82, 0, 0, cv.width, cv.height); // zoom sur l'écran du portable
+      else if (frame.scene === 'visage') { const face = LR.Pixel.toCanvas(LR.Hero.portrait(frame.face)); g.fillStyle = '#0b0618'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(face, 80, 20, 160, 180); }
+      if (frame.glitch && !E.reduced) for (let k = 0; k < 6; k++) { const y = Math.floor(Math.random() * cv.height), h = 4 + Math.random() * 14; g.drawImage(cv, 0, y, cv.width, h, (Math.random() - 0.5) * 30, y, cv.width, h); g.fillStyle = k % 2 ? 'rgba(255,46,76,0.25)' : 'rgba(77,255,184,0.2)'; g.fillRect(0, y, cv.width, 2); }
+    };
+    const next = () => {
+      i++; if (i >= frames.length) { stop(); return; }
+      frame = frames[i]; t = 0; E.sfx(frame.glitch ? 'alarm' : 'click');
+      $('cineText').textContent = frame.who ? `${frame.who} : « ${frame.text} »` : frame.text;
+    };
+    const stop = () => { cancelAnimationFrame(raf); $('cineNext').onclick = $('cineSkip').onclick = $('cine').onclick = null; done(); };
+    $('cineNext').onclick = e => { e.stopPropagation(); next(); };
+    $('cineSkip').onclick = e => { e.stopPropagation(); stop(); };
+    $('cine').onclick = () => next();
+    draw(); next();
+  }
+  // Fin d'un niveau d'Aventure : réussite (récompense de première victoire, éclats ramassés) ou nouvel essai.
+  function finishAdventure() {
+    state = 'over';
+    const id = lastOpts.adventure, W = Bt.get();
+    $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on'); C.release(); C.visible(false); UI.bossBar(null);
+    $('advGoal').hidden = true; $('dlg').classList.remove('on'); E.music.hot = false; E.music.boss = false;
+    save.coins += W.coins;
+    if (victory) {
+      const reward = AV.complete(save, id);
+      if (reward) P.reward(reward, 'aventure:' + id, 'Aventure : ' + AV.LEVELS[id].name);
+      P.persist(); RENDER.adventure(); show('adventure');
+      UI.toast(`${AV.LEVELS[id].name} : réussi !`, '✓'); if (reward) openReveals();
+    } else { P.persist(); RENDER.adventure(); show('adventure'); UI.toast('Mission échouée : réessaie, tes éclats sont gardés', '↻'); }
+  }
+  $('advBtn').onclick = () => go('adventure');
 
   // ───────────── Reliques ─────────────
   let relicMode = 'battle', relicFilter = 'all', relicPick = null, relicFrom = 'hub';

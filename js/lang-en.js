@@ -3,6 +3,66 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Mode AVENTURE|ADVENTURE mode
+« Le Dernier Commit », chapitre 1 : un prologue au bureau, trois missions dans la faille, des dialogues et un boss inédit, le Mac possédé.|“The Last Commit”, chapter 1: a prologue at the desk, three missions in the rift, dialogue and a brand-new boss, the possessed Mac.
+LA VILLE QUI BUGUE|THE GLITCHING CITY
+LES FRAGMENTS DU PROGRAMME|THE PROGRAM FRAGMENTS
+LE MAC POSSÉDÉ|THE POSSESSED MAC
+Cinématique|Cutscene
+Dialogue|Dialogue box
+Le Dernier Commit|The Last Commit
+Chapitre 1 : la ville qui bugue|Chapter 1: the glitching city
+Prologue : le bureau|Prologue: the desk
+Une ligne de code que tu n’as jamais écrite.|A line of code you never wrote.
+La ville qui bugue|The glitching city
+Rejoins le portail au bout de la rue. Mission : éliminer les bugs.|Reach the portal at the end of the street. Mission: wipe out the bugs.
+Les fragments du programme|The program fragments
+Récupère 3 fragments du code avant que la faille ne se referme.|Recover 3 code fragments before the rift closes.
+Le Mac possédé|The possessed Mac
+Ton propre ordinateur, habité par la faille. Boss.|Your own computer, inhabited by the rift. Boss.
+3 h 12. Tu codes encore Luma Rush.|3:12 a.m. You are still coding Luma Rush.
+git commit -m "dernier fix, promis"|git commit -m "last fix, I promise"
+Allez… un dernier essai.|Come on… one last try.
+Une ligne apparaît, que tu n’as jamais écrite : ouvrirLaFaille()|A line appears that you never wrote: openTheRift()
+L’écran se tord. Le bureau est aspiré, puis toi.|The screen twists. The desk is sucked in, then you.
+Mais… je fous quoi ici ?|But… what the heck am I doing here?
+Enfin réveillé ! Je suis Luma… le héros que TU as codé.|Finally awake! I'm Luma… the hero YOU coded.
+Luma ? Tu… parles ?|Luma? You… talk?
+Et tes bugs aussi, ils bougent. Rejoins le portail au bout de la rue. Tire sur tout ce qui clignote.|And your bugs move too. Reach the portal at the end of the street. Shoot anything that flickers.
+Des drones de débogage devenus fous. Saute sur les toits si ça chauffe !|Debug drones gone mad. Jump on the rooftops if it gets hot!
+Pas si vite : il reste des bugs dans la rue. Le portail ne s’ouvrira pas.|Not so fast: there are still bugs in the street. The portal won't open.
+Ce portail… il ressemble à ma barre de chargement.|This portal… it looks like my loading bar.
+Normal. Tout ici vient de ton code. Viens.|Of course. Everything here comes from your code. Come on.
+La salle des serveurs. Trois fragments de ton programme flottent ici.|The server room. Three fragments of your program float here.
+Sans eux, impossible de rentrer chez toi. Récupère-les !|Without them, you can't go home. Grab them!
+Un fragment ! Je reconnais ce code… c’est mon premier commit.|A fragment! I know this code… it's my first commit.
+Les trois fragments ! Le portail suivant mène… à ton bureau ?|All three fragments! The next portal leads… to your desk?
+C’est… mon Mac ?!|Is that… my Mac?!
+C’est la faille qui l’habite. Vise l’écran, et méfie-toi de son clavier !|The rift lives inside it. Aim for the screen, and watch out for its keyboard!
+Il s’éteint… J’ai battu mon propre ordinateur.|It's shutting down… I beat my own computer.
+Un quatrième fragment s’en échappe. Il en reste d’autres : la Forêt, le Volcan, la Glace…|A fourth fragment escapes from it. There are more: the Forest, the Volcano, the Ice…
+Quelqu’un a écrit cette ligne avant toi. Et il t’attend. À suivre…|Someone wrote that line before you. And they're waiting for you. To be continued…
+RUE NÉON|NEON STREET
+SALLE DES SERVEURS|SERVER ROOM
+TON BUREAU, VERSION FAILLE|YOUR DESK, RIFT EDITION
+Ton propre ordinateur|Your own computer
+Il a vu chaque ligne de Luma Rush s’écrire. La faille lui a donné une voix.|It watched every line of Luma Rush being written. The rift gave it a voice.
+VIRUS DÉTECTÉ|VIRUS DETECTED
+Des bugs sortent de l’écran|Bugs crawl out of the screen
+AVENTURE|ADVENTURE
+Le Dernier Commit · chapitre 1|The Last Commit · chapter 1
+PASSER|SKIP
+SUITE|NEXT
+Touche pour continuer|Tap to continue
+REVOIR|WATCH AGAIN
+REJOUER|PLAY AGAIN
+Mission : rejoins le portail au bout de la rue|Mission: reach the portal at the end of the street
+Mission : élimine les derniers bugs|Mission: wipe out the last bugs
+Mission : rejoins le portail|Mission: reach the portal
+Boss : le Mac possédé|Boss: the possessed Mac
+Chapitre 1 terminé. La suite (Forêt, Volcan, Glace) arrivera dans une prochaine mise à jour.|Chapter 1 complete. The rest (Forest, Volcano, Ice) will come in a future update.
+Les chapitres suivants arriveront dans une prochaine mise à jour.|The next chapters will come in a future update.
+Mission échouée : réessaie, tes éclats sont gardés|Mission failed: try again, your shards are kept
 Jusqu’à la vague 100|Up to wave 100
 Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.|Unstable rift at wave 25, the Void awakens at 50, Night of the rift from 75, final battle at 100. After 40, the worlds return in reinforced cycles.
 Éveil|Awakening
@@ -1285,6 +1345,9 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^Récompense : (\d+) éclats \+ objet (.+)$/, 'Reward: $1 shards + $2 item'], [/^(.+) : réussi !$/, '$1: complete!'],
+  [/^Mission : fragments (\d+) \/ 3$/, 'Mission: fragments $1 / 3'], [/^Le portail est fermé : fragments (\d+) \/ 3$/, 'The portal is closed: fragments $1 / 3'],
+  [/^Mission : élimine les bugs \((\d+)\)$/, 'Mission: wipe out the bugs ($1)'], [/^Luckenson : « (.+) »$/, 'Luckenson: “$1”'], [/^Aventure : (.+)$/, 'Adventure: $1'],
   [/^CYCLE (\d+) · RENFORCÉ$/, 'CYCLE $1 · REINFORCED'],
   [/^(.+) · maîtrise \+(\d+) %$/, '$1 · mastery +$2%'],
   [/^Mesuré : (.+) t’a coûté le plus de PV\.$/, 'Measured: $1 cost you the most HP.'],

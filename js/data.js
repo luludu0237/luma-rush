@@ -16,6 +16,7 @@
     { g: 0, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
     { g: 0, icon: 'glace:ours:walk0', title: 'La Banquise du Titan', text: 'Vagues 21 à 30 : sol glissant, eau glacée, stalactites, Givrelins, Ours de gel, Éclats flottants et Lanciers, puis le Titan du givre.' },
     { g: 0, icon: 'manoir:armure:walk0', title: 'Le Manoir des Ombres', text: 'Vagues 31 à 40 : planchers maudits, lustres qui tombent, Spectres-valets, Armures hantées, Gargouilles et Chandeliers, puis le Roi des ombres.' },
+    { g: 0, icon: 'rpg:33', title: 'Mode AVENTURE', text: '« Le Dernier Commit », chapitre 1 : un prologue au bureau, trois missions dans la faille, des dialogues et un boss inédit, le Mac possédé.' },
     { g: 0, icon: 'rpg:57', title: 'Jusqu’à la vague 100', text: 'Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.' },
     { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
     { g: 1, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
@@ -356,6 +357,8 @@
       first: { loot: 'legendary' }, coins: 1000, lore: 'Endormi sous la banquise depuis le premier hiver ; la faille l’a réveillé en plein rêve.' },
     { id: 'roiombres', name: 'ROI DES OMBRES', title: 'Maître du manoir', weight: 0, minKills: 0, hp: 2900, runHp: 20, col: '#b44dff', col2: '#ff5df0', world: true,
       first: { loot: 'mythic' }, coins: 1300, lore: 'Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.' },
+    { id: 'mac', name: 'LE MAC POSSÉDÉ', title: 'Ton propre ordinateur', weight: 0, minKills: 0, hp: 1100, runHp: 14, col: '#4dffb8', col2: '#c7ccd4', world: true,
+      first: { loot: 'legendary' }, coins: 500, lore: 'Il a vu chaque ligne de Luma Rush s’écrire. La faille lui a donné une voix.' },
     { id: 'neant', name: 'LE NÉANT', title: '???', weight: 0, minKills: 0, hp: 2000, runHp: 18, col: '#ff3e8a', col2: '#ffffff', secret: true,
       first: { loot: 'mythic' }, coins: 1500, lore: 'Ton reflet, nourri par chaque course perdue.' },
   ];
@@ -858,7 +861,7 @@
     return {
       v: 2, coins: 0, xp: 0, levelClaimed: 1, best: 0, bestDist: 0, bestWave: 0, completed: 0, missions: [],
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
-      upgrades: {}, wlv: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
+      upgrades: {}, wlv: {}, adventure: { done: {} }, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
@@ -1000,6 +1003,9 @@
     s.upgrades = {}; for (const u of UPGRADES) if (up[u.id]) s.upgrades[u.id] = Math.min(u.max, num(up[u.id]));
     const wl = isObj(s.wlv) ? s.wlv : {}; // une version plus récente peut avoir d'autres armes : leurs niveaux sont gardés
     s.wlv = {}; for (const [id, n] of Object.entries(wl)) if (id.length <= 40 && num(n)) s.wlv[id] = Math.min(MASTERY.max, num(n));
+    // Aventure : niveaux terminés (booléens) ; ceux d'une version plus récente sont gardés.
+    const adv = isObj(s.adventure) && isObj(s.adventure.done) ? s.adventure.done : {};
+    s.adventure = { done: Object.fromEntries(Object.entries(adv).filter(([k, v]) => k.length <= 40 && v === true)) };
     const st = s.stats && typeof s.stats === 'object' ? s.stats : {};
     s.stats = Object.assign({}, st, Object.fromEntries(STAT_KEYS.map(k => [k, num(st[k])]))); // compteurs inconnus conservés
     for (const k of ['ach', 'flags', 'bosses']) if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
