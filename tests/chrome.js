@@ -12,6 +12,7 @@ function serve(initial) {
   const state = { root: initial, offline: false, overrides: {} };
   const server = http.createServer((req, res) => {
     if (state.offline) { req.socket.destroy(); return; }
+    if (state.api && req.method === 'POST') { state.api(req, res); return; }
     let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/luma-rush\/?/, '');
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     if (state.overrides[rel] !== undefined) { res.writeHead(200, { 'Content-Type': TYPES[path.extname(rel)], 'Cache-Control': 'no-store' }); res.end(state.overrides[rel]); return; }

@@ -195,16 +195,21 @@
 </div></section>
 <div id="tuto" class="tuto panel" hidden role="status"><small id="tutoHello"></small><b id="tutoTitle"></b><p id="tutoText"></p>
   <div class="row"><button class="btn primary" id="tutoDone" hidden>C’EST COMPRIS</button><button class="btn" id="tutoSkip">PASSER</button></div></div>
-<section id="feedback" class="screen" aria-label="Donner son avis"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" id="fbBack">←</button><h2>DONNER SON AVIS</h2><span></span></div>
+<section id="feedback" class="screen" aria-label="Donner mon avis"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" id="fbBack">←</button><h2>DONNER MON AVIS</h2><span></span></div>
   <div class="tabs" id="fbTabs"></div>
-  <textarea id="fbText" rows="6" maxlength="1500" aria-label="Ton message" placeholder="Décris le bug ou ton idée"></textarea>
+  <label class="field" for="fbMode">Mode concerné</label><select id="fbMode"></select>
+  <div class="tabs" id="fbStars" role="group" aria-label="Ma note" hidden></div>
+  <textarea id="fbText" rows="6" maxlength="1500" aria-label="Ton message"></textarea>
+  <div class="row" id="fbShotRow"><button class="btn" id="fbShotBtn">JOINDRE UNE CAPTURE</button><button class="btn" id="fbShotDel" hidden>RETIRER LA CAPTURE</button><input type="file" id="fbShot" accept="image/*" hidden></div>
+  <img id="fbShotView" class="fb-shot" alt="Capture jointe" hidden>
   <p class="hint" id="fbMeta"></p>
-  <div class="row"><button class="btn primary" id="fbShare">PARTAGER</button><button class="btn" id="fbCopy">COPIER</button></div>
-  <p class="hint">Rien n’est envoyé automatiquement : tu choisis à qui transmettre le message.</p>
+  <div class="row"><button class="btn primary" id="fbSend">ENVOYER</button><button class="btn" id="fbShare">PARTAGER</button><button class="btn" id="fbCopy">COPIER</button></div>
+  <p class="fb-status" id="fbStatus" role="status" aria-live="polite"></p>
+  <p class="hint">N’écris ni mot de passe ni coordonnées. Le serveur masque les adresses e-mail et les longs numéros, mais pas le contenu d’une capture : vérifie-la avant de l’envoyer.</p>
 </div></section>
 
 <!-- ───────── Pause / Fin / Vague / Révélation / Confirmation ───────── -->
-<section id="pause" class="screen" aria-label="Pause"><div class="card panel"><h2 class="title">PAUSE</h2><p id="pauseNote" class="note" aria-live="polite" hidden></p><div class="row"><button id="resumeBtn" class="btn primary">REPRENDRE</button><button id="saveQuitBtn" class="btn">SAUVEGARDER ET QUITTER</button><button id="pauseSettingsBtn" class="btn">RÉGLAGES</button><button id="pauseFeedbackBtn" class="btn">DONNER SON AVIS</button><button id="quitBtn" class="btn">MENU</button></div></div></section>
+<section id="pause" class="screen" aria-label="Pause"><div class="card panel"><h2 class="title">PAUSE</h2><p id="pauseNote" class="note" aria-live="polite" hidden></p><div class="row"><button id="resumeBtn" class="btn primary">REPRENDRE</button><button id="saveQuitBtn" class="btn">SAUVEGARDER ET QUITTER</button><button id="pauseSettingsBtn" class="btn">RÉGLAGES</button><button id="pauseFeedbackBtn" class="btn">SIGNALER UN BUG</button><button id="quitBtn" class="btn">MENU</button></div></div></section>
 <section id="profilePage" class="screen" aria-label="Profil"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>PROFIL</h2><span></span></div>
   <div class="pfhead panel" id="pfHead"></div>
   <div class="row"><button class="btn primary" id="pfEdit">MODIFIER PSEUDO ET PHOTO</button><button class="btn" id="pfAchBtn">SUCCÈS</button><button class="btn" id="pfBoardBtn">CLASSEMENT</button></div>
@@ -297,6 +302,7 @@
 <script src="js/profile.js?v=3.6"></script>
 <script src="js/config.js?v=3.6"></script>
 <script src="js/online.js?v=3.6"></script>
+<script src="js/feedback.js?v=3.6"></script>
 <script src="js/ui.js?v=3.6"></script>
 <script src="js/update.js?v=3.6"></script>
 

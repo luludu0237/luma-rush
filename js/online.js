@@ -27,12 +27,12 @@
   }
 
   // Client minimal, testable sans navigateur : fetch et stockage sont fournis par l'appelant.
-  function makeClient(cfg, fetchFn, store) {
+  function makeClient(cfg, fetchFn, store, sessionKey = SESSION) {
     const base = String(cfg.supabaseUrl || '').replace(/\/+$/, ''), key = String(cfg.supabaseKey || '');
     const configured = /^(https:\/\/[^/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(base) && isPublicKey(key);
     const read = k => { try { return JSON.parse(store.getItem(k)); } catch (e) { return null; } };
     const write = (k, v) => { try { if (v == null) store.removeItem(k); else store.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage bloqué */ } };
-    const session = () => { const s = read(SESSION); return s && s.url === base && s.refresh_token ? s : null; };
+    const session = () => { const s = read(sessionKey); return s && s.url === base && s.refresh_token ? s : null; };
     async function call(path, body, token) {
       let res, data = null;
       const headers = { apikey: key, 'Content-Type': 'application/json' };
@@ -46,7 +46,7 @@
     }
     function keep(d) {
       if (!d || !d.access_token) throw fail('serveur');
-      write(SESSION, { url: base, access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 });
+      write(sessionKey, { url: base, access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 });
       return d.access_token;
     }
     let pending = null; // un seul rafraîchissement à la fois : le jeton de rafraîchissement ne sert qu'une fois
@@ -57,7 +57,7 @@
         if (!s) return keep(await call('/auth/v1/signup', {}));
         try { return keep(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })); }
         catch (e) { // une panne réseau ne doit jamais faire perdre l'identité du joueur
-          if (e.status === 400 || e.status === 401 || e.status === 403) { write(SESSION, null); throw fail('session_perdue'); }
+          if (e.status === 400 || e.status === 401 || e.status === 403) { write(sessionKey, null); throw fail('session_perdue'); }
           throw e;
         }
       })().finally(() => { pending = null; });
@@ -129,7 +129,10 @@
   const $ = E.$, save = P.save, fmt = n => E.fmt(n);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   let client = null;
-  const api = () => client || (client = makeClient(LR.CONFIG, (u, o) => fetch(u, Object.assign({ signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }, o)), localStorage));
+  const netFetch = (u, o) => fetch(u, Object.assign({ signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }, o));
+  const api = () => client || (client = makeClient(LR.CONFIG, netFetch, localStorage));
+  // Client avec sa propre identité invitée (signalements), sans effet sur le classement entre amis.
+  O.separate = sessionKey => makeClient(LR.CONFIG, netFetch, localStorage, sessionKey);
   O.reset = () => { client = null; };
   const toast = (a, b) => LR.UI.toast(a, b);
 

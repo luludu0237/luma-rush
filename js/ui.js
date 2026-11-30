@@ -111,7 +111,7 @@
     else { const set = sideTab === 'daily' ? save.daily : save.weekly; renderMissions(body, set.tasks.map(t => Object.assign({}, t, { cur: Math.min(t.goal, t.progress) })), D.taskText); }
     const st = P.streakState(), sb = $('streakBtn');
     sb.classList.toggle('ready', st.claimable);
-    sb.textContent = st.claimable ? `🔥 Série : jour ${st.count} — récupérer +${D.streakReward(st.count).coins} ◆` : `🔥 Série de ${st.count} jour${st.count > 1 ? 's' : ''} · reviens demain`;
+    sb.textContent = st.claimable ? `🎁 Jour de jeu ${st.count} — récupérer +${D.streakReward(st.count).coins} ◆` : `🎁 ${st.count} jour${st.count > 1 ? 's' : ''} de jeu · rien ne se perd si tu t’absentes`;
     sb.disabled = !st.claimable;
     const week = $('streakWeek'); week.textContent = '';
     for (const d7 of D.streakWeek(st.count)) {
@@ -906,8 +906,8 @@
   function back() { E.sfx('click'); if (state === 'pause') { show('pause'); return; } RENDER.hub(); show('hub'); }
   document.querySelectorAll('[data-back]').forEach(b => { b.onclick = back; });
   $('pauseSettingsBtn').onclick = () => go('settings');
-  $('pauseFeedbackBtn').onclick = () => openFeedback();
-  $('feedbackBtn').onclick = () => openFeedback();
+  $('pauseFeedbackBtn').onclick = () => openFeedback('bug');
+  $('feedbackBtn').onclick = () => openFeedback('avis');
   $('fbBack').onclick = back;
   $('perfChk').onchange = e => { save.opts.perf = e.target.checked; lastStats = null; samples = []; sampleT = 0; $('perf').hidden = true; P.persist(); };
   $('assistChk').onchange = e => { save.opts.assist = e.target.checked; P.persist(); };
@@ -925,18 +925,48 @@
   }
   langPicker($('obLang'));
 
-  // ───────────── Avis ─────────────
-  let fbType = 'bug';
-  function openFeedback() { renderFeedback(); go('feedback'); }
+  // ───────────── Avis et signalements ─────────────
+  const F = LR.Feedback;
+  let fbType = 'bug', fbRating = 0, fbShot = null, fbBusy = false, fbClient = null;
+  function openFeedback(type) { fbType = type; $('fbMode').textContent = ''; fbSay(''); renderFeedback(); go('feedback'); }
   const fbDevice = () => D.deviceLabel(navigator.userAgent, innerWidth, innerHeight, navigator.maxTouchPoints || 0) + (save.opts.perf && lastStats ? ` · ${lastStats.fps} i/s, 95 % < ${lastStats.p95} ms` : '');
+  const fbSay = (text, kind) => { const s = $('fbStatus'); s.textContent = text; s.className = 'fb-status' + (kind ? ' ' + kind : ''); };
   function renderFeedback() {
-    tabs($('fbTabs'), [['bug', 'SIGNALER UN BUG'], ['idea', 'PROPOSER UNE IDÉE']], fbType, t => { fbType = t; renderFeedback(); });
+    tabs($('fbTabs'), [['bug', 'SIGNALER UN BUG'], ['avis', 'MON AVIS'], ['amelioration', 'AMÉLIORATION'], ['suggestion', 'IDÉE DE FONCTION'], ['note', 'NOTER LE JEU']], fbType, t => { fbType = t; fbSay(''); renderFeedback(); });
+    const sel = $('fbMode'), mode = sel.value || (prepMode === 'run' ? 'run' : 'battle');
+    sel.textContent = ''; for (const [id, name] of Object.entries(F.MODES)) { const o = el('option', null, name); o.value = id; sel.append(o); } sel.value = mode;
+    $('fbStars').hidden = fbType !== 'note';
+    tabs($('fbStars'), [1, 2, 3, 4, 5].map(n => [n, n <= fbRating ? '★' : '☆']), null, n => { fbRating = n; renderFeedback(); });
+    [...$('fbStars').children].forEach((b, i) => { b.setAttribute('aria-label', `${i + 1} sur 5`); b.setAttribute('aria-pressed', String(i + 1 === fbRating)); });
+    $('fbText').placeholder = LR.T(fbType === 'bug' ? 'Que s’est-il passé, et que faisais-tu juste avant ?' : fbType === 'note' ? 'Un commentaire (facultatif)' : 'Écris ton message');
+    $('fbShotDel').hidden = !fbShot; $('fbShotView').hidden = !fbShot; if (fbShot) $('fbShotView').src = fbShot;
     $('fbMeta').textContent = `Ajouté au message : ${save.profile.name} · version ${D.VERSION} · ${fbDevice()}`;
+    $('fbSend').disabled = fbBusy;
   }
-  const fbMessage = () => { if ($('fbText').value.trim().length < 5) { E.sfx('nope'); UI.toast('Écris d’abord ton message', '✕'); return null; } return D.feedbackText({ type: fbType, text: $('fbText').value, name: save.profile.name, device: fbDevice() }); };
+  const fbDraft = () => ({ kind: fbType, mode: $('fbMode').value, message: $('fbText').value, rating: fbRating, name: save.profile.name, version: D.VERSION, device: `${fbDevice()} · ${LR.I18n.lang}`, shot: fbShot });
+  const fbReady = () => { const d = fbDraft(), why = F.problem(d); if (why) { E.sfx('nope'); UI.toast(why, '✕'); return null; } return d; };
+  const fbMessage = () => { const d = fbReady(); return d && D.feedbackText({ type: d.kind, mode: F.MODES[d.mode], rating: d.kind === 'note' ? d.rating : 0, text: d.message, name: d.name, device: d.device }); };
   const copyText = (text, ok) => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).then(() => UI.toast(ok, '✓'), () => UI.toast('Copie impossible', '✕')) : UI.toast('Copie impossible', '✕'));
   $('fbCopy').onclick = () => { const t = fbMessage(); if (t) copyText(t, 'Message copié'); };
   $('fbShare').onclick = () => { const t = fbMessage(); if (!t) return; if (navigator.share) navigator.share({ text: t }).catch(e => { if (e.name !== 'AbortError') copyText(t, 'Message copié'); }); else copyText(t, 'Partage indisponible : message copié'); };
+  $('fbShotBtn').onclick = () => $('fbShot').click();
+  $('fbShotDel').onclick = () => { fbShot = null; renderFeedback(); };
+  $('fbShot').onchange = async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    fbShot = await F.shrink(file);
+    renderFeedback(); fbSay(fbShot ? '' : 'Image illisible ou trop lourde.');
+  };
+  $('fbSend').onclick = async () => {
+    const d = !fbBusy && fbReady(); if (!d) return;
+    fbBusy = true; $('fbSend').disabled = true; fbSay('Envoi en cours…', 'wait');
+    if (!fbClient) fbClient = LR.Online.separate(F.SESSION);
+    const r = await F.send(fbClient, d);
+    fbBusy = false;
+    // Le texte n'est effacé qu'après confirmation, et seulement s'il n'a pas changé pendant l'envoi.
+    if (r.ok && $('fbText').value === d.message) { $('fbText').value = ''; fbShot = null; fbRating = 0; }
+    renderFeedback(); fbSay(r.text, r.ok ? 'ok' : ''); E.sfx(r.ok ? 'power' : 'nope');
+  };
 
   // ───────────── Premier lancement : pseudo obligatoire, puis tutoriel ─────────────
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }

@@ -592,6 +592,12 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 .tuto .btn { min-height: 44px; }
 @media (orientation: landscape) and (max-height: 560px) { .tuto { top: max(6px, var(--safe-t)); width: min(60vw, 420px); padding: 8px 12px; gap: 3px; } .tuto b { font-size: 15px; } .tuto p { font-size: 12px; } }
 #fbText { width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--ink); font: 600 16px var(--font); resize: vertical; user-select: text; -webkit-user-select: text; touch-action: auto; }
+#fbMode { width: 100%; min-height: 44px; }
+#fbStars button { font-size: 20px; letter-spacing: 0; }
+.fb-shot { max-width: 100%; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); align-self: flex-start; }
+.fb-shot[hidden], #fbStars[hidden] { display: none; }
+.fb-status { min-height: 20px; margin: 0; font-weight: 800; font-size: 13.5px; color: #ff8aa6; }
+.fb-status.ok { color: #8cff9d; } .fb-status.wait { color: var(--muted); }
 #settings.in-pause .menu-only { display: none; }
 #pause .row { flex-direction: column; align-items: stretch; }
 /* Barre du boss */

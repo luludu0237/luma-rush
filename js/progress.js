@@ -104,31 +104,35 @@
     if (!save.daily || save.daily.key !== d) save.daily = { key: d, tasks: D.makeTasks(d, 3, false) };
     if (!save.weekly || save.weekly.key !== w) save.weekly = { key: w, tasks: D.makeTasks('w' + w, 3, true) };
   };
+  // Jours de jeu : le compte avance d'un cran par jour où la récompense est prise et ne repart JAMAIS à zéro.
+  // Manquer un jour ne fait rien perdre (ni palier, ni récompense).
   P.streakState = function () {
-    const d = today(), y = D.dayKey(new Date(Date.now() - 86400000)), s = save.streak;
-    if (s.claimed === d) return { claimable: false, count: s.count };
-    return { claimable: true, count: s.last === y ? s.count + 1 : 1 };
+    const d = today(), s = save.streak, count = Number(s.count) || 0;
+    if (s.claimed === d) return { claimable: false, count };
+    return { claimable: true, count: count + 1 };
   };
   P.claimStreak = function () {
     const st = P.streakState(); if (!st.claimable) return null;
     const d = today();
     save.streak = { last: d, count: st.count, claimed: d };
-    return P.reward(D.streakReward(st.count), 'streak:' + d, `Série de ${st.count} jour${st.count > 1 ? 's' : ''}`);
+    return P.reward(D.streakReward(st.count), 'streak:' + d, `Jour de jeu ${st.count}`);
   };
 
   // ───────────── Partie en cours ─────────────
   P.game = null;
   P.startGame = function (mode, easy) {
     P.ensureTasks();
-    P.game = { mode, easy: !!easy, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), stats: {}, t0: performance.now(), bosses: 0 };
+    P.game = { mode, easy: !!easy, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), stats: {}, seen: {}, t0: performance.now(), bosses: 0 };
   };
   const TOTALS = { jumps: 'jumps', near: 'near', kills: 'kills', elites: 'elites', skillsUsed: 'skillsUsed', bosses: 'bosses', wavesCleared: 'wavesCleared' };
   const TASK_STATS = ['dist', 'coins', 'kills', 'wavesCleared', 'skillsUsed', 'near', 'games', 'bosses'];
   P.stat = function (name, n = 1, abs) {
-    const g = P.game; if (!g) return;
+    const g = P.game; if (!g || (g.ended && name !== 'games')) return; // partie terminée (tutoriel, menu) : plus rien ne compte
     const prev = g.stats[name] || 0;
     g.stats[name] = abs ? n : prev + n;
-    const delta = g.stats[name] - prev;
+    // seen : ce qui a déjà été ajouté aux totaux pour cette partie. Une vague rejouée après reprise ne compte pas deux fois.
+    const seen = g.seen[name] || 0, delta = g.stats[name] - Math.max(prev, seen);
+    if (g.stats[name] > seen) g.seen[name] = g.stats[name];
     if (delta <= 0 || g.easy) return; // EASY : ni statistiques, ni missions, ni défis, ni succès
     if (TOTALS[name]) save.stats[TOTALS[name]] += delta;
     for (const ms of save.missions) { const d = D.byId(D.MISSIONS, ms.id); if (!ms.done && d.stat === name && d.scope === 'total') ms.progress += delta; }
@@ -189,12 +193,16 @@
   // L'identifiant de partie est repris, donc aucune récompense ne peut être touchée deux fois. Renvoie false si rien n'a pu être écrit.
   P.checkpoint = function (data) {
     const g = P.game; if (!g || g.ended) return false;
-    const c = { v: 1, at: Date.now(), game: { id: g.id, easy: !!g.easy, stats: Object.assign({}, g.stats), elapsed: Math.round(performance.now() - g.t0) } };
+    // seen est le même objet que celui de la partie : il est écrit en même temps que les totaux qu'il décrit.
+    const c = { v: 1, at: Date.now(), game: { id: g.id, easy: !!g.easy, stats: Object.assign({}, g.stats), seen: g.seen, elapsed: Math.round(performance.now() - g.t0) } };
     c[g.mode === 'run' ? 'run' : 'battle'] = data;
     save.resume = c;
     return P.persist();
   };
-  const revive = c => { P.game = { mode: c.run ? 'run' : 'battle', easy: !!c.game.easy, id: c.game.id, stats: Object.assign({}, c.game.stats), t0: performance.now() - (c.game.elapsed || 0), bosses: 0 }; };
+  const revive = c => {
+    if (!c.game.seen || typeof c.game.seen !== 'object') c.game.seen = Object.assign({}, c.game.stats); // sauvegarde plus ancienne
+    P.game = { mode: c.run ? 'run' : 'battle', easy: !!c.game.easy, id: c.game.id, stats: Object.assign({}, c.game.stats), seen: c.game.seen, t0: performance.now() - (c.game.elapsed || 0), bosses: 0 };
+  };
   // La sauvegarde reste en place jusqu'à la fin de la partie : refermer le jeu ne fait jamais perdre la progression.
   P.resume = function () {
     const c = save.resume; if (!c || c.dead) return null;

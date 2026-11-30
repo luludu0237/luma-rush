@@ -31,6 +31,8 @@ t('avis : pseudo, version et appareil joints, message borné, aucun envoi automa
   const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1';
   assert.equal(L.deviceLabel(ua, 390.4, 844, 5), 'iPhone · Safari · 390×844');
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(read('js/ui.js')));
+  // Un seul départ possible : le geste « Envoyer » du joueur (le résultat vient de la confirmation du serveur, voir retours.test.js).
+  assert.equal(read('js/ui.js').split('F.send(').length, 2); assert.ok(/\$\('fbSend'\)\.onclick/.test(read('js/ui.js')));
 });
 t('succès : chacun a une catégorie, un niveau et une progression cohérente avec sa condition', () => {
   const cats = new Set(L.ACH_CATEGORIES.map(c => c[0])), fresh = L.freshSave();

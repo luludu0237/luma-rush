@@ -621,7 +621,7 @@
   // En EASY seulement (hors classements) : bouclier offert après 3 défaites au même endroit.
   L.assistReady = save => !!save.fail && save.fail.n >= 3 && save.fail.key.startsWith('run:easy:');
   L.shareText = sum => `Luma Rush · ${sum.mode === 'run' ? `${Math.floor(sum.score).toLocaleString('fr-FR')} points · ${sum.dist} m${sum.easy ? ' (EASY)' : sum.hard ? ' (HARDCORE)' : ''}` : `vague ${sum.wave} · ${sum.kills} ennemis`} — à toi de faire mieux !`;
-  // Calendrier de connexion : les 7 jours de la semaine de série en cours.
+  // Calendrier des jours de jeu : les 7 paliers du cycle en cours.
   L.streakWeek = count => { const first = count - ((Math.max(1, count) - 1) % 7); return Array.from({ length: 7 }, (_, i) => Object.assign({ day: i + 1, current: first + i === count, past: first + i < count }, L.streakReward(first + i))); };
   L.useLife = function (save, usedThisGame) {
     if (usedThisGame >= LIFE_PACK.perGame || !(save.lives > 0)) return false;
@@ -862,8 +862,8 @@
     { key: 'slide', title: 'Glisse', touch: 'Touche GLISSE.', keys: 'Appuie sur la touche de glissade.', done: p => !!p.sliding },
   ];
 
-  // ───────────── Avis du joueur : préparé sur l’appareil, envoyé seulement par le joueur ─────────────
-  L.feedbackText = o => [`Luma Rush — ${o.type === 'idea' ? 'Idée' : 'Bug'}`, `Pseudo : ${o.name}`, `Version : ${VERSION}`, `Appareil : ${o.device}`, '', String(o.text || '').trim().slice(0, 1500)].join('\n');
+  // ───────────── Avis du joueur : version texte à copier ou partager (envoi en ligne : js/feedback.js) ─────────────
+  L.feedbackText = o => [`Luma Rush — ${({ avis: 'Avis', amelioration: 'Amélioration', suggestion: 'Idée', note: 'Note' })[o.type] || 'Bug'}${o.rating ? ` ${o.rating}/5` : ''}${o.mode ? ` · ${o.mode}` : ''}`, `Pseudo : ${o.name}`, `Version : ${VERSION}`, `Appareil : ${o.device}`, '', String(o.text || '').trim().slice(0, 1500)].join('\n');
   L.deviceLabel = (ua, w, h, touchPoints) => {
     const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Appareil';
     const nav = /LumaRushMac/.test(ua) ? 'app Mac' : /Edg\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'navigateur';

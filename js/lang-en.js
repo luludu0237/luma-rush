@@ -661,6 +661,33 @@ Mot secret|Secret word
 SIGNALER UN BUG|REPORT A BUG
 PROPOSER UNE IDÉE|SUGGEST AN IDEA
 Écris d’abord ton message|Write your message first
+DONNER MON AVIS|SEND FEEDBACK
+Donner mon avis|Send feedback
+Mode concerné|Game mode
+Ma note|My rating
+MON AVIS|MY OPINION
+AMÉLIORATION|IMPROVEMENT
+IDÉE DE FONCTION|FEATURE IDEA
+NOTER LE JEU|RATE THE GAME
+Aventure|Adventure
+Multijoueur|Multiplayer
+Autre|Other
+JOINDRE UNE CAPTURE|ATTACH A SCREENSHOT
+RETIRER LA CAPTURE|REMOVE SCREENSHOT
+Capture jointe|Attached screenshot
+ENVOYER|SEND
+N’écris ni mot de passe ni coordonnées. Le serveur masque les adresses e-mail et les longs numéros, mais pas le contenu d’une capture : vérifie-la avant de l’envoyer.|Do not write passwords or contact details. The server hides e-mail addresses and long numbers, but not what a screenshot shows: check it before sending.
+Que s’est-il passé, et que faisais-tu juste avant ?|What happened, and what were you doing just before?
+Un commentaire (facultatif)|A comment (optional)
+Écris ton message|Write your message
+Choisis une note de 1 à 5|Choose a rating from 1 to 5
+Image illisible ou trop lourde.|The image could not be read or is too large.
+Envoi en cours…|Sending…
+La réception en ligne n’est pas encore activée. Rien n’a été envoyé : copie ou partage ton message.|Online reception is not enabled yet. Nothing was sent: copy or share your message.
+Le serveur n’a pas confirmé la réception. Ton message est conservé : réessaie, il ne sera pas compté deux fois.|The server did not confirm reception. Your message is kept: try again, it will not be counted twice.
+Trop de messages en peu de temps. Réessaie plus tard : ton texte est conservé.|Too many messages in a short time. Try again later: your text is kept.
+Message refusé par le serveur : écris au moins 5 caractères.|The server refused the message: write at least 5 characters.
+Capture refusée par le serveur. Retire-la puis réessaie.|The server refused the screenshot. Remove it and try again.
 Copie impossible|Could not copy
 Message copié|Message copied
 Partage indisponible : message copié|Sharing unavailable: message copied
@@ -1014,6 +1041,7 @@ Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés
 Abandonner la partie ?|Give up this game?
 La partie se termine et ses gains sont comptés. Elle ne pourra pas être reprise.|The game ends and its rewards are counted. It cannot be resumed.
 PLACE NÉON|NEON SQUARE
+rien ne se perd si tu t’absentes|nothing is lost if you stay away
 Bienvenue dans Luma Rush !|Welcome to Luma Rush!
 Voici les nouveautés !|Here is what’s new!
 C’est parti !|Let’s go!
@@ -1163,8 +1191,8 @@ const PATTERNS = [
   [/^Recharge des compétences −(\d+) %$/, 'Skill cooldowns −$1%'], [/^Durée du bouclier \+(\d+) %$/, 'Shield duration +$1%'], [/^\+(\d+) PV en Battle$/, '+$1 HP in Battle'],
   [/^Record (EASY|NORMAL|HARDCORE) : (.+) pts$/, '$1 best: $2 pts'], [/^record (.+)$/, 'best $1'], [/^Record (.+) pts$/, 'Best $1 pts'], [/^Meilleure vague : (\d+)$/, 'Best wave: $1'],
   [/^RECORD (\d.*)$/, 'BEST $1'], [/^RECORD BATTU$/, 'NEW BEST'], [/^BOSS À (.+)$/, 'BOSS AT $1'], [/^NIV\. (\d+)$/, 'LVL $1'], [/^(.+) XP$/, '$1 XP'],
-  [/^🔥 Série : jour (\d+) — récupérer \+(\d+) ◆$/, '🔥 Streak: day $1 — claim +$2 ◆'], [/^🔥 Série : jour (\d+)$/, '🔥 Streak: day $1'], [/^récupérer \+(\d+) ◆$/, 'claim +$1 ◆'], [/^🔥 Série de (\d+) jours?$/, '🔥 $1-day streak'], [/^reviens demain$/, 'come back tomorrow'],
-  [/^Série de (\d+) jours?$/, '$1-day streak'], [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
+  [/^🎁 Jour de jeu (\d+) — récupérer \+(\d+) ◆$/, '🎁 Play day $1 — claim +$2 ◆'], [/^🎁 Jour de jeu (\d+)$/, '🎁 Play day $1'], [/^Jour de jeu (\d+)$/, 'Play day $1'], [/^🎁 (\d+) jours? de jeu$/, '🎁 $1 play days'], [/^récupérer \+(\d+) ◆$/, 'claim +$1 ◆'], [/^🔥 Série de (\d+) jours?$/, '🔥 $1-day streak'], [/^reviens demain$/, 'come back tomorrow'],
+  [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
   [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^2e au niveau 12$/, '2nd at level 12'],
   [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(.+) combat en mêlée : l’arme n’est pas utilisée$/, '$1 fights in melee: the weapon is not used'], [/^([\d.]+) dég\.$/, '$1 dmg'], [/^(.*?)(\d+) dégâts$/, '$1$2 damage'], [/^([\d.]+) tirs\/s$/, '$1 shots/s'],
   [/^([\d.]+) s$/, '$1 s'], [/^recharge (\d+) s$/, 'cooldown $1 s'], [/^Donne (\d+) vies supplémentaires pour le mode EASY : au lieu de perdre, tu repars\. (\d+) vies maximum par partie\.$/, 'Gives $1 extra lives for EASY mode: instead of losing, you carry on. $2 lives max per game.'],
@@ -1185,6 +1213,7 @@ const PATTERNS = [
   [/^Mini-boss : (.+)$/, 'Mini-boss: $1'], [/^(\d+) PV max$/, '$1 max HP'], [/^⚠ (.+)$/, '⚠ $1'], [/^(.+) vaincu$/, '$1 defeated'], [/^Boss vaincu : (.+)$/, 'Boss defeated: $1'],
   [/^Mission : (.+)$/, 'Mission: $1'], [/^Rang (\d+) atteint !$/, 'Rank $1 reached!'], [/^Défi du jour : (.+)$/, 'Daily challenge: $1'], [/^Défi de la semaine : (.+)$/, 'Weekly challenge: $1'], [/^Succès : (.+)$/, 'Achievement: $1'], [/^Niveau (\d+)$/, 'Level $1'],
   [/^Bienvenue (.+) !$/, 'Welcome $1!', [1]], [/^NOUVEAUTÉS (.+)$/, 'WHAT’S NEW $1'], [/^(\d)\/3 · (.+)$/, '$1/3 · $2'], [/^Appuie sur la touche de saut\. \((.+)\)$/, 'Press the jump key. ($1)'], [/^En l’air, appuie encore sur saut\. \((.+)\)$/, 'In the air, press jump again. ($1)'], [/^Appuie sur la touche de glissade\. \((.+)\)$/, 'Press the slide key. ($1)'],
+  [/^Bien reçu par le serveur ✓ Référence ([0-9A-F]+)$/, 'Received by the server ✓ Reference $1'], [/^(\d) sur 5$/, '$1 out of 5'],
   [/^Ajouté au message : (.+)$/, 'Added to your message: $1', [1]], [/^Prochain changement de pseudo dans (\d+) jours?\.$/, 'Next nickname change in $1 day(s).'],
   [/^Sauvegarde importée : niveau (\d+), (.+) éclats, record (.+)\. Ta progression actuelle est gardée en copie sur cet appareil\.$/, 'Imported save: level $1, $2 shards, best $3. A copy of your current progress is kept on this device.'],
   [/^Score non classé\. (.*)$/, 'Score not ranked. $1'], [/^Tu ne verras plus le classement de « (.+) »\. Ta progression dans le jeu est conservée\.$/, 'You will no longer see the ranking of “$1”. Your game progress is kept.', [1]],
