@@ -1014,6 +1014,15 @@ Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés
 Abandonner la partie ?|Give up this game?
 La partie se termine et ses gains sont comptés. Elle ne pourra pas être reprise.|The game ends and its rewards are counted. It cannot be resumed.
 PLACE NÉON|NEON SQUARE
+GEL|FROZEN
+ENRACINÉ|ROOTED
+PERTURBÉ|DISRUPTED
+RALENTI|SLOWED
+BRÛLURE|BURNING
+POISON|POISON
+MALÉDICTION|CURSED
+OBSCURITÉ|DARKNESS
+SOIN BLOQUÉ|HEALING BLOCKED
 PASSERELLES SUSPENDUES|HANGING WALKWAYS
 FONDERIE|FOUNDRY
 RÉACTEUR|REACTOR

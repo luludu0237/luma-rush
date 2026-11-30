@@ -1,6 +1,15 @@
 // Maps du BATTLE : une nouvelle disposition toutes les 10 vagues (10, 20, 30, 40, puis le cycle repart en miroir).
 // Module pur : aucune dépendance au navigateur, la géométrie de chaque map se vérifie sur toutes les tailles d'écran.
-// x : fraction de la largeur jouable. Plateformes (traversables par-dessous) : 'lo' ou 'hi'. Blocs (solides) : hauteur ≤ 80.
+//
+// FORMAT DE NIVEAU (commun au BATTLE et à l'AVENTURE)
+//   width     largeur en unités ; 0 ou absente : un seul écran. Plus large : la caméra suit le joueur.
+//   x         toujours une fraction de la largeur du niveau (0 à 1).
+//   plats     [x, largeur, hauteur] : traversables par-dessous ; hauteur 'lo', 'hi' ou nombre.
+//   blocks    [x, largeur, hauteur ≤ 80] : solides.
+//   hazards   ['lava', x, largeur, 0, effet?] ou ['arc', x, largeur, phase, effet?] ; effet : voir js/status.js.
+//   slick     [x, largeur] : sol glissant.
+//   triggers  [id, x, largeur] : zones signalées une seule fois (dialogue, point de contrôle, sortie).
+//   portals, turrets  [x] ; start x ; sky, amb, pal : décor.
 (function (root) {
   'use strict';
   // pal : [nom, ciel haut, ciel milieu, ciel bas, sol, accent], même format que les zones des thèmes.
@@ -28,25 +37,56 @@
   const def = index => (index <= 0 ? MAPS[0] : MAPS[1 + ((index - 1) % (MAPS.length - 1))]);
   const mirrored = index => index > 0 && Math.floor((index - 1) / (MAPS.length - 1)) % 2 === 1;
 
-  function layout(index, VW, GY, safeL = 0, safeR = 0) {
-    const m = def(index), flip = mirrored(index), width = VW - safeL - safeR;
+  // source : numéro d'une arène d'origine, ou un niveau au format ci-dessus.
+  function layout(source, VW, GY, safeL = 0, safeR = 0) {
+    const numbered = typeof source === 'number', m = numbered ? def(source) : source, flip = numbered && mirrored(source);
+    const total = Math.max(VW, m.width || 0), width = total - safeL - safeR;
     const at = f => safeL + width * (flip ? 1 - f : f), k = Math.min(1, Math.max(0.65, width / 720));
     // Mêmes hauteurs que depuis la 3.0 : tout reste atteignable du sol avec un double saut (environ 260).
     const H = { lo: Math.min(118, GY * 0.38), hi: Math.min(228, GY * 0.68) };
-    const platforms = m.plats.map(([f, w, h]) => ({ x: at(f), w: w * k, alt: H[h] }));
-    const blocks = m.blocks.map(([f, w, h]) => ({ x: at(f), w: w * k, alt: Math.min(h, GY * 0.22) }));
+    const up = h => (typeof h === 'number' ? Math.min(h, H.hi) : H[h]);
+    const platforms = (m.plats || []).map(([f, w, h]) => ({ x: at(f), w: w * k, alt: up(h) }));
+    const blocks = (m.blocks || []).map(([f, w, h]) => ({ x: at(f), w: w * k, alt: Math.min(h, GY * 0.22) }));
     // Surfaces sur lesquelles on se pose ; le dessus d'un bloc dépasse de la demi-largeur du personnage.
     const surfaces = platforms.concat(blocks.map(b => ({ x: b.x, w: b.w + 26, alt: b.alt, solid: true })));
     return {
-      index, name: m.name, sky: m.sky, amb: m.amb, pal: m.pal, start: at(m.start), platforms, blocks, surfaces,
-      hazards: m.hazards.map(([kind, f, w, phase]) => ({ kind, x: at(f), w: w * k, phase: phase || 0 })),
-      portals: m.portals.map(at), turrets: m.turrets.map(at),
+      index: numbered ? source : -1, name: m.name, sky: m.sky || null, amb: m.amb || null, pal: m.pal || null,
+      width: total, start: at(m.start == null ? 0.5 : m.start), platforms, blocks, surfaces,
+      hazards: (m.hazards || []).map(([kind, f, w, phase, fx]) => ({ kind, x: at(f), w: w * k, phase: phase || 0, fx: fx || null })),
+      slick: (m.slick || []).map(([f, w]) => ({ x: at(f), w: w * k })),
+      triggers: (m.triggers || []).map(([id, f, w]) => ({ id, x: at(f), w })),
+      portals: (m.portals || []).map(at), turrets: (m.turrets || []).map(at),
     };
+  }
+  // Règles de jouabilité d'un niveau sur un écran donné. Renvoie la liste des problèmes (vide : jouable).
+  function validate(m, VW, GY) {
+    const out = [], bad = text => out.push(text), r = Math.round;
+    for (const p of m.platforms) {
+      if (p.x - p.w / 2 < -1 || p.x + p.w / 2 > m.width + 1) bad('plateforme hors du niveau à ' + r(p.x));
+      if (!(p.alt <= 230)) bad('plateforme inaccessible à ' + r(p.x));
+      for (const b of m.blocks) if (Math.abs(p.x - b.x) < (p.w + b.w) / 2 && p.alt - b.alt < 45) bad('pas de place entre bloc et plateforme à ' + r(p.x));
+      for (const q of m.platforms) if (q !== p && q.alt === p.alt && Math.abs(p.x - q.x) < (p.w + q.w) / 2) bad('plateformes superposées à ' + r(p.x));
+    }
+    for (const b of m.blocks) {
+      if (b.alt > 80 || b.x - b.w / 2 <= 20 || b.x + b.w / 2 >= m.width - 20) bad('bloc infranchissable ou collé au bord à ' + r(b.x));
+      for (const o of m.blocks) if (o !== b && Math.abs(b.x - o.x) <= (b.w + o.w) / 2 + 30) bad('blocs trop serrés à ' + r(b.x));
+    }
+    for (const hz of m.hazards) {
+      if (hz.w > 106) bad('danger trop large pour être sauté à ' + r(hz.x));
+      for (const b of m.blocks) if (Math.abs(hz.x - b.x) <= (hz.w + b.w) / 2) bad('danger dans un bloc à ' + r(hz.x));
+      if (hz.kind === 'arc') for (const p of m.platforms) if (p.alt < 125 && Math.abs(hz.x - p.x) <= (hz.w + p.w) / 2) bad('arc sur une plateforme basse à ' + r(hz.x));
+    }
+    for (const x of [m.start, ...m.portals, ...m.turrets]) {
+      if (x < 0 || x > m.width) bad('point hors du niveau à ' + r(x));
+      for (const b of m.blocks) if (Math.abs(x - b.x) <= b.w / 2 + 13) bad('point dans un bloc à ' + r(x));
+    }
+    for (const hz of m.hazards) for (const x of [m.start, ...m.turrets]) if (Math.abs(x - hz.x) <= hz.w / 2 + 10) bad('départ ou pylône dans un danger à ' + r(x));
+    return out;
   }
   // Arc électrique : 2,2 s éteint, 0,8 s d'avertissement, 1 s actif.
   const arcState = (hz, t) => { const u = (t + hz.phase) % 4; return u < 2.2 ? 'off' : u < 3 ? 'warn' : 'on'; };
 
-  const api = { MAPS, indexFor, def, mirrored, layout, arcState };
+  const api = { MAPS, indexFor, def, mirrored, layout, validate, arcState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.LR = root.LR || {}).Maps = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,14 +23,14 @@
         if (h.bounce && h.a <= h.r) { h.a = h.r; h.va = Math.abs(h.va) * 0.6; }
         if (mode === 'run' && h.anchored) h.x -= dx;
         h.life -= dt;
-        if (h.life <= 0 || h.x < -80 || h.x > E.VW + 200 || h.a < -40 || h.a > 1400) hz.splice(i, 1);
+        if (h.life <= 0 || h.x < -80 || h.x > span() + 200 || h.a < -40 || h.a > 1400) hz.splice(i, 1);
       } else if (h.k === 'beam' || h.k === 'strike') {
         const was = h.t; h.t += dt; if (h.anchored && mode === 'run') h.x -= dx;
         if (h.sfx && was <= h.tele && h.t > h.tele && !fired.has(h.sfx)) { fired.add(h.sfx); LR.E.sfx(h.sfx); } // au moment où le danger s'active
         if (h.t > h.tele + h.act) hz.splice(i, 1);
       } else if (h.k === 'wave') {
         h.x += h.dir * h.sp * dt - (h.anchored && mode === 'run' ? dx : 0); h.life -= dt;
-        if (h.life <= 0 || h.x < -60 || h.x > E.VW + 60) hz.splice(i, 1);
+        if (h.life <= 0 || h.x < -60 || h.x > span() + 60) hz.splice(i, 1);
       }
     }
   };
@@ -67,7 +67,7 @@
         g.fillStyle = '#fff'; g.beginPath(); g.arc(h.x, y, h.r * 0.45, 0, Math.PI * 2); g.fill();
         if (h.bone) { g.save(); g.translate(h.x, y); g.rotate(clock * 12); g.fillStyle = '#f2ead2'; g.fillRect(-h.r, -2.5, h.r * 2, 5); g.beginPath(); g.arc(-h.r, 0, 4, 0, 7); g.arc(h.r, 0, 4, 0, 7); g.fill(); g.restore(); }
       } else if (h.k === 'beam') {
-        const y0 = GY - h.a1, hh = h.a1 - h.a0, x0 = Math.max(-20, h.x0), x1 = Math.min(E.VW + 20, h.x1);
+        const y0 = GY - h.a1, hh = h.a1 - h.a0, x0 = Math.max(-20, h.x0), x1 = Math.min(span() + 20, h.x1);
         if (h.t < h.tele) {
           const k = Math.floor(h.t * 10) % 2;
           g.strokeStyle = rgba(col, 0.35 + 0.4 * k); g.lineWidth = 2; g.setLineDash([10, 8]);
@@ -102,6 +102,16 @@
   // ───────────── Boss ─────────────
   const SIZE = { omega: [120, 90], roios: [64, 98], nuee: [110, 60], magma: [110, 120], eclipse: [90, 110], neant: [50, 92] };
   const FLY = { omega: 1, nuee: 1, eclipse: 1, neant: 1 };
+  // Largeur du niveau en cours (BATTLE à caméra) : les projectiles vivent jusqu'à ses bords, pas ceux de l'écran.
+  B.span = 0;
+  const span = () => Math.max(E.VW, B.span);
+  // Ajoute le boss d'un monde. spec : { fly?, size: [l, h], pref: [...], attacks: [(b, c) => …], draw(g, b, …) }
+  B.register = function (id, spec) {
+    if (!spec || !Array.isArray(spec.attacks) || !spec.attacks.length || !spec.size || typeof spec.draw !== 'function') throw new Error('boss incomplet : ' + id);
+    if (spec.fly) FLY[id] = 1;
+    SIZE[id] = spec.size; ATTACKS[id] = spec.attacks; DRAW[id] = spec.draw;
+    PREF[id] = spec.pref || spec.attacks.map(() => 'any');
+  };
   B.create = function (def, mode, scale, aggr = 1) {
     const hp = Math.round((mode === 'run' ? def.runHp : def.hp) * scale);
     return { def, id: def.id, mode, scale, aggr, next: null, last: -1, windup: 0, hp, maxHp: hp, x: E.VW + 160, alt: FLY[def.id] ? 160 : 0, vx: 0, va: 0, t: 0, phase: 0, atkT: 2.2,

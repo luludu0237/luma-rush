@@ -27,3 +27,6 @@ Tout nouveau texte affiché doit être ajouté à `js/lang-en.js` : `tests/langu
 `node tests/save-chrome.js` sauvegarde une partie dans Chrome, **quitte puis relance** Chrome avec le même profil
 et vérifie la reprise (BATTLE dès la vague 1, RUN, abandon). `tests/gameplay36.test.js` (inclus dans `node --test`)
 couvre les ennemis hors écran ou coincés, les plateformes, les maps toutes les 10 vagues et le squelette.
+
+`tests/fondations.test.js` (4.0) couvre la caméra, le format de niveau, les effets et le registre des mondes ;
+`tests/monde-essai.js` est un monde fictif réservé aux tests, jamais chargé par le jeu.

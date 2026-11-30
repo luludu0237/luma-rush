@@ -751,17 +751,18 @@
   };
 
   // Composition d'une vague (budget croissant, ennemis débloqués progressivement).
-  L.waveList = function (wave, rng) {
+  // pool : ennemis propres au monde en cours ; sans lui, les ennemis d'origine selon la vague.
+  L.waveList = function (wave, rng, pool) {
     if (wave % 5 === 0) return [];
     // Au-delà d'une soixantaine d'unités, les vagues ne s'allongent plus : la difficulté vient de la résistance et des dégâts.
     let budget = Math.min(64, 5 + Math.round(wave * 2.6));
-    const types = Object.keys(ENEMIES).filter(k => ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];
+    const types = pool || Object.keys(ENEMIES).filter(k => !ENEMIES[k].world && ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];
     while (budget > 0) {
       const ok = types.filter(k => ENEMIES[k].cost <= budget);
       if (!ok.length) break;
       const k = ok[Math.floor(rng() * ok.length)]; list.push(k); budget -= ENEMIES[k].cost;
     }
-    if (wave >= 2 && rng() < 0.25) list.push('goldbat');
+    if (!pool && wave >= 2 && rng() < 0.25) list.push('goldbat');
     return list;
   };
   L.miniBossFor = wave => (wave % 5 === 3 ? (Math.floor(wave / 5) % 2 ? 'alpha' : 'captain') : null);
