@@ -239,9 +239,11 @@
       const rec = hard ? save.hard : save; // chaque difficulté garde son propre record
       out.record = sum.score > rec.best; rec.best = Math.max(rec.best, sum.score); rec.bestDist = Math.max(rec.bestDist, sum.dist);
       out.rank = D.submitScore(save, hard ? 'hard' : 'run', { score: sum.score, dist: sum.dist, char: save.char, date: D.dayKey(new Date()) });
+      D.noteGame(save, hard ? 'hard' : 'run', sum, save.char, D.dayKey(new Date()));
     } else {
       out.record = sum.wave > save.bestWave; save.bestWave = Math.max(save.bestWave, sum.wave);
       out.rank = D.submitScore(save, 'battle', { wave: sum.wave, score: sum.score, kills: sum.kills, char: save.char, date: D.dayKey(new Date()) });
+      D.noteGame(save, 'battle', sum, save.char, D.dayKey(new Date()));
     }
     const xp = Math.round(((g.mode === 'run' ? sum.dist / 5 : sum.kills * 6 + sum.wave * 30) + sum.coins * 2) * mods.xp * gains);
     out.xpGot = xp;
@@ -261,6 +263,7 @@
     const out = { coins, bonus: 0, record: sum.score > save.easy.best, rank: -1, missions: [], rankUp: false, gameId: g.id };
     save.easy.best = Math.max(save.easy.best, sum.score); save.easy.bestDist = Math.max(save.easy.bestDist, sum.dist);
     out.rank = D.submitScore(save, 'easy', { score: sum.score, dist: sum.dist, char: save.char, date: D.dayKey(new Date()) });
+    D.noteGame(save, 'easy', sum, save.char, D.dayKey(new Date()));
     out.xpGot = Math.round((sum.dist / 5 + sum.coins * 2) * mods.xp * D.EASY.gains);
     out.levelsBefore = P.level().level;
     P.reward({ xp: out.xpGot }, 'xp:' + g.id, 'Fin de partie EASY');

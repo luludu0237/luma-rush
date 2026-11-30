@@ -785,6 +785,17 @@
   // À partir de la vague 75 (Nuit de la faille) : ennemis 12 % plus rapides et plus d'élites.
   L.NIGHT_FROM = 75;
   L.nightSpeed = wave => (wave >= L.NIGHT_FROM ? 1.12 : 1);
+  // ───── Records de l'appareil (4.0) ─────
+  // Note une partie terminée : historique (30 dernières) et meilleur résultat du personnage (RUN : score ; BATTLE : vague).
+  L.noteGame = (save, mode, sum, char, day) => {
+    save.history = (save.history || []).concat([{ m: mode, s: Math.floor(sum.score || 0), w: sum.wave || 0, d: sum.dist || 0, c: char, t: day }]).slice(-30);
+    const b = (save.charBest = save.charBest || {})[char] || (save.charBest[char] = { run: 0, battle: 0 });
+    if (mode === 'run') b.run = Math.max(b.run, Math.floor(sum.score || 0));
+    if (mode === 'battle') b.battle = Math.max(b.battle, sum.wave || 0);
+  };
+  // Progression dans chaque monde du BATTLE : vagues atteintes (sur 10) et boss battu.
+  L.worldRecords = (save, worlds) => worlds.map(w => ({ id: w.id, name: w.name, from: w.from, to: w.to,
+    reached: Math.max(0, Math.min(w.to - w.from + 1, save.bestWave - w.from + 1)), boss: !!(save.bosses[w.boss] && save.bosses[w.boss].kills > 0) }));
   L.milestone = (save, wave) => { const r = L.MILESTONES[wave], k = 'palier' + wave; if (!r || save.flags[k]) return null; save.flags[k] = true; return r; };
   // Vague terminée sans le moindre coup reçu.
   L.perfectBonus = wave => 10 + 2 * wave;
@@ -861,7 +872,7 @@
     return {
       v: 2, coins: 0, xp: 0, levelClaimed: 1, best: 0, bestDist: 0, bestWave: 0, completed: 0, missions: [],
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
-      upgrades: {}, wlv: {}, adventure: { done: {} }, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
+      upgrades: {}, wlv: {}, adventure: { done: {} }, history: [], charBest: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
@@ -1003,6 +1014,12 @@
     s.upgrades = {}; for (const u of UPGRADES) if (up[u.id]) s.upgrades[u.id] = Math.min(u.max, num(up[u.id]));
     const wl = isObj(s.wlv) ? s.wlv : {}; // une version plus récente peut avoir d'autres armes : leurs niveaux sont gardés
     s.wlv = {}; for (const [id, n] of Object.entries(wl)) if (id.length <= 40 && num(n)) s.wlv[id] = Math.min(MASTERY.max, num(n));
+    // Historique (30 dernières parties) et meilleurs résultats par personnage : uniquement des nombres bornés.
+    const MODES = ['run', 'hard', 'battle', 'easy'];
+    s.history = (Array.isArray(s.history) ? s.history : []).filter(h => isObj(h) && MODES.includes(h.m) && typeof h.c === 'string')
+      .map(h => ({ m: h.m, s: num(h.s), w: num(h.w), d: num(h.d), c: h.c.slice(0, 20), t: String(h.t || '').slice(0, 10) })).slice(-30);
+    const cb = isObj(s.charBest) ? s.charBest : {};
+    s.charBest = {}; for (const [id, v] of Object.entries(cb)) if (id.length <= 20 && isObj(v)) s.charBest[id] = { run: num(v.run), battle: num(v.battle) };
     // Aventure : niveaux terminés (booléens) ; ceux d'une version plus récente sont gardés.
     const adv = isObj(s.adventure) && isObj(s.adventure.done) ? s.adventure.done : {};
     s.adventure = { done: Object.fromEntries(Object.entries(adv).filter(([k, v]) => k.length <= 40 && v === true)) };

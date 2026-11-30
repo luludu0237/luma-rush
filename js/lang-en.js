@@ -3,6 +3,15 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Records par personnage|Records by character
+Mondes du BATTLE|BATTLE worlds
+Dernières parties|Latest games
+RECORD RUN|RUN RECORD
+MEILLEURE VAGUE|BEST WAVE
+MODE|MODE
+RÉSULTAT|RESULT
+DATE|DATE
+Aucune partie terminée pour l’instant.|No finished game yet.
 COOP · TERRAIN D’ESSAI|CO-OP · TEST GROUND
 Code à 5 caractères|5-character code
 COOP À DEUX|TWO-PLAYER CO-OP
@@ -1376,6 +1385,7 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^Vagues (\d+)-(\d+) · (\d+)\/10( · boss battu ✓)?$/, 'Waves $1-$2 · $3/10$4'], [/^ · boss battu ✓$/, ' · boss beaten ✓'], [/^vague (\d+)$/, 'wave $1'], [/^([\d\s\u00a0\u202f]+) pts$/, '$1 pts', [1]],
   [/^COOP · TERRAIN D’ESSAI · avec (.+)$/, 'CO-OP · TEST GROUND · with $1', [1]],
   [/^Départ dans (\d+)…$/, 'Starting in $1…'], [/^Toi : (.+)$/, 'You: $1', [1]], [/^(.+) · (.+) · (\d+) reliques? · niveau (\d+)$/, '$1 · $2 · $3 relic(s) · level $4'],
   [/^Récompense : (\d+) éclats \+ objet (.+)$/, 'Reward: $1 shards + $2 item'], [/^(.+) : réussi !$/, '$1: complete!'],

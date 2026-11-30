@@ -380,7 +380,25 @@
     showBoardView();
     renderLocalBoard();
   };
+  // Records de l'appareil : par personnage, par monde, et les dernières parties.
+  function renderRecords() {
+    const cr = $('charRecords'); cr.textContent = '';
+    const head = el('tr'); for (const h of ['PERSO', 'RECORD RUN', 'MEILLEURE VAGUE']) head.append(el('th', null, h)); cr.append(head);
+    for (const ch of D.CHARACTERS.filter(c => save.chars.includes(c.id))) { const b = save.charBest[ch.id] || { run: 0, battle: 0 }, tr = el('tr'); tr.append(el('td', null, ch.name), el('td', null, b.run ? fmt(b.run) : '—'), el('td', null, b.battle ? String(b.battle) : '—')); cr.append(tr); }
+    const wr = $('worldRecords'); wr.textContent = '';
+    for (const w of D.worldRecords(save, LR.Worlds ? LR.Worlds.list() : [])) {
+      const row = el('div', 'world-rec' + (w.boss ? ' done' : '')), bar = el('i'); bar.style.width = (w.reached * 10) + '%';
+      const track = el('span', 'bar'); track.append(bar);
+      row.append(el('b', null, w.name), el('small', null, `Vagues ${w.from}-${w.to} · ${w.reached}/10${w.boss ? ' · boss battu ✓' : ''}`), track); wr.append(row);
+    }
+    const ht = $('historyTable'); ht.textContent = '';
+    const hh = el('tr'); for (const h of ['MODE', 'RÉSULTAT', 'PERSO', 'DATE']) hh.append(el('th', null, h)); ht.append(hh);
+    const MODE = { run: 'RUN', hard: 'HARDCORE', battle: 'BATTLE', easy: 'EASY' };
+    for (const h of save.history.slice().reverse().slice(0, 10)) { const ch = D.byId(D.CHARACTERS, h.c), tr = el('tr'); tr.append(el('td', null, MODE[h.m]), el('td', null, h.m === 'battle' ? `vague ${h.w}` : fmt(h.s) + ' pts'), el('td', null, ch ? ch.name : h.c), el('td', null, h.t)); ht.append(tr); }
+    if (!save.history.length) { const tr = el('tr'), td = el('td', 'hint', 'Aucune partie terminée pour l’instant.'); td.colSpan = 4; tr.append(td); ht.append(tr); }
+  }
   function renderLocalBoard() {
+    renderRecords();
     const s = save.stats, h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
     const stats = [['Meilleur score Run', fmt(save.best)], ['Meilleure distance', fmt(save.bestDist) + ' m'], ['Meilleure vague', save.bestWave], ['Record EASY', fmt(save.easy.best)], ['Record HARDCORE', fmt(save.hard.best)], ['Boss vaincus', s.bosses], ['Éclats gagnés', fmt(s.coinsEarned)],
       ['Personnages', `${save.chars.length}/${D.CHARACTERS.length}`], ['Parties jouées', s.games], ['Temps de jeu', `${h} h ${String(m).padStart(2, '0')}`], ['Ennemis éliminés', fmt(s.kills)], ['Objets', `${save.items.length}/${D.ITEMS.length}`]];
