@@ -988,8 +988,9 @@
   // Icône d'une carte : un dessin du jeu (« foret:ennemi:pose », « effet:nom ») ou une icône des planches.
   function newsIcon(spec) {
     const [kind, a, b] = spec.split(':');
-    if (kind !== 'foret' && kind !== 'volcan' && kind !== 'effet') return E.iconEl(spec, 40, '#3ef2ff');
-    const grid = kind === 'effet' ? LR.BattleHud.icon(a, LR.Status.EFFECTS[a].col) : (kind === 'volcan' ? LR.VolcanArt : LR.ForetArt).sprites[a](b, 0);
+    const ART = { foret: LR.ForetArt, volcan: LR.VolcanArt, glace: LR.GlaceArt };
+    if (!ART[kind] && kind !== 'effet') return E.iconEl(spec, 40, '#3ef2ff');
+    const grid = kind === 'effet' ? LR.BattleHud.icon(a, LR.Status.EFFECTS[a].col) : ART[kind].sprites[a](b, 0);
     const c = LR.Pixel.toCanvas(grid); c.className = 'news-pix'; c.setAttribute('aria-hidden', 'true');
     return c;
   }

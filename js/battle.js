@@ -422,11 +422,13 @@
   function stepMapHazards() {
     for (const hz of arena().hazards) {
       if (Math.abs(PL.x - hz.x) > hz.w / 2 + 8) continue;
-      const cyclic = hz.kind === 'arc' || hz.kind === 'spore' || hz.kind === 'geyser';
-      if (!cyclic ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < (hz.kind === 'spore' ? SPORE_H : hz.kind === 'geyser' ? GEYSER_H : ARC_H)) hurtPlayer(1, hz.fx);
+      const cyclic = CYCLIC.includes(hz.kind);
+      if (!cyclic ? PL.alt < 8 : Maps.arcState(hz, W.t) === 'on' && PL.alt < (HZ_H[hz.kind] || ARC_H)) hurtPlayer(1, hz.fx);
     }
   }
-  const ARC_H = 120, SPORE_H = 100, GEYSER_H = 125, MAX_TURRETS = 3; // au-delà, un petit écran n'a plus la place de les séparer
+  const ARC_H = 120, SPORE_H = 100, MAX_TURRETS = 3;
+  // Pièges cycliques (repos, alerte, actif) et hauteur qu'ils couvrent : les stalactites tombent de haut.
+  const CYCLIC = ['arc', 'spore', 'geyser', 'icicle'], HZ_H = { spore: SPORE_H, geyser: 125, icicle: 300 }; // au-delà, un petit écran n'a plus la place de les séparer
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
@@ -973,7 +975,7 @@
       g.strokeStyle = rgba(ac, 0.3); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 6, y + 10); g.lineTo(x + b.w - 6, GY - 5); g.moveTo(x + b.w - 6, y + 10); g.lineTo(x + 6, GY - 5); g.stroke();
     }
     for (const hz of m.hazards) {
-      if (m.art) { m.art.hazard(g, hz, GY, clock, hz.kind === 'arc' || hz.kind === 'spore' || hz.kind === 'geyser' ? Maps.arcState(hz, W.t) : 'on'); continue; }
+      if (m.art) { m.art.hazard(g, hz, GY, clock, CYCLIC.includes(hz.kind) ? Maps.arcState(hz, W.t) : 'on'); continue; }
       const x = hz.x - hz.w / 2;
       if (hz.kind === 'lava') {
         glowAt(g, HZ2, hz.x, GY, hz.w * 0.8, 0.7);

@@ -23,3 +23,10 @@ t('vagues 11 à 20 (Caldeira) : chaque personnage et chaque arme finit toutes le
   for (const [c, w] of jobs) { const r = play(c, w, 101, 11, 20); if (r.waves.some(x => x.unfinished) || r.waves.length < 10) stuck.push(`${c}/${w}`); }
   assert.deepEqual(stuck, []);
 });
+
+t('vagues 21 à 30 (Banquise) : chaque personnage et chaque arme finit toutes les vagues, Titan compris', () => {
+  const jobs = L.CHARACTERS.map(c => [c.id, 'blaster']).concat(L.WEAPONS.map(w => ['luma', w.id]));
+  const stuck = [];
+  for (const [c, w] of jobs) { const r = play(c, w, 101, 21, 30); if (r.waves.some(x => x.unfinished) || r.waves.length < 10) stuck.push(`${c}/${w}`); }
+  assert.deepEqual(stuck, []);
+});

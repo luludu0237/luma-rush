@@ -3,6 +3,24 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+BANQUISE DU TITAN|TITAN'S ICE FIELD
+Banquise du Titan|Titan's Ice Field
+COL DU TITAN|TITAN'S PASS
+Givrelin|Frostling
+Bondit sur toi et ralentit à l’atterrissage|Leaps at you and slows on landing
+Ours de gel|Frost bear
+Lève la patte puis frappe fort : recule|Raises its paw, then hits hard: back off
+Éclat flottant|Floating shard
+Tire trois éclats de glace en éventail|Fires three ice shards in a fan
+Lancier de glace|Ice lancer
+Vise puis lance un javelot qui gèle|Aims, then throws a freezing javelin
+Roi des Givrelins|Frostling king
+Grand Ours blanc|Great white bear
+TITAN DU GIVRE|FROST TITAN
+Gardien du col|Guardian of the pass
+Endormi sous la banquise depuis le premier hiver ; la faille l’a réveillé en plein rêve.|Asleep under the ice since the first winter; the rift woke it mid-dream.
+La Banquise du Titan|The Titan's Ice Field
+Vagues 21 à 30 : sol glissant, eau glacée, stalactites, Givrelins, Ours de gel, Éclats flottants et Lanciers, puis le Titan du givre.|Waves 21 to 30: slippery ground, icy water, icicles, Frostlings, Frost bears, Floating shards and Lancers, then the Frost Titan.
 CALDEIRA|CALDERA
 Caldeira|Caldera
 CŒUR DU CRATÈRE|HEART OF THE CRATER
