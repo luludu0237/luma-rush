@@ -3,6 +3,65 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Le créateur de Luma Rush, revenu de la faille avec tous ses fragments.|The creator of Luma Rush, back from the rift with all his fragments.
+Créateur : dégâts +15 %, recharge des compétences −10 %|Creator: damage +15%, skill cooldowns −10%
+Créateur|Creator
+Onde de givre|Frost wave
+Fige les ennemis proches 2 s, puis les ralentit ; efface les tirs ennemis autour de toi. Un boss retarde son attaque.|Freezes nearby enemies for 2 s, then slows them; wipes enemy shots around you. A boss delays its attack.
+Puits gravitationnel|Gravity well
+Un tourbillon devant toi aspire les ennemis au sol et les blesse pendant 3 s : idéal avec les armes à explosion.|A vortex in front of you pulls in ground enemies and hurts them for 3 s: ideal with explosive weapons.
+COOP à deux|Two-player CO-OP
+Bouton COOP (menu et Battle Mode) : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Un joueur mort revient à la vague suivante. Marche aussi depuis l’icône installée.|COOP button (menu and Battle Mode): create a room, share the code, each of you prepares your gear, READY, then the host starts. A dead player comes back at the next wave. Also works from the installed icon.
+Aventure : chapitres 2 à 4|Adventure: chapters 2 to 4
+La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.|The Forest, the Volcano, the Ice Floe and the Manor, three brand-new bosses and an epilogue. Finish it to unlock Luckenson, playable everywhere.
+2 nouvelles compétences|2 new skills
+Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.|Frost wave (freezes nearby enemies) and Gravity well (pulls in ground enemies), in the shop.
+Contrôles et tutoriel|Controls and tutorial
+RUN : nouveau mode « glisser le doigt » (Réglages). Un tutoriel du Battle Mode, à revoir dans Réglages → Aide. La Banquise est rééquilibrée.|RUN: new "swipe" mode (Settings). A Battle Mode tutorial, available again in Settings → Help. The Ice Floe has been rebalanced.
+Sauvegarde en un code|Save in one code
+Réglages : « Copier mon code de sauvegarde », puis « Restaurer avec un code » sur n’importe quel appareil.|Settings: "Copy my save code", then "Restore with a code" on any device.
+Vous êtes mort.|You died.
+Vous réapparaîtrez à la prochaine vague.|You will respawn at the next wave.
+Suis ton coéquipier : la caméra reste sur lui.|Follow your teammate: the camera stays on them.
+Glisser le doigt : haut sauter · bas glisser (une main)|Swipe: up to jump · down to slide (one hand)
+Activé par défaut. Décoche pour ne plus apparaître : ton choix s’applique aussitôt. Le classement entre amis n’est pas concerné.|On by default. Untick to stop appearing: your choice applies immediately. The friends leaderboard is not affected.
+TUTORIEL DU BATTLE MODE|BATTLE MODE TUTORIAL
+TUTORIEL DU RUN|RUN TUTORIAL
+COPIER MON CODE DE SAUVEGARDE|COPY MY SAVE CODE
+RESTAURER AVEC UN CODE|RESTORE WITH A CODE
+Le code contient toute ta progression (personnages, niveaux, records, équipement, réglages), jamais de mot de passe ni de session en ligne. Garde-le dans tes notes : il suffit de le coller pour tout retrouver.|The code holds all your progress (characters, levels, records, gear, settings), never a password or an online session. Keep it in your notes: just paste it to get everything back.
+ENVOYER UN FICHIER|SEND A FILE
+Crée une salle et donne le code à ton ami. Chacun prépare son personnage, son arme et ses reliques, puis touche PRÊT : l’hôte lance quand vous êtes prêts tous les deux. Mêmes vagues, mêmes ennemis, mêmes boss ; un joueur mort revient à la vague suivante.|Create a room and give the code to your friend. Each of you prepares a character, weapon and relics, then taps READY: the host starts once you are both ready. Same waves, same enemies, same bosses; a dead player comes back at the next wave.
+MON ÉQUIPEMENT|MY GEAR
+Tutoriel du Battle Mode|Battle Mode tutorial
+COOP · MON ÉQUIPEMENT|COOP · MY GEAR
+RETOUR AU SALON|BACK TO THE LOBBY
+EN ATTENTE|WAITING
+Recherche de la salle de coop…|Looking for the co-op room…
+Crée une salle, ou entre le code de ton ami.|Create a room, or enter your friend's code.
+Aucune salle de coop ne répond. Sur l’ordinateur, lance « node tools/salle.js --wifi » et ouvre l’adresse qu’il affiche, sur les deux appareils.|No co-op room is answering. On the computer, run "node tools/salle.js --wifi" and open the address it shows, on both devices.
+Se déplacer|Moving
+Joystick à gauche (ou ← → / Q D) pour courir. SAUT pour sauter, deux fois pour un double saut. ESQUIVE : une glissade pendant laquelle rien ne te touche.|Left joystick (or ← → / A D) to run. JUMP to jump, twice for a double jump. DODGE: a slide during which nothing can hit you.
+Bouton ⚔ (ou J, ou clic) : ton personnage tire avec son arme, ou frappe au contact s’il combat en mêlée. Maintiens pour enchaîner.|⚔ button (or J, or click): your character fires their weapon, or strikes up close if they fight in melee. Hold to keep attacking.
+Les vagues|Waves
+Chaque vague envoie des ennemis. Élimine-les tous : la suivante arrive, plus forte. Toutes les 10 vagues, un nouveau monde.|Each wave sends enemies. Defeat them all: the next one arrives, stronger. Every 10 waves, a new world.
+Les améliorations|Upgrades
+Entre deux vagues, choisis UN bonus parmi trois (dégâts, cadence, vie…). Ils se cumulent jusqu’à la fin de la partie.|Between waves, pick ONE bonus out of three (damage, fire rate, health…). They stack until the end of the game.
+Armes et reliques|Weapons and relics
+Avant de jouer : ton arme et jusqu’à 2 reliques (bonus gagnés sur les boss). « Équipement conseillé » les choisit pour toi. Les compétences (bouclier, givre, tourbillon…) s’achètent en boutique.|Before playing: your weapon and up to 2 relics (bonuses won from bosses). "Recommended gear" picks them for you. Skills (shield, frost, vortex…) are bought in the shop.
+Les boss|Bosses
+Toutes les 5 vagues, un boss. Ses attaques sont annoncées (zone rouge, signal sonore) : esquive, puis riposte. Il rapporte des reliques.|Every 5 waves, a boss. Its attacks are announced (red zone, sound cue): dodge, then strike back. It drops relics.
+Et aussi…|And also…
+COOP : joue à deux sur le même Wi-Fi. AVENTURE : 4 chapitres et un personnage à débloquer. Ce tutoriel se retrouve dans Réglages → Aide.|CO-OP: play as two on the same Wi-Fi. ADVENTURE: 4 chapters and a character to unlock. This tutorial is in Settings → Help.
+JOUER !|PLAY!
+Code de sauvegarde copié|Save code copied
+Colle ton code dans la zone ci-dessous, puis touche « Charger ce code ».|Paste your code in the box below, then tap "Load this code".
+Ce navigateur ne sait pas lire ce code : mets-le à jour, ou utilise le fichier de sauvegarde|This browser cannot read this code: update it, or use the save file
+Code incomplet ou abîmé : recopie-le en entier|Incomplete or damaged code: copy it again in full
+Terminer l’Aventure|Finish the Adventure
+Tu apparais dans le classement général.|You appear in the global leaderboard.
+Tu n’apparais plus dans le classement général.|You no longer appear in the global leaderboard.
+Envoi…|Sending…
 Chapitre 2 : la forêt qui compile|Chapter 2: the compiling forest
 Chapitre 3 : le cœur en fusion|Chapter 3: the molten core
 Chapitre 4 : le dernier commit|Chapter 4: the last commit
@@ -1541,6 +1600,8 @@ Niveau|Level
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^(.+) est mort\. Il réapparaîtra à la fin de cette vague\.$/, '$1 died. They will respawn at the end of this wave.', [1]], [/^Nouveau personnage : (.+) ! Choisis-le dans PERSONNAGES\.$/, 'New character: $1! Pick them in CHARACTERS.', [1]],
+  [/^Code copié \((\d+) caractères\)\. Colle-le dans tes notes, ou sur l’autre appareil avec « Restaurer avec un code »\.$/, 'Code copied ($1 characters). Paste it in your notes, or on the other device with "Restore with a code".'],
   [/^Mission : compilation (\d+) %$/, 'Mission: compiling $1%'], [/^Mission : graines (\d+) \/ 4$/, 'Mission: seeds $1 / 4'], [/^Le portail est fermé : graines (\d+) \/ 4$/, 'The portal is closed: seeds $1 / 4'],
   [/^Mission : sortie dans (\d+) s$/, 'Mission: exit in $1 s'], [/^Mission : tourelles (\d+) \/ 3$/, 'Mission: turrets $1 / 3'], [/^Le portail est fermé : tourelles (\d+) \/ 3$/, 'The portal is closed: turrets $1 / 3'],
   [/^Mission : antennes (\d+) \/ 3$/, 'Mission: antennas $1 / 3'], [/^Le portail est fermé : antennes (\d+) \/ 3$/, 'The portal is closed: antennas $1 / 3'], [/^Mission : vague (\d+) \/ 3$/, 'Mission: wave $1 / 3'],

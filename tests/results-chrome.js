@@ -17,7 +17,7 @@ const SIZES = [[844, 390, [0, 47, 21, 47]], [932, 430, [0, 59, 21, 59]], [812, 3
   const click = async sel => { const p = await c.run(`const e = document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({ block: 'nearest' }); await new Promise(r => setTimeout(r, 120)); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
     await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] }); await sleep(60); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(500); };
   const defeat = async mode => {
-    await c.run(`while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); ${$(mode + 'Btn')}.click(); await new Promise(r => setTimeout(r, 250)); ${$('startBtn')}.click(); return 1;`);
+    await c.run(`LR.P.save.opts.tutoBattle = true; while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); ${$(mode + 'Btn')}.click(); await new Promise(r => setTimeout(r, 250)); ${$('startBtn')}.click(); return 1;`);
     await c.until("LR.UI.state() === 'play'", 'en jeu'); await sleep(900);
     // La défaite vient du jeu : le joueur est laissé à 1 PV sans protection, un projectile ou un obstacle l'achève.
     if (mode === 'battle') await c.run("window.kill = setInterval(() => { const P = LR.Battle.player(); if (P.dead) return; P.hp = 1; P.inv = 0; LR.B.orb(P.x, P.alt + 22, 0, 0, { life: 0.3 }); }, 100); return 1;");
@@ -30,7 +30,7 @@ const SIZES = [[844, 390, [0, 47, 21, 47]], [932, 430, [0, 59, 21, 59]], [812, 3
     const blocks = [...root.querySelectorAll('#resTitle, #resRecord, #resIdentity, #results .final, #resStats, #resXp, #resTip, #resOnline, #resGrade, #resUpdate, #results .missions-panel, #resRankUp, #results button, #resHint')].filter(e => !e.hidden && e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none').map(q);
     const hit = []; for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) { const a = blocks[i], b = blocks[j]; if (a.l < b.r - 1.5 && b.l < a.r - 1.5 && a.t < b.b - 1.5 && b.t < a.b - 1.5) hit.push(a.id + ' × ' + b.id); }
     const buttons = [];
-    for (const e of [...root.querySelectorAll('button')].filter(e => !e.hidden && e.getBoundingClientRect().height > 0)) { e.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 60)); const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); buttons.push({ id: e.id, l: r.left, t: r.top, r: r.right, b: r.bottom, libre: top === e || e.contains(top) }); }
+    for (const e of [...root.querySelectorAll('button')].filter(e => !e.hidden && e.getBoundingClientRect().height > 0)) { e.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 60)); const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); buttons.push({ id: e.id, l: r.left, t: r.top, r: r.right, b: r.bottom, libre: top === e || e.contains(top), par: top && top !== e && !e.contains(top) ? (top.id || top.className || top.tagName) : '' }); }
     root.scrollTop = 0;
     return { blocks, hit, buttons, W: innerWidth, H: innerHeight, debord: root.scrollWidth - root.clientWidth, defilement: root.scrollHeight - root.clientHeight };`);
   try {

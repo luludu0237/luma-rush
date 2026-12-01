@@ -54,7 +54,28 @@
   }
   const fileName = save => `luma-rush-sauvegarde-niveau-${D.levelInfo(save.xp).level}.json`;
 
-  const api = { checksum, read, compare, fileName, newer };
+  // Code court (4.1) : « LR4. » + sauvegarde compressée (deflate) en base64 sans caractères spéciaux, environ 5 fois plus court.
+  // Mêmes données que le fichier (empreinte de contrôle comprise, aucune session en ligne) ; sans compression disponible,
+  // le code long d'origine reste produit et accepté.
+  const PREFIX = 'LR4.';
+  const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const unb64 = text => { const t = text.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0)); };
+  const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  async function pack(save) {
+    const json = D.exportJson(save);
+    if (typeof CompressionStream === 'undefined') return D.encodeSave(save);
+    return PREFIX + b64(await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw')));
+  }
+  // Code court → texte que read() comprend. Un code d'une autre forme est rendu tel quel.
+  async function unpack(text) {
+    const t = String(text || '').replace(/\s+/g, '');
+    if (!t.startsWith(PREFIX)) return String(text || '');
+    if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur ne sait pas lire ce code : mets-le à jour, ou utilise le fichier de sauvegarde');
+    try { return new TextDecoder().decode(await pipe(unb64(t.slice(PREFIX.length)), new DecompressionStream('deflate-raw'))); }
+    catch (e) { throw new Error('Code incomplet ou abîmé : recopie-le en entier'); }
+  }
+
+  const api = { checksum, read, compare, fileName, newer, pack, unpack, PREFIX };
   if (node) module.exports = api;
   else (root.LR = root.LR || {}).Transfer = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -64,14 +64,19 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil
     await a.shot(path.join(SHOTS, 'coop-hote.png')); await b.shot(path.join(SHOTS, 'coop-ami.png'));
     step(`Bruno bouge (${Math.round(ax0)} → ${Math.round(ax1)}) et tire : ${Math.round(dmg)} points de dégâts infligés chez l’hôte`);
 
-    // Mort et réanimation : Bruno tombe, la partie continue ; Alice reste près de lui et le relève.
-    await a.run("const q = LR.Battle.players()[1]; LR.Battle.as(q, () => { q.inv = 0; q.hp = 0; }); q.dead = true; q.deadT = 0; q.reviveT = 0; LR.Battle.get().queue.push('scarab'); return 1;");
-    await b.until('LR.Battle.player().dead', 'Bruno se voit à terre', 5000);
+    // Mort (4.1) : Bruno meurt vraiment, chacun est prévenu ; il attend (rester à côté ne le relève plus) et revient à la vague suivante.
+    await a.run("window.__toasts = []; const T = LR.UI.toast; LR.UI.toast = (t, r) => { window.__toasts.push(t); return T(t, r); }; const W = LR.Battle.get(); W.queue.push('scarab'); W.spawnT = 999; const q = LR.Battle.players()[1]; LR.Battle.as(q, () => { q.inv = 0; q.hp = 1; W.shield = 0; W.hyper = 0; q.dashT = 0; LR.Battle.api.hurt(5); }); return 1;");
+    await b.until('LR.Battle.player().dead', 'Bruno se voit mort', 5000);
+    await b.until(`!${$('coopWait')}.hidden`, 'panneau « Vous êtes mort » chez Bruno', 3000);
     assert.equal(await a.run('return LR.UI.state();'), 'play', 'la partie continue');
-    await a.run('const q = LR.Battle.players()[1], P = LR.Battle.player(); P.x = q.x; P.alt = q.alt; return 1;');
-    await a.until('!LR.Battle.players()[1].dead', 'réanimation', 5000);
-    await b.until('!LR.Battle.player().dead', 'Bruno se voit relevé', 5000);
-    step('Bruno à terre sans fin de partie ; Alice reste près de lui 1,5 s : relevé, vu des deux côtés');
+    assert.ok((await a.run('return window.__toasts;')).some(t => t === 'Bruno est mort. Il réapparaîtra à la fin de cette vague.'), 'Alice est prévenue');
+    await a.run('const q = LR.Battle.players()[1], P = LR.Battle.player(); P.x = q.x; P.alt = q.alt; return 1;'); await sleep(2500);
+    assert.ok(await a.run('return LR.Battle.players()[1].dead;'), 'rester à côté ne le relève plus');
+    await b.shot(path.join(SHOTS, 'coop-attente.png'));
+    await a.run('const W = LR.Battle.get(); W.queue = []; for (const e of W.enemies) e.dead = true; return 1;'); // fin de vague
+    await a.until('!LR.Battle.players()[1].dead', 'réapparition à la fin de la vague', 8000);
+    await b.until(`!LR.Battle.player().dead && ${$('coopWait')}.hidden`, 'Bruno de retour, panneau retiré', 5000);
+    step('Bruno meurt : « Vous êtes mort » chez lui, « Bruno est mort… » chez Alice ; il attend et revient à la vague suivante');
 
     // Bruno recharge sa page : Alice continue seule, puis Bruno revient dans la même partie.
     await b.reload();

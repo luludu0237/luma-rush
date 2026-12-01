@@ -874,3 +874,28 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 
 /* Classement général */
 .world-me { text-align: center; font: 900 15px var(--font); color: var(--cyan); } #worldTable tr.me td { color: var(--gold); font-weight: 900; }
+
+/* Coop : panneau du joueur mort, en attente de la vague suivante */
+.coop-wait { position: fixed; z-index: 30; left: 50%; top: calc(max(12px, var(--safe-t)) + 64px); transform: translateX(-50%); display: grid; gap: 2px; text-align: center; padding: 10px 18px; border-radius: 16px; background: rgba(20, 6, 30, .82); border: 1px solid rgba(255, 62, 138, .6); box-shadow: 0 0 24px -8px #ff3e8a; pointer-events: none; max-width: calc(100vw - 32px); }
+.coop-wait b { color: #ff3e8a; font-size: 16px; } .coop-wait span { font-weight: 700; } .coop-wait small { color: var(--muted); }
+
+/* Tutoriel du Battle Mode : cartes illustrées par le jeu lui-même */
+#btuto { z-index: 12; background: rgba(5, 1, 18, .72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); overflow-y: auto; }
+#btuto > * { margin: auto; }
+.btuto { width: min(560px, calc(100vw - 32px)); display: grid; gap: 8px; text-align: center; padding: 16px; }
+.btuto canvas { width: 100%; height: auto; aspect-ratio: 7 / 3; border-radius: 14px; background: linear-gradient(#140a2e, #07021a); }
+.btuto h2 { margin: 0; font-size: 20px; } .btuto p { margin: 0; line-height: 1.45; }
+.bt-step { color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+@media (orientation: landscape) and (max-height: 500px) { .btuto { width: min(640px, calc(100vw - 32px)); padding: 10px; gap: 4px; } .btuto canvas { max-height: 38vh; width: auto; margin: 0 auto; } }
+
+/* 4.1 — téléphone tenu verticalement : menu plus compact, signature à la fin du menu (elle flottait au-dessus du contenu, en bas) */
+.signature { position: static; justify-self: end; margin: 8px 4px 0; }
+#hub { align-content: start; }
+@media (orientation: portrait) and (max-width: 560px) {
+  #hub { place-items: start center; padding-top: max(10px, var(--safe-t)); padding-bottom: max(10px, var(--safe-b)); }
+  .hub { gap: 10px; } .hub-main { gap: 10px; }
+  .logo .l1 { font-size: clamp(44px, 14vw, 62px); } .logo .l2 { font-size: clamp(30px, 9.5vw, 42px); }
+  .mode { padding: 12px 12px 10px; gap: 2px; border-radius: 18px; } .mode-ic { width: 32px; height: 32px; border-radius: 10px; } .mode-ic svg { width: 20px; height: 20px; }
+  .mode b { font-size: 21px; }
+  .navgrid { gap: 8px; } .navgrid button { padding: 9px 4px; gap: 4px; border-radius: 14px; } .navgrid svg { width: 22px; height: 22px; }
+}

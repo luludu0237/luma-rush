@@ -4,7 +4,7 @@
   const Bd = LR.Build, D = LR.D, E = LR.E, P = LR.P, G = LR.G, I = LR.I, C = LR.C, Pr = LR.Pr, Run = LR.Run, Bt = LR.Battle;
   const $ = E.$, fmt = n => E.fmt(n), save = P.save, UI = (LR.UI = {});
   E.clock = 0; E.bgX = 0;
-  let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
+  let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', prepCoop = false, lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
   let overReady = false, overAnim = null, hintT = 0, victory = false, afterReveal = null;
   let isTouch = matchMedia('(pointer: coarse)').matches;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -17,6 +17,11 @@
     while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
   };
   const bannerQ = []; let bannerT = 0, bannerGap = 0;
+  // Coop : un joueur meurt. Chacun reçoit la phrase qui le concerne ; le mort voit un panneau d'attente jusqu'à sa réapparition.
+  UI.coopDeath = (name, self) => {
+    if (self) { E.sfx('death'); return; } // le panneau « Vous êtes mort » suit l'état du joueur (frame)
+    UI.toast(`${name} est mort. Il réapparaîtra à la fin de cette vague.`, '☠');
+  };
   UI.banner = (title, sub, color) => { if (bannerQ.length < 4) bannerQ.push({ title, sub, color }); };
   function clearBanner() { bannerQ.length = 0; if (bannerT > 0) bannerT = 0.001; }
   function stepBanner(dt) {
@@ -168,7 +173,9 @@
     }
     const ch = D.byId(D.CHARACTERS, save.char), wb = $('prepWeapons'); wb.textContent = '';
     $('prepWeaponBox').hidden = prepMode !== 'battle';
-    $('battleWays').hidden = prepMode !== 'battle';
+    $('battleWays').hidden = prepMode !== 'battle' || prepCoop;
+    $('startBtn').textContent = prepCoop ? 'RETOUR AU SALON' : 'C’EST PARTI';
+    if (prepCoop) $('prepTitle').textContent = 'COOP · MON ÉQUIPEMENT';
     $('prepWeaponNote').textContent = ch.attack === 'melee' ? `${ch.name} combat en mêlée : l’arme n’est pas utilisée` : '';
     for (const w of D.WEAPONS.filter(w => save.weapons.includes(w.id))) {
       const b = el('button', 'chip' + (save.weapon === w.id ? ' on' : ''));
@@ -198,7 +205,8 @@
     if (isTouch) {
       if (m === 'run') return { buttons: 'Bouton <b>SAUT</b> (maintiens = plus haut, 2ᵉ appui en l’air = double saut) · bouton <b>GLISSE</b> (maintiens pour rester au sol ; en l’air = plongeon) · compétences : boutons ronds',
         tap: '<b>Toucher</b> l’écran : sauter (un 2ᵉ toucher en l’air = double saut) · <b>maintenir</b> : glisser · <b>relâcher</b> : se relever · boutons ronds : compétences',
-        zones: 'Touche <b>à droite</b> : sauter (maintiens = plus haut, 2ᵉ touche en l’air = double saut) · <b>à gauche</b> : glisser · boutons ronds : compétences' }[save.runControls];
+        zones: 'Touche <b>à droite</b> : sauter (maintiens = plus haut, 2ᵉ touche en l’air = double saut) · <b>à gauche</b> : glisser · boutons ronds : compétences',
+        swipe: '<b>Glisse le doigt vers le haut</b> : sauter (encore vers le haut en l’air = double saut) · <b>vers le bas</b> : glisser, ou plonger en l’air (garde le doigt posé pour rester au sol) · un simple toucher saute aussi · boutons ronds : compétences' }[save.runControls];
       return '<b>Joystick</b> : se déplacer (la vitesse suit l’inclinaison ; vers le bas = descendre ; en jetpack, vol dans toutes les directions) · SAUT (double saut) · ⚔ : attaquer (maintiens) · ESQUIVE · compétences';
     }
     return m === 'run' ? `${kbd(m, 'jump')} sauter (maintiens = plus haut, encore = double saut) · ${kbd(m, 'slide')} glisser / plonger · ${skillKbd(m)} compétences · ${kbd(m, 'pause')} <kbd>Échap</kbd> pause`
@@ -408,6 +416,7 @@
     if (world.busy) return; world.busy = true; st.textContent = 'Chargement…';
     try {
       const r = await LR.Online.worldBoard(world.mode, world.page);
+      if (save.opts.worldPending || !!r.visible !== save.opts.worldVisible) { await syncWorldOpt(); r.visible = save.opts.worldVisible; } // choix de l'appareil appliqué
       $('worldOpt').checked = !!r.visible; st.textContent = r.total ? `${r.total} joueur${r.total > 1 ? 's' : ''} classé${r.total > 1 ? 's' : ''}` : 'Personne n’est encore classé.';
       if (r.me) $('worldMe').textContent = `Ta position : ${r.me.rank}e · ${world.mode === 'battle' ? 'vague ' + r.me.wave : fmt(r.me.score) + ' pts'}`;
       const head = el('tr'); for (const h of ['#', 'JOUEUR', world.mode === 'battle' ? 'VAGUE' : 'SCORE', world.mode === 'battle' ? 'SCORE' : 'DISTANCE']) head.append(el('th', null, h)); tb.append(head);
@@ -416,7 +425,14 @@
     } catch (e) { st.textContent = WORLD_ERR[e.code] || WORLD_ERR[e.message] || 'Classement indisponible pour l’instant.'; }
     finally { world.busy = false; }
   }
-  $('worldOpt').onchange = async e => { try { await LR.Online.worldOptIn(e.target.checked); renderWorld(); } catch (err) { e.target.checked = !e.target.checked; $('worldStatus').textContent = WORLD_ERR[err.code] || WORLD_ERR[err.message] || 'Réglage impossible pour l’instant.'; } };
+  // Réglages → Classement : choix gardé sur l'appareil et envoyé au serveur dès qu'il répond (inscrit par défaut).
+  async function syncWorldOpt() {
+    if (!LR.CONFIG.supabaseUrl) return 'Classement en ligne non configuré sur cette version : le choix est gardé et sera appliqué dès qu’il sera actif.';
+    try { await LR.Online.worldOptIn(save.opts.worldVisible); save.opts.worldPending = false; P.persist(); return save.opts.worldVisible ? 'Tu apparais dans le classement général.' : 'Tu n’apparais plus dans le classement général.'; }
+    catch (err) { save.opts.worldPending = true; P.persist(); return (WORLD_ERR[err.code] || WORLD_ERR[err.message] || 'Serveur injoignable') + ' Ton choix sera renvoyé à la prochaine connexion.'; }
+  }
+  $('worldChk').onchange = async e => { save.opts.worldVisible = e.target.checked; P.persist(); E.sfx('click'); $('worldChkNote').textContent = 'Envoi…'; $('worldChkNote').textContent = await syncWorldOpt(); };
+  $('worldOpt').onchange = async e => { save.opts.worldVisible = e.target.checked; P.persist(); try { await LR.Online.worldOptIn(e.target.checked); renderWorld(); } catch (err) { e.target.checked = !e.target.checked; $('worldStatus').textContent = WORLD_ERR[err.code] || WORLD_ERR[err.message] || 'Réglage impossible pour l’instant.'; } };
   $('worldRefresh').onclick = () => renderWorld();
   $('worldPrev').onclick = () => { world.page = Math.max(0, world.page - 1); renderWorld(); };
   $('worldNext').onclick = () => { world.page++; renderWorld(); };
@@ -445,7 +461,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    $('worldChk').checked = save.opts.worldVisible; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -538,6 +554,7 @@
     }
   }
   function startGame(m, opts) {
+    if ($('btuto').classList.contains('on')) { cancelAnimationFrame(btRaf); overlay('btuto', false); } // jamais de tutoriel par-dessus une partie
     if (state === 'play' || state === 'dying' || state === 'resume') return;
     if (P.isStale()) { location.reload(); return; } // un autre onglet a joué depuis : on repart de la sauvegarde la plus récente
     // Une nouvelle partie remplace la partie sauvegardée : jamais sans prévenir.
@@ -558,7 +575,7 @@
     LR.Online.begin(easy || hard || resume || adv || coopGame ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
     resumed = !!resume;
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
-    Run.tapControls = isTouch && save.runControls === 'tap';
+    Run.tapControls = isTouch && (save.runControls === 'tap' || save.runControls === 'swipe'); // saut toujours complet : pas de petits sauts imposés
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI, LR.Worlds) : lastOpts);
     Bt.partner = null; if (coopGame) coop.playing = true;
     $('advGoal').hidden = !adv; $('advGoal').textContent = '';
@@ -774,7 +791,8 @@
       }
       const th = $('touchRun'); th.classList.toggle('on', isTouch && save.runControls !== 'buttons' && (state === 'play' || state === 'resume')); th.classList.toggle('dim', hintT <= 0);
       const tap = save.runControls === 'tap'; th.classList.toggle('tap', tap);
-      setT('thL', tap ? 'TOUCHE : SAUTER · MAINTIENS : GLISSER' : '▼ GLISSER'); setT('thR', tap ? '' : 'SAUTER ▲');
+      const swipe = save.runControls === 'swipe'; th.classList.toggle('tap', tap || swipe);
+      setT('thL', tap ? 'TOUCHE : SAUTER · MAINTIENS : GLISSER' : swipe ? 'GLISSE ▲ SAUTER · GLISSE ▼ GLISSER' : '▼ GLISSER'); setT('thR', tap || swipe ? '' : 'SAUTER ▲');
     } else {
       const h = Bt.hud();
       syncFx(h.fx);
@@ -881,12 +899,25 @@
     if (mode === 'run') {
       if (e.pointerType !== 'mouse' && save.runControls === 'buttons') return;
       if (e.pointerType !== 'mouse' && save.runControls === 'tap') { gestureIds.add(e.pointerId); gesture.down(e.pointerId); return; }
+      if (e.pointerType !== 'mouse' && save.runControls === 'swipe') { swipes.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), did: null }); return; }
       act = e.pointerType === 'mouse' ? 'jump' : e.clientX < E.W * 0.42 ? 'slide' : 'jump'; // zones : gauche = glisser, droite = sauter
     } else { if (e.pointerType !== 'mouse') return; act = 'attack'; }
     touches.set(e.pointerId, act);
     if (act === 'jump') Run.pressJump(); else if (act === 'slide') Run.pressSlide(); else Bt.pressAttack();
   });
+  // Glissement (RUN, une main) : vers le haut = saut complet, vers le bas = glisser tant que le doigt reste posé.
+  // Seuil de 24 px : assez court pour réagir vite, assez long pour ne pas confondre avec un toucher. Toucher simple = saut.
+  const swipes = new Map(), SWIPE = 24;
+  addEventListener('pointermove', e => {
+    const s = swipes.get(e.pointerId); if (!s || state !== 'play' || mode !== 'run') return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.abs(dy) < SWIPE || Math.abs(dy) < Math.abs(dx)) return;
+    if (dy < 0 && s.did !== 'up') { if (s.did === 'down') Run.releaseSlide(); Run.tapJump(); s.did = 'up'; s.y = e.clientY; }
+    else if (dy > 0 && s.did !== 'down') { Run.pressSlide(); s.did = 'down'; s.y = e.clientY; }
+  });
   const pUp = e => {
+    const sw = swipes.get(e.pointerId);
+    if (sw) { swipes.delete(e.pointerId); if (sw.did === 'down') Run.releaseSlide(); else if (!sw.did && state === 'play' && performance.now() - sw.t < 350) Run.tapJump(); return; }
     if (gestureIds.delete(e.pointerId)) { if (e.type === 'pointercancel') gesture.cancel(e.pointerId); else gesture.up(e.pointerId); return; }
     const a = touches.get(e.pointerId); if (!a) return; touches.delete(e.pointerId);
     if (a === 'jump') Run.releaseJump(); else if (a === 'slide') Run.releaseSlide(); else Bt.input.attack = false;
@@ -941,12 +972,12 @@
   addEventListener('focusout', () => setTimeout(() => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) scrollTo(0, 0); }, 150)); // le clavier iOS laisse parfois la page décalée
 
   // Boutons des menus
-  const openRun = easy => { prepMode = 'run'; prepEasy = easy === undefined ? save.difficulty === 'easy' : easy; go('prep'); };
+  const openRun = easy => { prepMode = 'run'; prepCoop = false; prepEasy = easy === undefined ? save.difficulty === 'easy' : easy; go('prep'); };
   $('runBtn').onclick = () => openRun();
   $('easyBtn').onclick = () => openRun(true);
   $('easyShopBtn').onclick = () => { shopTab = 'life'; go('shop'); };
-  $('battleBtn').onclick = () => { prepMode = 'battle'; go('prep'); };
-  $('startBtn').onclick = () => startGame(prepMode, prepOpts());
+  $('battleBtn').onclick = () => { prepMode = 'battle'; prepCoop = false; if (!save.opts.tutoBattle) { battleTutorial(() => go('prep')); return; } go('prep'); }; // premier BATTLE : le tutoriel d'abord
+  $('startBtn').onclick = () => { if (prepCoop) { prepCoop = false; E.sfx('click'); go('coop'); renderCoop(); return; } startGame(prepMode, prepOpts()); };
   $('prepRelicBtn').onclick = () => openRelics('prep');
   $('prepAutoBtn').onclick = () => { if (autoRelics(prepMode)) RENDER.prep(); };
   $('relicAuto').onclick = () => { if (autoRelics(relicMode)) RENDER.relics(); };
@@ -957,7 +988,7 @@
   if (pendingInvite) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* adresse non modifiable en fichier local */ } }
   function openInvite() { if (!pendingInvite || state !== 'menu') return; LR.Online.invite(pendingInvite); pendingInvite = null; groupBoard(true); }
   $('soloBtn').onclick = () => startGame('battle');
-  $('friendsBtn').onclick = () => groupBoard(true);
+  $('friendsBtn').onclick = () => openCoop(); // « COOP » : le vrai salon de coopération (remplace « Défier mes amis »)
   $('groupBoardBtn').onclick = () => groupBoard(false);
   $('resGroupBtn').onclick = () => { if (!overReady) return; const m = mode; toMenu(); groupBoard(m === 'battle', m); };
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
@@ -1061,6 +1092,48 @@
     $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenNews = D.NEWS_ID; save.seenVersion = D.VERSION; P.persist(); then(); };
     show('news'); $('news').scrollTop = 0;
   }
+  // ───────────── Tutoriel du Battle Mode (premier lancement ; à revoir dans Réglages → Aide) ─────────────
+  const BTUTO = [
+    { t: 'Se déplacer', x: 'Joystick à gauche (ou ← → / Q D) pour courir. SAUT pour sauter, deux fois pour un double saut. ESQUIVE : une glissade pendant laquelle rien ne te touche.', art: 'move' },
+    { t: 'Attaquer', x: 'Bouton ⚔ (ou J, ou clic) : ton personnage tire avec son arme, ou frappe au contact s’il combat en mêlée. Maintiens pour enchaîner.', art: 'attack' },
+    { t: 'Les vagues', x: 'Chaque vague envoie des ennemis. Élimine-les tous : la suivante arrive, plus forte. Toutes les 10 vagues, un nouveau monde.', art: 'waves' },
+    { t: 'Les améliorations', x: 'Entre deux vagues, choisis UN bonus parmi trois (dégâts, cadence, vie…). Ils se cumulent jusqu’à la fin de la partie.', art: 'boosts' },
+    { t: 'Armes et reliques', x: 'Avant de jouer : ton arme et jusqu’à 2 reliques (bonus gagnés sur les boss). « Équipement conseillé » les choisit pour toi. Les compétences (bouclier, givre, tourbillon…) s’achètent en boutique.', art: 'gear' },
+    { t: 'Les boss', x: 'Toutes les 5 vagues, un boss. Ses attaques sont annoncées (zone rouge, signal sonore) : esquive, puis riposte. Il rapporte des reliques.', art: 'boss' },
+    { t: 'Et aussi…', x: 'COOP : joue à deux sur le même Wi-Fi. AVENTURE : 4 chapitres et un personnage à débloquer. Ce tutoriel se retrouve dans Réglages → Aide.', art: 'more' },
+  ];
+  let btI = 0;
+  function btArt(kind) {
+    const cv = $('btArt'), g = cv.getContext('2d'), W = cv.width, H = cv.height, GY = H - 40, t = E.clock;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(77,255,184,.25)'; g.fillRect(0, GY, W, 2);
+    const ch = (id, x, st, f = 1, s = 1.7) => { g.save(); g.translate(x, GY); g.scale(s, s); E.drawChar(g, id, 0, 0, { st, t, runT: t * 10, facing: f }, E.palette(id, null, t)); g.restore(); };
+    const foe = (id, pose, x, s = 2.2, flip = true) => { if (LR.ForetArt) LR.ForetArt.draw(g, id, pose, x, GY, { scale: s, flip }); };
+    const txt = (s, x, y, c = '#4dffb8', size = 18) => { g.fillStyle = c; g.font = `900 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(s, x, y); };
+    const arrow = (x0, x1, y) => { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.lineTo(x1 - 10 * Math.sign(x1 - x0), y - 8); g.moveTo(x1, y); g.lineTo(x1 - 10 * Math.sign(x1 - x0), y + 8); g.stroke(); };
+    if (kind === 'move') { ch(save.char, 280 + Math.sin(t * 2) * 60, 'run', Math.cos(t * 2) > 0 ? 1 : -1); arrow(160, 90, GY - 120); arrow(400, 470, GY - 120); txt('SAUT · ESQUIVE', 280, 34, '#ffd34d'); }
+    else if (kind === 'attack') { ch(save.char, 150, 'attack'); const w = D.byId(D.WEAPONS, save.weapon); if (w) E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 182, GY - 30, 28); for (let k = 0; k < 3; k++) { g.fillStyle = '#ffd34d'; g.fillRect(210 + ((t * 300 + k * 70) % 210), GY - 34, 14, 4); } foe('ronceux', 'walk0', 450); }
+    else if (kind === 'waves') { txt('VAGUE 3', W / 2, 40, '#ff3e8a', 26); ch(save.char, 120, 'idle'); foe('ronceux', 'walk0', 330); foe('loupmousse', 'run0', 410); foe('sporeur', 'wind', 490); }
+    else if (kind === 'boosts') { ['+20 % DÉGÂTS', '+1 PV', 'CADENCE'].forEach((s, i) => { const x = 100 + i * 180, y = 40; g.fillStyle = i === 1 ? 'rgba(77,255,184,.25)' : 'rgba(255,255,255,.08)'; g.fillRect(x - 70, y, 140, 140); g.strokeStyle = i === 1 ? '#4dffb8' : 'rgba(255,255,255,.3)'; g.lineWidth = 2; g.strokeRect(x - 70, y, 140, 140); txt(s, x, y + 78, '#fff', 15); }); }
+    else if (kind === 'gear') { D.WEAPONS.slice(0, 5).forEach((w, i) => E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 90 + i * 95, 70, 44)); ['v:cryo', 'v:vortex', 'rpg:25'].forEach((s, i) => E.drawIcon(g, s, 185 + i * 95, 160, 40, '#9fe6ff')); }
+    else if (kind === 'boss') { if (LR.ForetArt) LR.ForetArt.draw(g, 'gardien', 'idle0', 400, GY, { scale: 2.4, flip: true }); g.fillStyle = 'rgba(255,46,76,' + (0.25 + 0.2 * Math.sin(t * 8)) + ')'; g.fillRect(200, GY - 6, 120, 6); ch(save.char, 110, 'idle'); txt('ATTAQUE ANNONCÉE', 260, 34, '#ff2e4c'); }
+    else { ch(save.char, 180, 'victory'); ch('nova', 270, 'idle', -1); txt('COOP · AVENTURE', 400, 70, '#ffd34d', 20); }
+  }
+  function btRender() {
+    const s = BTUTO[btI]; $('btStep').textContent = `${btI + 1} / ${BTUTO.length}`; $('btTitle').textContent = s.t; $('btText').textContent = s.x;
+    $('btPrev').disabled = btI === 0; $('btNext').textContent = btI === BTUTO.length - 1 ? 'JOUER !' : 'SUIVANT';
+  }
+  let btRaf = 0;
+  function battleTutorial(then) {
+    btI = 0; btRender(); overlay('btuto', true); E.sfx('click');
+    const loop = () => { btArt(BTUTO[btI].art); btRaf = requestAnimationFrame(loop); }; cancelAnimationFrame(btRaf); loop();
+    const close = () => { cancelAnimationFrame(btRaf); overlay('btuto', false); save.opts.tutoBattle = true; P.persist(); if (then) then(); };
+    $('btSkip').onclick = close;
+    $('btPrev').onclick = () => { if (btI > 0) { btI--; btRender(); E.sfx('click'); } };
+    $('btNext').onclick = () => { if (btI < BTUTO.length - 1) { btI++; btRender(); E.sfx('click'); } else close(); };
+  }
+  UI.battleTutorial = battleTutorial;
+  $('btutoBtn').onclick = () => battleTutorial();
   $('newsBtn').onclick = () => { E.sfx('click'); showNews(() => { RENDER.hub(); show('hub'); }); };
   // ───────────── Premier lancement et retour après mise à jour ─────────────
   function welcome() { UI.toast(`Bienvenue ${save.profile.name} !`, '👋'); }
@@ -1100,7 +1173,7 @@
     E.unlockAudio();
     mode = 'run'; lastOpts = {}; P.game = null; // aucune partie comptée : ni statistiques, ni missions, ni record
     G.begin('run'); C.unmount(); E.touchMode = touchModeFor('run'); E.resize();
-    Run.tapControls = isTouch && save.runControls === 'tap';
+    Run.tapControls = isTouch && (save.runControls === 'tap' || save.runControls === 'swipe'); // saut toujours complet : pas de petits sauts imposés
     Run.start(false, false); Run.get().tutorial = true; E.clearFx(); clearBanner();
     state = 'play'; show(null); $('hud').classList.add('on'); $('hHearts').hidden = true; $('hPows').hidden = true; $('hLives').hidden = true;
     setupControls(); for (const k in hudCache) delete hudCache[k];
@@ -1220,7 +1293,16 @@
   const Co = LR.Coop, coop = { room: null, link: null, lobby: null, sendT: 0, ally: null, playing: false, lost: 0, coins: 0 };
   const RETOUR = 'luma-coop-retour'; // identité de salle gardée pour revenir dans une partie (même après rechargement)
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null'); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } return null; };
-  const coopBase = () => new URLSearchParams(location.search).get('salle') || (() => { try { return localStorage.getItem('luma-coop-salle'); } catch (e) { return null; } })() || 'http://127.0.0.1:8790';
+  // Où est la salle ? « ?salle=… » (retenu sur l'appareil), un réglage local, sinon le serveur qui sert le jeu lui-même
+  // (node tools/salle.js) : l'icône installée sur l'écran d'accueil, ouverte sans paramètre, trouve donc la coop.
+  const coopParam = new URLSearchParams(location.search).get('salle');
+  if (coopParam) { try { localStorage.setItem('luma-coop-salle', coopParam); } catch (e) { /* stockage bloqué */ } }
+  const coopBase = () => coopParam || (() => { try { return localStorage.getItem('luma-coop-salle'); } catch (e) { return null; } })() || location.origin;
+  // La salle répond-elle ? (et sait-elle relayer la partie ?) Réponse gardée pour la session.
+  async function coopProbe() {
+    const base = coopBase(); if (base === 'en-ligne') return (coop.probe = { ok: true, relay: false });
+    return (coop.probe = await Co.probe(base, window.fetch.bind(window)));
+  }
   const coopSay = (text, bad) => { const p = $('coopStatus'); p.textContent = text; p.classList.toggle('error', !!bad); };
   const COOP_ERR = { salle_introuvable: 'Salle introuvable : vérifie le code.', salle_pleine: 'Cette salle est déjà complète.', code_invalide: 'Le code fait 5 caractères (lettres et chiffres).', plein: 'Trop de salles ouvertes : réessaie plus tard.', interdit: 'Cette place n’est plus à toi : rejoins avec le code.' };
   function renderCoop() {
@@ -1228,14 +1310,21 @@
     $('coopStart').hidden = !!l; $('coopLobby').hidden = !l;
     $('coopBackIn').hidden = !!l || !back; if (back) $('coopBackIn').textContent = `REVENIR DANS LA SALLE ${back.code}`;
     if (!l) return;
+    // Équipement changé (écran MON ÉQUIPEMENT) : l'ami reçoit le nouveau profil et il faut se redéclarer PRÊT.
+    const fresh = Co.profile(save, D);
+    if (JSON.stringify(fresh) !== JSON.stringify(l.me)) { l.me = fresh; if (l.ready.me) { l.ready.me = false; coop.link.send({ t: 'pret', v: false }); } coop.link.send({ t: 'profil', p: fresh }); }
     $('coopCodeShow').textContent = coop.room.code;
     const host = $('coopPlayers'); host.textContent = '';
     for (const [p, ready, me] of [[l.me, l.ready.me, true], [l.peer, l.ready.peer, false]]) {
       const card = el('div', 'coop-card' + (ready ? ' ready' : ''));
       if (!p) { card.append(el('b', null, 'En attente d’un ami…'), el('small', null, 'Donne-lui le code ci-dessus')); host.append(card); continue; }
       const ch = D.byId(D.CHARACTERS, p.char), w = D.byId(D.WEAPONS, p.weapon);
+      const st = p.stats || {}, gear = el('small', 'coop-gear');
+      if (w && !(ch && ch.attack === 'melee')) gear.append(E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 20));
+      gear.append(document.createTextNode(`${ch && ch.attack === 'melee' ? 'Mêlée' : w ? w.name : '?'} · ${p.relics} relique${p.relics > 1 ? 's' : ''}`));
       card.append(charCanvas(ch ? ch.id : 'luma', null, 56, { st: 'idle' }), el('b', null, (me ? 'Toi : ' : '') + p.name),
-        el('small', null, `${ch ? ch.name : '?'} · ${w ? w.name : '?'} · ${p.relics} relique${p.relics > 1 ? 's' : ''} · niveau ${p.level}`), el('em', null, ready ? 'PRÊT' : 'PAS PRÊT'));
+        el('small', null, `${ch ? ch.name : '?'} · niveau ${p.level}`), gear,
+        el('small', null, `${Number.isFinite(st.hp) ? st.hp + ' PV · ' : ''}dégâts ×${(st.dmg || 1).toFixed(2)} · vitesse ×${(st.speed || 1).toFixed(2)}`), el('em', null, ready ? 'PRÊT' : 'PAS PRÊT'));
       host.append(card);
     }
     $('coopReady').textContent = l.ready.me ? 'PAS PRÊT' : 'PRÊT';
@@ -1244,24 +1333,30 @@
     if (coop.note) { coopSay(coop.note); return; }
     coopSay(!l.connected ? (l.peer ? 'Connexion directe en cours…' : 'Salle ouverte. En attente de ton ami.') : !l.host ? (Co.canStart(Object.assign({}, l, { host: true })) ? 'En attente du lancement par l’hôte.' : 'Touchez tous les deux PRÊT.') : Co.canStart(l) ? 'Tout le monde est prêt : lance la partie !' : 'Touchez tous les deux PRÊT.');
   }
-  function coopLink(isHost) { coop.link = Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState, LR.CONFIG.coopIce || []); }
+  // Relais du serveur de salle quand il existe (fiable sur un Wi-Fi), sinon liaison directe WebRTC (salle en ligne).
+  function coopLink(isHost) {
+    if (coop.link && coop.link.drop) coop.link.drop();
+    coop.link = coop.probe && coop.probe.relay && !coop.room.online && window.WebSocket ? Co.relay(coop.room, window.WebSocket, onCoopMessage, onCoopState)
+      : Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState, LR.CONFIG.coopIce || []);
+  }
   // « ?salle=en-ligne » : salles sur le serveur du jeu (migration à appliquer) ; sinon le serveur de salle local.
   const coopRoom = base => (base === 'en-ligne' ? Co.roomOnline(LR.Online.separate('luma-coop-session')) : Co.room(base, window.fetch.bind(window)));
   async function coopOpen(join) {
     if (coop.room) return;
     E.unlockAudio(); coopSay(join ? 'Connexion à la salle…' : 'Création de la salle…');
+    if (!coop.probe || !coop.probe.ok) await coopProbe();
     try {
       const room = coopRoom(coopBase());
       if (join) await room.join($('coopCode').value); else await room.create();
       coop.room = room; coop.lobby = Co.lobby(!join, Co.profile(save, D));
       store(RETOUR, { base: room.online ? 'en-ligne' : room.base, code: room.code, id: room.id, key: room.key, host: !join });
       coopLink(!join); coop.poll = setInterval(coopPoll, 350); coopPoll(); renderCoop();
-    } catch (e) { coop.room = null; coopSay(COOP_ERR[e.code] || 'Salle de coop injoignable. Sur l’ordinateur, lance « node tools/salle.js », puis réessaie.', true); }
+    } catch (e) { coop.room = null; coopSay(COOP_ERR[e.code] || COOP_OFF, true); }
   }
   // Revenir dans une salle quittée par accident (coupure, rechargement) : même place, nouvelle liaison directe.
   async function coopReturn() {
     const back = store(RETOUR); if (!back || coop.room) return;
-    coopSay('Retour dans la salle…');
+    coopSay('Retour dans la salle…'); if (!coop.probe || !coop.probe.ok) await coopProbe();
     try {
       const room = coopRoom(back.base); await room.rejoin(back.code, back.id, back.key);
       coop.room = room; coop.lobby = Co.lobby(back.host, Co.profile(save, D)); coop.lobby.rejoining = true;
@@ -1274,7 +1369,7 @@
       const r = await coop.room.poll();
       for (const m of r.messages) {
         if (m.type === 'arrivee') {
-          if (coop.lobby.host && coop.link && coop.link.pc.connectionState !== 'new') { try { coop.link.pc.close(); } catch (e) { /* ancienne liaison */ } coopLink(true); } // l'ami revient : nouvelle liaison
+          if (coop.lobby.host && coop.link && coop.link.pc && coop.link.pc.connectionState !== 'new') { try { coop.link.pc.close(); } catch (e) { /* ancienne liaison */ } coopLink(true); } // l'ami revient : nouvelle liaison
           coop.lobby.peer = coop.lobby.peer || { name: '…', char: 'luma', weapon: 'blaster', relics: 0, level: 1 };
         }
         await coop.link.handle(m);
@@ -1301,7 +1396,7 @@
   }
   async function guestReconnect() {
     const back = store(RETOUR); if (!back || !coop.room) return;
-    try { try { coop.link.pc.close(); } catch (e) { /* ancienne liaison */ } coopLink(false); await coop.room.rejoin(back.code, back.id, back.key); }
+    try { if (!coop.link.relay) { try { coop.link.pc.close(); } catch (e) { /* ancienne liaison */ } coopLink(false); } await coop.room.rejoin(back.code, back.id, back.key); } // le relais se reconnecte seul
     catch (e) { if (Date.now() - coop.lost > 60000) { coopEnd('Connexion perdue : partie terminée.'); return; } }
     setTimeout(() => { if (coop.lobby && !coop.lobby.connected && coop.playing) guestReconnect(); }, 4000);
   }
@@ -1353,11 +1448,20 @@
     lastOpts = {}; show('coop'); renderCoop(); if (why) coopSay(why); else if (coop.note) coopSay(coop.note);
   }
   // Sans salle configurée (jeu publié tel quel), le bouton reste caché : la coop n'y fonctionnerait pas.
-  const coopConfigured = () => { if (new URLSearchParams(location.search).get('salle')) return true; try { return !!localStorage.getItem('luma-coop-salle'); } catch (e) { return false; } };
-  $('coopBtn').hidden = !coopConfigured();
-  $('coopBtn').onclick = () => { go('coop'); renderCoop(); };
+  // Le bouton reste toujours visible (navigateur ou icône installée) ; l'écran dit si aucune salle ne répond.
+  const COOP_OFF = 'Aucune salle de coop ne répond. Sur l’ordinateur, lance « node tools/salle.js --wifi » et ouvre l’adresse qu’il affiche, sur les deux appareils.';
+  const openCoop = async () => {
+    go('coop'); renderCoop();
+    if (coop.room) return;
+    coopSay('Recherche de la salle de coop…'); const p = await coopProbe();
+    if (!coop.room) coopSay(p.ok ? 'Crée une salle, ou entre le code de ton ami.' : COOP_OFF, !p.ok);
+  };
+  $('coopBtn').onclick = openCoop;
   $('coopCreate').onclick = () => coopOpen(false);
   $('coopJoin').onclick = () => coopOpen(true);
+  // Préparer son équipement dans le vrai écran de préparation, puis revenir au salon.
+  $('coopGear').onclick = () => { prepMode = 'battle'; prepCoop = true; E.sfx('click'); go('prep'); };
+  $('coopSettings').onclick = () => { E.sfx('click'); go('settings'); };
   $('coopReady').onclick = () => { const l = coop.lobby; if (!l) return; coop.note = ''; l.ready.me = !l.ready.me; coop.link.send({ t: 'pret', v: l.ready.me }); E.sfx('click'); renderCoop(); };
   $('coopGo').onclick = () => { if (!coop.lobby || !Co.canStart(coop.lobby)) return; coop.link.send({ t: 'lancer' }); coopLaunch(); };
   $('coopBack').onclick = () => { if (coop.room) coopLeave('', true); go('hub'); };
@@ -1399,7 +1503,7 @@
       for (const id of ch.levels) {
         const lv = AV.LEVELS[id], open = AV.unlocked(save, id), done = AV.done(save, id), cine = AV.isCine(id), row = el('div', 'adv-row' + (done ? ' done' : '') + (open ? '' : ' locked'));
         const body = el('div'); body.append(el('b', null, lv.name), el('small', null, lv.desc));
-        const rw = AV.REWARDS[id]; if (rw && !done) body.append(el('small', 'adv-reward', `Récompense : ${rw.coins} éclats + objet ${RNAME(rw.loot)}`));
+        const rw = AV.REWARDS[id]; if (rw && !done) body.append(el('small', 'adv-reward', `Récompense : ${rw.coins} éclats + objet ${RNAME(rw.loot)}${rw.char ? ' + personnage ' + D.byId(D.CHARACTERS, rw.char).name : ''}`));
         const btn = el('button', 'btn' + (open && !done ? ' primary' : ''), done ? (cine ? 'REVOIR' : 'REJOUER') : open ? (cine ? 'REGARDER' : 'JOUER') : '🔒');
         btn.disabled = !open; btn.onclick = () => playAdventure(id);
         row.append(el('span', 'adv-mark', done ? '✓' : open ? '▶' : '🔒'), body, btn); list.append(row);
@@ -1463,11 +1567,18 @@
     if (victory) {
       const reward = AV.complete(save, id);
       if (reward) P.reward(reward, 'aventure:' + id, 'Aventure : ' + AV.LEVELS[id].name);
+      heroUnlock();
       P.persist(); RENDER.adventure(); show('adventure');
       UI.toast(`${AV.LEVELS[id].name} : réussi !`, '✓'); if (reward) openReveals();
     } else { P.persist(); RENDER.adventure(); show('adventure'); UI.toast('Mission échouée : réessaie, tes éclats sont gardés', '↻'); }
   }
   $('advBtn').onclick = () => go('adventure');
+  // Personnage spécial : débloqué une fois le Fork battu (aussi pour une Aventure finie avant cette version), une seule fois.
+  function heroUnlock() {
+    const id = AV.HERO; if (save.chars.includes(id) || !D.reqMet(save, { adventure: 'fork' })) return;
+    if (P.reward({ char: id }, 'aventure:heros', 'Aventure terminée')) UI.toast(`Nouveau personnage : ${D.byId(D.CHARACTERS, id).name} ! Choisis-le dans PERSONNAGES.`, '★');
+  }
+  heroUnlock();
 
   // ───────────── Reliques ─────────────
   let relicMode = 'battle', relicFilter = 'all', relicPick = null, relicFrom = 'hub';
@@ -1564,6 +1675,8 @@
     const rdt = Math.min(0.05, rawMs / 1000); last = now;
     E.clock += rdt; E.noteFrame(rdt);
     E.stepPalette(rdt); stepBanner(rdt);
+    if (coop.playing) { const me = Bt.player(), wait = !!(me && me.dead && state === 'play'); if ($('coopWait').hidden === wait) $('coopWait').hidden = !wait; }
+    else if (!$('coopWait').hidden) $('coopWait').hidden = true;
     if (E.shakeT > 0) E.shakeT -= rdt;
     if (E.flash > 0) E.flash = Math.max(0, E.flash - rdt * 2.2);
     if (state === 'dying') { deathT += rdt; timeScale = Math.min(1, timeScale + rdt * 0.8); if (deathT >= 1.1) finish(); }
@@ -1634,6 +1747,7 @@
   function xfer(mode) {
     $('xferBox').hidden = false; $('exportRow').hidden = mode !== 'export'; $('importRow').hidden = mode !== 'import';
     const t = $('saveCode'); t.readOnly = mode === 'export'; t.value = mode === 'export' ? D.encodeSave(save) : '';
+    if (mode === 'export') LR.Transfer.pack(save).then(code => { t.value = code; }, () => {}); // code court dès qu'il est prêt
     t.placeholder = mode === 'import' ? 'Colle ici le code de sauvegarde, ou choisis un fichier' : '';
     E.sfx('click');
   }
@@ -1664,6 +1778,18 @@
   $('pickFile').onclick = () => $('importFile').click();
   $('importFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => doImport(String(r.result)); r.readAsText(f); };
   $('loadCode').onclick = () => doImport($('saveCode').value);
+  // En un geste : le code court est copié (et affiché, au cas où la copie serait refusée).
+  $('copySaveBtn').onclick = async () => {
+    xfer('export'); status('');
+    const code = await LR.Transfer.pack(save).catch(() => D.encodeSave(save)); $('saveCode').value = code;
+    const ok = () => { UI.toast('Code de sauvegarde copié', '✓'); status(`Code copié (${code.length} caractères). Colle-le dans tes notes, ou sur l’autre appareil avec « Restaurer avec un code ».`); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, () => $('copyCode').onclick()); else $('copyCode').onclick();
+  };
+  $('pasteSaveBtn').onclick = async () => {
+    xfer('import'); status('Colle ton code dans la zone ci-dessous, puis touche « Charger ce code ».');
+    try { const t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; if (t && t.trim().length > 20) $('saveCode').value = t.trim(); } catch (e) { /* lecture du presse-papiers refusée : collage manuel */ }
+    $('saveCode').focus();
+  };
   const TR = LR.Transfer;
   const status = (text, bad) => { const p = $('xferStatus'); p.textContent = text; p.hidden = !text; p.classList.toggle('error', !!bad); };
   function renderUndo() { $('undoImportBtn').hidden = !P.backup(); }
@@ -1685,9 +1811,9 @@
     if (!done.ok) { E.sfx('nope'); UI.toast(done.error, '✕'); status(done.error, true); return; }
     applyOpts(); E.setTheme(save.theme); $('xferBox').hidden = true; E.sfx('power'); UI.toast(text, '✓'); toMenu();
   }
-  function doImport(text) {
+  async function doImport(text) {
     let got;
-    try { got = TR.read(text); } catch (err) { E.sfx('nope'); const m = err.message || 'Code invalide'; UI.toast(m, '✕'); status(m, true); return; }
+    try { got = TR.read(await TR.unpack(text)); } catch (err) { E.sfx('nope'); const m = err.message || 'Code invalide'; UI.toast(m, '✕'); status(m, true); return; }
     const cmp = TR.compare(save, got.save), risky = cmp.verdict === 'recul' || cmp.verdict === 'conflit';
     const paused = !!(save.resume && !save.resume.dead);
     confirmBox(risky ? 'Vérifie avant de remplacer' : 'Récupérer cette sauvegarde ?', VERDICT[cmp.verdict], risky ? 'REMPLACER' : null, async () => {

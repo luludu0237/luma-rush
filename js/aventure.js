@@ -20,7 +20,8 @@
   AV.REWARDS = { ville: { coins: 400, loot: 'rare' }, serveur: { coins: 600, loot: 'epic' }, mac: { coins: 1500, loot: 'legendary' },
     clairiere: { coins: 700, loot: 'rare' }, racines: { coins: 800, loot: 'epic' }, elagueuse: { coins: 2000, loot: 'legendary' },
     coulee: { coins: 900, loot: 'epic' }, forge: { coins: 1000, loot: 'epic' }, compilateur: { coins: 2500, loot: 'legendary' },
-    antennes: { coins: 1100, loot: 'epic' }, manoir: { coins: 1200, loot: 'legendary' }, fork: { coins: 4000, loot: 'mythic' } };
+    antennes: { coins: 1100, loot: 'epic' }, manoir: { coins: 1200, loot: 'legendary' }, fork: { coins: 4000, loot: 'mythic', char: 'luckenson' } };
+  AV.HERO = 'luckenson'; // personnage débloqué en battant le Fork (fin de l'Aventure)
   AV.progress = save => (save.adventure && typeof save.adventure === 'object' ? save.adventure : (save.adventure = { done: {} }));
   AV.done = (save, id) => !!AV.progress(save).done[id];
   // Un niveau s'ouvre quand le précédent est terminé ; le prologue est toujours ouvert.

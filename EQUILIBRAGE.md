@@ -61,3 +61,8 @@ Garde-fou permanent : `tests/equilibrage.test.js` (chaque personnage et chaque a
 - Boss exclusifs de l'Aventure (hors BATTLE, jamais tirés au sort) : Élagueuse 1 500 PV, Compilateur 1 900 PV, Fork 2 600 PV (Mac : 1 100). Progression voulue d'un chapitre à l'autre ; chaque attaque est annoncée (onde à sauter, bande haute ou basse libre, colonnes avec trous). **Non mesurés au banc** (le robot ne joue pas l'Aventure) : à vérifier en jeu réel.
 - Missions : terminal 20 s dans la zone, antennes 4 s chacune, coulée 75 s (le front de lave avance à environ 35 unités/s, un joueur court à plus de 200), renforts plafonnés (4 à 6 ennemis à la fois).
 - Coop : l'allié a ses propres statistiques (personnage, améliorations) ; les ennemis visent le joueur vivant le plus proche ; aucun multiplicateur de difficulté à deux pour l'instant (à régler après un essai réel à deux).
+
+## 4.1 — Banquise rééquilibrée (01/12/2026)
+Constat (banc, 2 graines, vagues 21-30) : vagues de 52 s en moyenne au Blaster contre 40 s au Volcan, 30 à 40 morts du robot contre 17-20.
+Réglages : Givrelin 30 → 25 PV, Ours de gel 140 → 105, Éclat flottant 26 → 22, Lancier 50 → 40 ; Roi des Givrelins 760 → 650, Grand Ours blanc 1 250 → 1 050 ; Titan du givre 2 300 → 2 000.
+Résultat : vagues de 37-45 s au Blaster (comme le Volcan), morts −20 à −45 % selon le personnage ; armes de groupe −5 à −20 % de durée. Le défi reste (les vagues 21-30 restent plus longues que 11-20 pour la plupart des armes lentes). Nouveaux : Onde de givre et Puits gravitationnel (compétences, non mesurées au banc : le robot n'en utilise pas).

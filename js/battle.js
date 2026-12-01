@@ -161,9 +161,6 @@
   function updatePlayer(dt) {
     const fx = Status.mods(PL.fx);
     const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed;
-    // Glissade : entrée et sortie progressives (le dessin suit, la zone de collision ne change pas) ; poussière au sol.
-    PL.slideK = (PL.slideK || 0) + ((PL.dashT > 0 ? 1 : 0) - (PL.slideK || 0)) * Math.min(1, dt * 22);
-    if (PL.dashT > 0 && PL.onGround && Math.random() < dt * 45) E.emit(PL.x - PL.facing * 12, E.GY - PL.alt - 3, 1, { c: '#d8dcff', sp: 60, life: 0.35, size: 5, g: -60 });
     PL.inv -= dt; PL.dashCd -= dt; PL.atkCd -= dt; PL.drop -= dt; if (PL.hurtT > 0) PL.hurtT -= dt; if (PL.victoryT > 0) PL.victoryT -= dt;
     if (PL.comboT > 0 && (PL.comboT -= dt) <= 0) PL.combo = 0;
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -272,8 +269,7 @@
       const w = W.weapon, m = G.mods; PL.atkT = 0.12; PL.atkCd = w.rate / rateK;
       if (w.mine) { layMine(w, m); return; }
       // Marteau sismique : onde au sol, sauf si la cible la plus proche vole : tir direct, sans étourdir.
-      const aimA = aimAngle(); PL.aim = aimA; // les bras suivent la visée
-      const air = w.quake && aimA > 0.35, n = w.pellets || 1, aim = w.quake && !air ? 0 : aimA, k = w.charge ? PL.chg || 0 : 0;
+      const aimA = aimAngle(), air = w.quake && aimA > 0.35, n = w.pellets || 1, aim = w.quake && !air ? 0 : aimA, k = w.charge ? PL.chg || 0 : 0;
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
         const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
@@ -702,25 +698,18 @@
     PL.dead = true; PL.deadT = 0; PL.reviveT = 0; E.sfx('death'); E.shake(14, 0.5); E.flash = 0.6;
     E.emit(PL.x, E.GY - PL.alt - 24, 40, { c: G.pal(E.clock).glow, sp: 480, life: 1, size: 12, g: 500 });
     if (!PL.ally) Bt.releaseAll();
-    // Coop : la partie continue tant qu'un joueur tient debout ; l'autre peut être réanimé.
+    // Coop : la partie continue tant qu'un joueur tient debout ; le mort attend et revient à la vague suivante.
+    if (PLS.length > 1 && LR.UI.coopDeath) LR.UI.coopDeath(PL.name || 'Ton ami', !PL.ally);
     if (!living().length) LR.UI.onDeath();
-    else E.floatText(PLS.length > 1 ? 'À TERRE ! RÉANIME-LE' : '', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 18);
   }
-  // Réanimation : rester près d'un allié à terre 1,5 s. Sinon, il revient de lui-même à la fin de la vague.
-  const REVIVE = { time: 1.5, reach: 50 };
+  // Coop : un joueur mort revient de lui-même à la fin de la vague (waveCleared), une seule fois, avec ses PV au complet.
   function revive(p, why) {
-    Object.assign(p, { dead: false, deadT: 0, reviveT: 0, hp: Math.max(1, Math.ceil(p.maxHp / 2)), inv: 2, hurtT: 0, fx: Status.create() });
+    if (!p.dead) return;
+    Object.assign(p, { dead: false, deadT: 0, reviveT: 0, hp: p.maxHp, inv: 2, hurtT: 0, fx: Status.create() });
     E.floatText(why, p.x, E.GY - p.alt - 80, '#4dffb8', 20); E.sfx('rare');
   }
-  function reviveTick(dt) {
-    for (const d of PLS) {
-      if (!d.dead || d.away) continue;
-      const helper = living().find(q => Math.abs(q.x - d.x) < REVIVE.reach && Math.abs(q.alt - d.alt) < 60);
-      d.reviveT = helper ? d.reviveT + dt : Math.max(0, d.reviveT - dt);
-      if (d.reviveT >= REVIVE.time) revive(d, 'RÉANIMÉ !');
-    }
-  }
   Bt.revive = revive;
+  Bt.api = API; // outils et scénarios de test : mêmes accès que les mondes (blesser le joueur courant, etc.)
 
   // ───────────── Vagues et boss ─────────────
   function nextWave() {
@@ -825,13 +814,22 @@
   // ───────────── Compétences ─────────────
   Bt.useSkill = function (i) {
     if (!W || PL.dead) return;
-    G.use(i, (id, sl) => {
+    // Coop, côté ami : la recharge est gérée ici, l'effet est joué par l'hôte (sur le personnage de l'ami).
+    if (Bt.mirror) { G.use(i, (id, sl) => { netOut.sn++; netOut.sk = id; netOut.sd = sl.dur; }); return; }
+    G.use(i, applySkill);
+  };
+  // Effet d'une compétence pour le joueur courant (PL) : le sien, ou celui de l'allié en coop (as).
+  // Bouclier, hypervitesse, aimant et drone protègent toute l'équipe ; laser, givre, tourbillon partent du joueur.
+  function applySkill(id, sl) {
+    {
       if (id === 'jetpack') { PL.jet = sl.dur; PL.vy = 200; }
       else if (id === 'shield') W.shield = sl.dur;
       else if (id === 'hyper') W.hyper = sl.dur;
       else if (id === 'magnet') W.magnet = sl.dur;
       else if (id === 'drone') W.drone = sl.dur;
-      else if (id === 'laser') { W.laser = sl.dur; E.sfx('laser'); }
+      else if (id === 'laser') { PL.laser = sl.dur; E.sfx('laser'); }
+      else if (id === 'cryo') cryoWave(sl.dur);
+      else if (id === 'vortex') { const x = inArena(PL.x + PL.facing * 170, 30); W.vortices = (W.vortices || []).concat([{ x, t: sl.dur, dur: sl.dur, k: G.mods.laser }]); E.sfx('windup'); }
       else if (id === 'bomb') {
         const dmg = 90 * G.mods.laser, x = PL.x, a = PL.alt + 22;
         E.sfx('boom'); E.shake(10, 0.4); E.flash = 0.3;
@@ -841,16 +839,47 @@
         for (let k = B.hz.length - 1; k >= 0; k--) if (B.hz[k].k === 'orb') B.hz.splice(k, 1);
       }
       PL.atkT = 0.25;
-    });
-  };
-  function skillTicks(dt) {
-    for (const k of ['shield', 'hyper', 'magnet', 'drone', 'ammo']) if (W[k] > 0) W[k] -= dt;
-    if (W.laser > 0) {
-      W.laser -= dt;
-      const dps = 130 * G.mods.laser, a0 = PL.alt, a1 = PL.alt + 50;
-      for (const e of W.enemies) { const b = ebox(e); if (!e.dead && b.y < a1 && b.y + b.h > a0 && onScreen(e.x) && (PL.facing > 0 ? e.x > PL.x : e.x < PL.x)) { e.laserAcc = (e.laserAcc || 0) + dps * dt; if (e.laserAcc > 10) { hurtEnemy(e, e.laserAcc, PL.facing); e.laserAcc = 0; } } }
-      if (W.boss && W.boss.state === 'fight') { const b = B.box(W.boss); if (b.y < a1 && b.y + b.h > a0 && (PL.facing > 0 ? W.boss.x > PL.x : W.boss.x < PL.x)) { W.bAcc = (W.bAcc || 0) + dps * dt; if (W.bAcc > 20) { hitBoss(W.bAcc); W.bAcc = 0; } } }
     }
+  }
+  Bt.applySkill = applySkill;
+  // Onde de givre : ennemis proches figés (comme l'onde sismique), puis ralentis ; tirs ennemis effacés ; un boss perd du temps.
+  const CRYO_R = 300;
+  function cryoWave(dur) {
+    const x = PL.x, a = PL.alt + 22;
+    E.sfx('power'); E.shake(6, 0.3);
+    E.emit(x, E.GY - a, 1, { c: '#9fe6ff', life: 0.5, size: CRYO_R, kind: 2 }); E.emit(x, E.GY - a, 36, { c: '#e6fbff', sp: 420, life: 0.7, size: 8 });
+    for (const e of W.enemies) if (!e.dead && Math.hypot(e.x - x, e.alt - a) < CRYO_R) { e.stunT = Math.max(e.stunT || 0, dur); e.slowT = Math.max(e.slowT || 0, dur + 2); }
+    for (let k = B.hz.length - 1; k >= 0; k--) { const h = B.hz[k]; if (h.k === 'orb' && Math.hypot(h.x - x, h.a - a) < CRYO_R) B.hz.splice(k, 1); }
+    if (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - x) < CRYO_R + 80) { W.boss.atkT += 1.5; W.boss.hurt = 0.2; }
+  }
+  // Puits gravitationnel : attire les ennemis au sol vers son centre et les blesse (dégâts de compétence, améliorés par le cristal).
+  function vortexTick(dt) {
+    if (!W.vortices || !W.vortices.length) return;
+    for (const v of W.vortices) {
+      v.t -= dt; v.hitT = (v.hitT || 0) - dt;
+      const hit = v.hitT <= 0; if (hit) v.hitT = 0.25;
+      for (const e of W.enemies) {
+        if (e.dead || e.def.fixed || e.type === 'turret' || Math.abs(e.x - v.x) > 260 || e.alt > 140) continue;
+        e.x += Math.sign(v.x - e.x) * Math.min(Math.abs(v.x - e.x), 210 * dt);
+        if (hit) hurtEnemy(e, 9 * v.k, Math.sign(v.x - e.x) || 1);
+      }
+      if (hit && W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - v.x) < 120) hitBoss(9 * v.k);
+      if (Math.random() < dt * 30) E.emit(v.x + rand(-60, 60), E.GY - rand(10, 90), 1, { c: '#b44dff', sp: 80, life: 0.4, size: 6 });
+    }
+    W.vortices = W.vortices.filter(v => v.t > 0);
+  }
+  // Laser d'un joueur (le sien en coop) : rayon droit devant lui pendant sa durée.
+  function laserTick(dt) {
+    if (!(PL.laser > 0)) return;
+    PL.laser -= dt;
+    const dps = 130 * G.mods.laser, a0 = PL.alt, a1 = PL.alt + 50;
+    for (const e of W.enemies) { const b = ebox(e); if (!e.dead && b.y < a1 && b.y + b.h > a0 && onScreen(e.x) && (PL.facing > 0 ? e.x > PL.x : e.x < PL.x)) { e.laserAcc = (e.laserAcc || 0) + dps * dt; if (e.laserAcc > 10) { hurtEnemy(e, e.laserAcc, PL.facing); e.laserAcc = 0; } } }
+    if (W.boss && W.boss.state === 'fight') { const b = B.box(W.boss); if (b.y < a1 && b.y + b.h > a0 && (PL.facing > 0 ? W.boss.x > PL.x : W.boss.x < PL.x)) { W.bAcc = (W.bAcc || 0) + dps * dt; if (W.bAcc > 20) { hitBoss(W.bAcc); W.bAcc = 0; } } }
+  }
+  function skillTicks(dt) {
+    vortexTick(dt);
+    for (const k of ['shield', 'hyper', 'magnet', 'drone', 'ammo']) if (W[k] > 0) W[k] -= dt;
+    for (const p of living()) as(p, () => laserTick(dt));
     if (W.hyper > 0) for (const e of W.enemies) if (!e.dead && D.overlap(pbox(), ebox(e)) && !(e.hyT > 0)) { e.hyT = 0.4; hurtEnemy(e, 40 * dmgMul(), PL.facing); }
     for (const e of W.enemies) if (e.hyT > 0) e.hyT -= dt;
     if (W.drone > 0 || G.mods.permaDrone) {
@@ -886,7 +915,7 @@
   // État complet de la partie, côté hôte, pour l'ami.
   Bt.netState = () => {
     const out = JSON.stringify({ t: 'etat', wave: W.wave, phase: W.phase, score: W.score, coins: W.coins, kills: W.kills, wt: W.t,
-      enemies: W.enemies, bullets: W.bullets, drops: W.drops, arcs: W.arcs, boss: W.boss && Object.assign({}, W.boss, { id: W.boss.def.id }),
+      enemies: W.enemies, bullets: W.bullets, drops: W.drops, arcs: W.arcs, vortices: W.vortices || [], shield: W.shield, boss: W.boss && Object.assign({}, W.boss, { id: W.boss.def.id }),
       hz: B.hz, players: PLS.map(p => Object.assign({}, p, { weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
     return out;
   };
@@ -899,14 +928,16 @@
     if (snap.wave && (spot.index !== W.mapIndex || spot.level !== W.level)) setMap(spot.index, spot.level);
     const byId = new Map(W.enemies.map(e => [e.id, e]));
     W.enemies = snap.enemies.map(o => { const old = byId.get(o.id); const e = Object.assign(old || {}, o, { def: D.ENEMIES[o.type] || D.ENEMIES.scarab, tx: o.x, ta: o.alt }); if (old) { e.x = old.x; e.alt = old.alt; } return e; });
-    Object.assign(W, { wave: snap.wave, phase: snap.phase, score: snap.score, coins: snap.coins, kills: snap.kills, bullets: snap.bullets, drops: snap.drops, arcs: snap.arcs });
+    Object.assign(W, { wave: snap.wave, phase: snap.phase, score: snap.score, coins: snap.coins, kills: snap.kills, bullets: snap.bullets, drops: snap.drops, arcs: snap.arcs, vortices: Array.isArray(snap.vortices) ? snap.vortices : [], shield: +snap.shield || 0 });
     const hadBoss = !!W.boss;
     W.boss = snap.boss ? Object.assign(W.boss && W.boss.id === snap.boss.id ? W.boss : {}, snap.boss, { def: D.byId(D.BOSSES, snap.boss.id), queue: [] }) : null;
     if (!!W.boss !== hadBoss || W.boss) LR.UI.bossBar(W.boss);
     B.hz.length = 0; for (const h of snap.hz) { if (h.art) h.art = artFn(h.art); B.hz.push(h); }
     // Joueurs : moi d'abord (index me), l'autre ensuite ; mêmes objets d'une fois sur l'autre pour lisser.
+    const wasDead = PLS.map(p => !!p.dead);
     PLS = snap.players.map((o, i) => { const old = PLS[i]; const p = Object.assign(old || {}, o, { tx: o.x, ta: o.alt, weapon: D.byId(D.WEAPONS, o.weaponId) || D.WEAPONS[0], fx: o.fx || Status.create() }); if (old && old.x != null) { p.x = old.x; p.alt = old.alt; } else { p.x = o.x; p.alt = o.alt; } return p; });
     PL = PLS[me]; W.weapon = PL.weapon; W.slash = PL.slashS || null;
+    PLS.forEach((p, i) => { if (p.dead && !wasDead[i] && LR.UI.coopDeath) LR.UI.coopDeath(p.name || 'Ton ami', i === me); }); // l'ami voit les morts comme l'hôte
     for (const p of PLS) if (p !== PL) { p.ally = true; p.char = p.char || 'luma'; p.pal = t => E.palette(p.char, null, t); p.mods = { ch: D.byId(D.CHARACTERS, p.char) || D.CHARACTERS[0] }; p.slash = p.slashS || null; }
     for (const [n, a] of snap.fx || []) { if (n === 'banner') LR.UI.banner(...a); else E[n](...a); }
   };
@@ -919,8 +950,8 @@
     E.stepFx(dt, 0);
   }
   // Commandes de l'ami, côté ami : ce qui part vers l'hôte.
-  const netOut = { jp: 0, dp: 0, jh: false, dn: false };
-  Bt.netInput = () => ({ t: 'in', as: E.touchMode === 'battle' && !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down });
+  const netOut = { jp: 0, dp: 0, jh: false, dn: false, sn: 0, sk: null, sd: 0 };
+  Bt.netInput = () => ({ t: 'in', as: E.touchMode === 'battle' && !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd });
   // Côté hôte : les commandes reçues pilotent le personnage de l'allié (appuis comptés : un saut n'est jamais perdu).
   Bt.applyAllyInput = function (ally, m) {
     if (!ally || !m) return;
@@ -931,8 +962,10 @@
       if (+m.jp > last.jp) Bt.pressJump(); else if (!m.jh && last.jh) Bt.releaseJump();
       if (+m.dp > last.dp) Bt.dash();
       if (m.dn && !last.dn) Bt.pressDown(); else if (!m.dn && last.dn) Bt.releaseDown();
+      // Compétence de l'ami : une seule fois par appui, uniquement une compétence connue, durée bornée.
+      if (+m.sn > (last.sn || 0) && !PL.dead && D.byId(D.SKILLS, m.sk) && !D.byId(D.SKILLS, m.sk).passive) { E.sfx('skill'); applySkill(m.sk, { dur: Math.max(0, Math.min(15, +m.sd || 0)) }); }
     });
-    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn };
+    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn, sn: +m.sn || 0 };
   };
   Bt.update = function (dt) {
     if (Bt.mirror) { mirrorStep(dt); return; } // coop, côté ami : l'hôte fait le jeu
@@ -969,7 +1002,6 @@
       }
     }
     for (const p of living()) as(p, () => updatePlayer(dt));
-    reviveTick(dt);
     // La caméra suit le joueur local, ou son allié s'il est à terre.
     const eye = !PL.dead || PLS.length < 2 ? PL : nearest(PL.x);
     if (levelW() > E.VW) Camera.follow(W.cam, eye.x, E.VW, levelW(), dt, Camera.look(W.cam, dt, { x: eye.x, vx: eye.vx, viewW: E.VW, threats: W.enemies.filter(e => !e.dead && e.type !== 'goldbat').map(e => e.x) }));
@@ -1082,9 +1114,15 @@
       g.strokeStyle = rgba(G.pal(clock).glow, 1 - k); g.lineWidth = 6 * (1 - k) + 2;
       g.beginPath(); g.arc(cx, cy, s.range * 0.7, PL.facing > 0 ? -1.2 + k : Math.PI + 1.2 - k, PL.facing > 0 ? 0.9 : Math.PI - 0.9, PL.facing < 0); g.stroke();
     }
-    if (W.laser > 0) {
-      const y = GY - PL.alt - 26, x0 = PL.x + PL.facing * 16, len = PL.facing > 0 ? cx + E.VW - x0 + 20 : cx - x0 - 20;
-      g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba(G.pal(clock).glow, 0.35); g.fillRect(x0, y - 12, len, 24);
+    for (const v of W.vortices || []) { // tourbillon : spirale violette au sol
+      const k = Math.min(1, v.t / 0.3, (v.dur - v.t) / 0.2 + 0.2);
+      g.save(); g.translate(v.x, GY - 40); g.globalAlpha = 0.85 * k; g.strokeStyle = '#b44dff'; g.lineWidth = 3;
+      for (let r = 0; r < 3; r++) { g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i * 0.35 + clock * (6 + r) + r * 2, rr = 4 + i * (1.6 + r * 0.4); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.6); } g.stroke(); }
+      glowAt(g, '#b44dff', 0, 0, 70, 0.5 * k); g.restore();
+    }
+    for (const p of PLS) if (p.laser > 0 && !p.dead) {
+      const y = GY - p.alt - 26, x0 = p.x + p.facing * 16, len = p.facing > 0 ? cx + E.VW - x0 + 20 : cx - x0 - 20;
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba((p.pal ? p.pal(clock) : G.pal(clock)).glow, 0.35); g.fillRect(x0, y - 12, len, 24);
       g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x0, y - 2, len, 4); g.globalCompositeOperation = 'source-over';
     }
     E.drawFx(g);
@@ -1262,6 +1300,17 @@
     }
   }
   // Poses du héros validé : repos, marche (4 images), surprise quand il est touché. Rien n'est redessiné.
+  // Aventure : arme dans la main du héros (plus grand que les coursiers : 58 px × 1,15), devant le buste, à hauteur de la
+  // taille ; elle suit la course, se lève pour tirer et en saut. Valeurs en unités du jeu, depuis les pieds.
+  const heroGrip = (st, clock, runT) => {
+    const bob = st === 'run' ? Math.sin((runT || 0) * 1.6) * 1.5 : st === 'idle' ? Math.sin(clock * 3) * 0.6 : 0;
+    if (st === 'attack') return { x: 16, y: 37, r: 0, s: 21, hand: true };
+    if (st === 'jump' || st === 'fall') return { x: 13, y: 38, r: -0.25, s: 21, hand: true };
+    if (st === 'hurt') return { x: 11, y: 34, r: 0.35, s: 21, hand: true };
+    if (st === 'victory') return { x: 10, y: 46, r: -1.1, s: 21, hand: true };
+    return { x: 13, y: 34 + bob, r: 0.1, s: 21, hand: true };
+  };
+  Bt.heroGrip = heroGrip;
   function drawHero(g, pose, y, clock) {
     const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'run' || st === 'slide' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(clock * 2) % 2);
     const P = LR.Pixel, img = P.image('heros:' + name, () => LR.Hero.body(name));
@@ -1280,18 +1329,26 @@
   function drawTag(g, p) {
     const y = E.GY - p.alt;
     g.fillStyle = p.ally ? '#ffb13e' : '#4dffb8'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(p.name || 'Toi', p.x, y - 66);
-    if (p.dead && p.reviveT > 0) { g.strokeStyle = '#4dffb8'; g.lineWidth = 4; g.beginPath(); g.arc(p.x, y - 30, 26, -Math.PI / 2, -Math.PI / 2 + (p.reviveT / REVIVE.time) * Math.PI * 2); g.stroke(); }
-    else if (p.dead) { g.fillStyle = '#ff3e8a'; g.fillText('À TERRE', p.x, y - 50); }
+    if (p.dead) { g.fillStyle = '#ff3e8a'; g.fillText('EN ATTENTE', p.x, y - 50); }
   }
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
-    const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 && !(PL.slideK > 0.5) ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.slideK > 0.08 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
-    const pose = { st, slideK: PL.slideK || 0, weapon: melee() || (W.director && W.director.hero) ? null : W.weapon, aim: PL.aim || 0, recoil: PL.recoil || 0, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
+    const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.dashT > 0 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
+    const pose = { st, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
     // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
-    if (W.director && W.director.hero && LR.Hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
-    // L'arme est tenue par les bras du personnage (E.drawChar : prise selon l'arme, visée, recul).
+    const hero = W.director && W.director.hero && LR.Hero;
+    if (hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
+    // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
+    if (!melee() && !PL.dead && st !== 'slide') {
+      const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0, hp = hero || (G.mods.ch && G.mods.ch.kind === 'hero') ? heroGrip(st, clock, PL.runT) : { x: 15, y: 20, r: 0, s: 22 };
+      g.save(); g.translate(PL.x + PL.facing * (hp.x - kick), y - hp.y); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03);
+      if (w.col) glowAt(g, w.col, 0, 0, 14, 0.6);
+      E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, hp.s);
+      if (hp.hand) { g.fillStyle = '#6a4030'; g.beginPath(); g.arc(-hp.s * 0.18, hp.s * 0.2, 2.6, 0, Math.PI * 2); g.fill(); } // la main du héros sur la poignée
+      g.restore();
+    }
     const cy = y - 24;
     if (W.shield > 0) { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); }
     if (W.hyper > 0) glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5);

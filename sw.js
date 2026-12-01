@@ -1,7 +1,7 @@
 /* Luma Rush — service worker : tout le jeu est mis en cache à l'installation, puis servi hors ligne.
    À chaque nouvelle version du jeu, changer VERSION (et le ?v= de index.html) pour que les joueurs reçoivent la mise à jour. */
 'use strict';
-const VERSION = 'luma-rush-3.6';
+const VERSION = 'luma-rush-4.1';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/input-core.js', 'js/controls.js', 'js/profile.js', 'js/data.js', 'js/build.js', 'js/engine.js', 'js/progress.js', 'js/session.js', 'js/bosses.js', 'js/maps.js', 'js/camera.js', 'js/status.js', 'js/worlds.js', 'js/pixel.js', 'js/battle-hud.js', 'js/transfer.js', 'js/worlds/foret-art.js', 'js/worlds/foret.js', 'js/worlds/volcan-art.js', 'js/worlds/volcan.js', 'js/worlds/glace-art.js', 'js/worlds/glace.js', 'js/worlds/manoir-art.js', 'js/worlds/manoir.js', 'js/art/hero.js', 'js/art/bureau.js', 'js/aventure.js', 'js/aventure-mac.js', 'js/aventure-boss.js', 'js/coop.js', 'js/run.js', 'js/battle.js', 'js/lang-en.js', 'js/i18n.js', 'js/config.js', 'js/online.js', 'js/feedback.js', 'js/update.js', 'js/ui.js',
@@ -32,7 +32,9 @@ self.addEventListener('activate', e => {
 // On ne lit que le cache de SA version : une version en attente ne doit jamais se mélanger à celle qui tourne.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (/\/(salle|relais)(\/|$)/.test(url.pathname)) return; // salle de coop : toujours en direct, jamais en cache
   e.respondWith(caches.open(VERSION).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
     if (res.ok && res.type === 'basic') c.put(req, res.clone());
     return res;

@@ -20,7 +20,7 @@ const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [568, 320], [667,
     await c.run(`const s = LR.P.save; s.flags.pseudoChosen = true; s.flags.pseudoOk = true; s.profile.name = 'Testeur'; s.stats.games = 3; s.seenVersion = LR.D.VERSION; s.resume = null; LR.P.persist(); return 1;`);
     for (const [w, h] of SIZES) {
       await screen(w, h); await c.go(server.url); await sleep(600);
-      await c.run(`LR.P.save.resume = null; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('startBtn')}.click(); window.keep = setInterval(() => { const P = LR.Battle.player(); P.hp = P.maxHp; P.inv = Math.max(P.inv, 0.5); }, 80); return 1;`);
+      await c.run(`LR.P.save.resume = null; LR.P.save.opts.tutoBattle = true; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('startBtn')}.click(); window.keep = setInterval(() => { const P = LR.Battle.player(); P.hp = P.maxHp; P.inv = Math.max(P.inv, 0.5); }, 80); return 1;`);
       await c.until("LR.UI.state() === 'play'", 'en jeu');
       await sleep(2000);
       await c.run(`const W = LR.Battle.get(), P = LR.Battle.player(); W.phase = 'preview'; W.queue = []; W.enemies.length = 0; W.level = Object.assign({}, W.level, { blocks: [], bounce: [], hazards: [] }); /* commandes mesurées sans relief */ P.x = 1100; P.vx = 0; LR.B.clear(); return 1;`); await sleep(700);
@@ -82,7 +82,7 @@ const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [568, 320], [667,
     await c.run(`LR.UI.go('settings'); await new Promise(r => setTimeout(r, 200)); ${$('assistChk')}.click(); ${$('floatChk')}.click(); return 1;`);
     await c.reload(); await sleep(600);
     assert.deepEqual(await c.run('return [LR.P.save.opts.assist, LR.P.save.opts.floatStick];'), [false, false]);
-    await c.run(`LR.P.save.resume = null; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('startBtn')}.click(); await new Promise(r => setTimeout(r, 600)); return 1;`);
+    await c.run(`LR.P.save.resume = null; LR.P.save.opts.tutoBattle = true; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('startBtn')}.click(); await new Promise(r => setTimeout(r, 600)); return 1;`);
     assert.equal(await c.run("return document.querySelectorAll('#touchBattle .tc-zone').length;"), 0, 'joystick fixe');
     step('réglages : visée assistée et joystick flottant désactivables, choix conservé après rechargement');
     assert.deepEqual(c.errors, []);

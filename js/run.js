@@ -279,6 +279,11 @@
       else if (id === 'magnet') R.power.magnet = Math.max(R.power.magnet, sl.dur);
       else if (id === 'laser') { R.laser = sl.dur; E.sfx('laser'); }
       else if (id === 'drone') R.drone = sl.dur;
+      else if (id === 'cryo') { // RUN : les tirs du boss disparaissent, il attend ; les obstacles mobiles se figent
+        E.sfx('power'); E.emit(PX, GY - PL.alt - 22, 1, { c: '#9fe6ff', life: 0.5, size: 300, kind: 2 });
+        B.hz.length = 0; if (R.boss) R.boss.atkT = (R.boss.atkT || 0) + 1.5; R.frozenT = sl.dur + 1;
+      }
+      else if (id === 'vortex') { R.vortex = { x: PX + 260, t: sl.dur }; E.sfx('windup'); }
       else if (id === 'bomb') {
         E.sfx('boom'); E.shake(10, 0.4); E.flash = 0.3;
         E.emit(PX, GY - PL.alt - 22, 1, { c: '#ff9f1c', life: 0.5, size: 320, kind: 2 });
@@ -372,9 +377,15 @@
 
   function moveEntities(dt, dx) {
     const r = R, PX = E.PX, GY = E.GY;
+    if (r.frozenT > 0) r.frozenT -= dt; // Onde de givre : les obstacles mobiles se figent
+    if (r.vortex) { // Puits gravitationnel : il défile avec le décor et avale les obstacles qui l'atteignent
+      const v = r.vortex; v.x -= dx; v.t -= dt;
+      for (const o of r.obs) if (!o.dead && Math.abs(o.x - v.x) < 70) smash(o, true);
+      if (v.t <= 0 || v.x < -120) r.vortex = null;
+    }
     for (let i = r.obs.length - 1; i >= 0; i--) {
       const o = r.obs[i];
-      o.x -= dx + (PL.dead ? 0 : (o.d.vx || 0) * dt); o.t += dt;
+      o.x -= dx + (PL.dead || r.frozenT > 0 ? 0 : (o.d.vx || 0) * dt); o.t += dt;
       if (o.d.bob) o.y = o.d.y + o.d.bob * (0.5 + 0.5 * Math.sin(o.t * 3 + o.ph));
       if (o.d.wave) o.y = o.d.y + o.d.wave * Math.sin(o.t * 4 + o.ph);
       if (o.type === 'rock' && !o.dead && Math.random() < dt * 25) E.emit(o.x + rand(8, 28), GY - rand(8, 22), 1, { c: HZ2, sp: 40, life: 0.6, size: 7, g: -120, w: true });
@@ -547,6 +558,7 @@
     B.drawHazards(g, clock);
     if (!PL.dead || PL.deadT < 0.05) drawPlayer(g);
     drawShots(g);
+    if (R.vortex) { const v = R.vortex; g.save(); g.translate(v.x, GY - 60); g.strokeStyle = '#b44dff'; g.lineWidth = 3; for (let k = 0; k < 3; k++) { g.beginPath(); for (let j = 0; j <= 30; j++) { const a = j * 0.35 + E.clock * (6 + k) + k * 2, rr = 4 + j * (1.8 + k * 0.4); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.7); } g.stroke(); } g.restore(); }
     E.drawFx(g);
     const dark = (r.event && r.event.id === 'dark') || (r.boss && r.boss.dark && r.boss.state === 'fight');
     if (dark) drawDark(g);

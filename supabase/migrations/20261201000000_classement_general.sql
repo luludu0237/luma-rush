@@ -1,12 +1,13 @@
 -- Luma Rush : classement général (tous les joueurs). Script ADDITIF, non appliqué : à exécuter par le propriétaire.
 -- Il réutilise les meilleurs scores déjà protégés par le classement entre amis (luma.scores : ticket de partie à usage
--- unique, durée mesurée par le serveur, bornes de vraisemblance). Personne n'y apparaît sans l'avoir accepté.
+-- unique, durée mesurée par le serveur, bornes de vraisemblance). Tout joueur ayant un profil y apparaît par défaut (4.1) ;
+-- il peut s'en retirer à tout moment (Réglages), et son choix s'applique aussitôt.
 -- Limite honnête : sans compte confirmé, l'identité est l'identité invitée de l'appareil ; un tricheur patient peut
 -- encore produire un score vraisemblable. Le classement est donc annoncé « non garanti » et le propriétaire peut masquer un joueur.
 
 create table luma.world_opt (
   user_id uuid primary key references luma.players(user_id) on delete cascade,
-  visible boolean not null default false, -- accord du joueur pour apparaître
+  visible boolean not null default true, -- false : le joueur s'est retiré du classement
   hidden boolean not null default false,  -- masqué par le propriétaire (modération)
   updated_at timestamptz not null default now()
 );
@@ -18,7 +19,7 @@ create function public.lr_world_optin(p_visible boolean) returns void language p
 declare u uuid := luma.uid();
 begin
   if not exists (select 1 from luma.players where user_id = u) then raise exception 'profil_requis'; end if;
-  insert into luma.world_opt(user_id, visible) values (u, coalesce(p_visible, false))
+  insert into luma.world_opt(user_id, visible) values (u, coalesce(p_visible, true))
   on conflict (user_id) do update set visible = excluded.visible, updated_at = now();
 end $$;
 
@@ -31,14 +32,14 @@ begin
   return (with ranked as (
       select s.user_id, p.name, p.avatar, s.score, s.dist, s.wave, s.kills, s.updated_at,
         row_number() over (order by case when p_mode = 'battle' then s.wave else 0 end desc, s.score desc, s.updated_at asc, s.user_id) as rank
-      from luma.scores s join luma.players p on p.user_id = s.user_id join luma.world_opt o on o.user_id = s.user_id
-      where s.mode = p_mode and o.visible and not o.hidden)
+      from luma.scores s join luma.players p on p.user_id = s.user_id left join luma.world_opt o on o.user_id = s.user_id
+      where s.mode = p_mode and coalesce(o.visible, true) and not coalesce(o.hidden, false))
     select json_build_object(
       'total', (select count(*) from ranked),
       'rows', coalesce((select json_agg(json_build_object('rank', rank, 'name', name, 'avatar', avatar, 'score', score, 'dist', dist, 'wave', wave, 'kills', kills, 'me', user_id = u) order by rank)
         from ranked where rank > pg * 50 and rank <= pg * 50 + 50), '[]'::json),
       'me', (select json_build_object('rank', rank, 'score', score, 'wave', wave) from ranked where user_id = u),
-      'visible', coalesce((select visible from luma.world_opt where user_id = u), false)));
+      'visible', coalesce((select visible from luma.world_opt where user_id = u), true)));
 end $$;
 
 -- Modération : le propriétaire (luma.owners, migration des signalements) masque ou réaffiche un joueur.

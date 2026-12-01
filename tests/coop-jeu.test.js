@@ -61,18 +61,21 @@ t('attaques de l’ami : ses tirs partent chez l’hôte et blessent les ennemis
   assert.ok(g.Gb.get().enemies[0].hp < 400, 'l’ami voit les dégâts');
 });
 
-t('mort et réanimation : un joueur à terre n’arrête pas la partie ; rester près de lui 1,5 s le relève ; seul « tous à terre » termine', () => {
-  const g = pair(); let over = 0; g.host.LR.UI.onDeath = () => { over++; }; g.host.LR.G.trySecond = () => false; // pas de seconde chance ici
+t('mort (4.1) : le mort attend la vague suivante (pas de réanimation sur place), chacun est prévenu ; morts quasi simultanées : une seule fin', () => {
+  const g = pair(); let over = 0; const notes = []; g.host.LR.UI.onDeath = () => { over++; }; g.host.LR.G.trySecond = () => false;
+  g.host.LR.UI.coopDeath = (name, self) => notes.push(['hôte', name, self]); g.guest.LR.UI.coopDeath = (name, self) => notes.push(['ami', name, self]);
   g.ally.inv = 0; g.H.as(g.ally, () => { g.ally.hp = 1; }); g.ally.x = 600; g.host.PL.x = 100;
   g.host.W.enemies.push(foe(600)); g.tick(30);
-  assert.ok(g.ally.dead, 'allié à terre'); assert.equal(over, 0, 'la partie continue');
+  assert.ok(g.ally.dead, 'allié mort'); assert.equal(over, 0, 'la partie continue');
   Object.assign(g.host.W, { queue: ['scarab'], spawnT: 999 }); g.host.W.enemies.length = 0; g.tick(5); // la vague continue (un ennemi en attente)
-  assert.ok(g.Gb.players()[1].dead, 'l’ami se voit à terre');
+  assert.ok(g.Gb.players()[1].dead, 'l’ami se voit mort');
+  assert.deepEqual(notes.filter(n => n[0] === 'hôte'), [['hôte', g.ally.name, false]], 'l’hôte : « [Nom] est mort »');
+  assert.deepEqual(notes.filter(n => n[0] === 'ami'), [['ami', g.ally.name, true]], 'l’ami : « Vous êtes mort » ' + JSON.stringify(notes));
   g.host.PL.x = g.ally.x; g.tick(100);
-  assert.ok(!g.ally.dead && g.ally.hp === Math.ceil(g.ally.maxHp / 2), 'réanimé à mi-vie');
+  assert.ok(g.ally.dead, 'rester à côté ne le relève plus : il attend la vague suivante');
   g.host.W.queue = [];
-  // Les deux à terre : fin de partie, une seule fois.
-  for (const p of g.H.players()) { p.inv = 0; p.hp = 1; }
+  // Les deux meurent presque en même temps : fin de partie une seule fois.
+  g.H.revive(g.ally, 'x'); for (const p of g.H.players()) { p.inv = 0; p.hp = 1; }
   g.host.W.enemies.push(foe(g.host.PL.x), foe(g.host.PL.x + 2)); g.tick(30);
   assert.ok(g.H.players().every(p => p.dead)); assert.equal(over, 1);
 });
@@ -82,7 +85,8 @@ t('fin de vague : un joueur resté à terre revient de lui-même, avec son équi
   Object.assign(g.host.W, { wave: 2, phase: 'fight', queue: [] }); g.ally.inv = 0; g.ally.hp = 1; g.ally.x = 500;
   g.host.W.enemies.push(foe(500)); g.tick(20); assert.ok(g.ally.dead);
   g.host.W.enemies.length = 0; g.tick(5);
-  assert.ok(!g.ally.dead && g.ally.weapon.id === 'smg', 'de retour à la fin de la vague');
+  assert.ok(!g.ally.dead && g.ally.weapon.id === 'smg' && g.ally.hp === g.ally.maxHp, 'de retour à la fin de la vague, PV au complet, même arme');
+  g.tick(30); assert.ok(!g.ally.dead, 'une seule réapparition : rien ne se rejoue');
 });
 
 t('effets : les textes et sons joués chez l’hôte sont rejoués chez l’ami', () => {

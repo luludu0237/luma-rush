@@ -44,6 +44,13 @@
   };
 
   // ───────────── Salle (serveur local, tools/salle.js) ─────────────
+  // Une salle répond-elle à cette adresse, et sait-elle relayer la partie ? (lecture seule, rien n'est envoyé)
+  Co.probe = async (base, fetchFn) => {
+    try { const r = await fetchFn(String(base).replace(/\/$/, '') + '/salle', { cache: 'no-store' }); const d = await r.json(); return { ok: !!d.ok, relay: !!d.relais }; }
+    catch (e) { return { ok: false, relay: false }; }
+  };
+  // Code tapé ou collé : espaces, tirets et minuscules tolérés.
+  Co.cleanCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   Co.room = (base, fetchFn) => {
     const r = { base: base.replace(/\/$/, ''), code: null, id: null, key: null };
     const call = async (path, body) => {
@@ -53,7 +60,7 @@
       return data;
     };
     r.create = async () => { const d = await call('/salle'); Object.assign(r, { code: d.code, id: d.id, key: d.key }); return r; };
-    r.join = async c => { const cc = String(c || '').trim().toUpperCase(); if (!Co.CODE.test(cc)) throw Object.assign(new Error('code'), { code: 'code_invalide' }); const d = await call(`/salle/${cc}/rejoindre`); Object.assign(r, { code: cc, id: d.id, key: d.key }); return r; };
+    r.join = async c => { const cc = Co.cleanCode(c); if (!Co.CODE.test(cc)) throw Object.assign(new Error('code'), { code: 'code_invalide' }); const d = await call(`/salle/${cc}/rejoindre`); Object.assign(r, { code: cc, id: d.id, key: d.key }); return r; };
     r.send = (type, data) => call(`/salle/${r.code}/message`, { id: r.id, key: r.key, type, data });
     r.poll = () => call(`/salle/${r.code}/boite`, { id: r.id, key: r.key });
     r.rejoin = (c, id, key) => { Object.assign(r, { code: c, id, key }); return call(`/salle/${c}/retour`, { id, key }); };
@@ -67,7 +74,7 @@
     const r = { code: null, id: null, online: true };
     const call = (fn, args) => client.rpc(fn, args).catch(e => { throw Object.assign(new Error(e.code || e.message), { code: e.code || e.message }); });
     r.create = async () => { r.code = await call('lr_coop_create', {}); r.id = 'h'; return r; };
-    r.join = async c => { const cc = String(c || '').trim().toUpperCase(); if (!Co.CODE.test(cc)) throw Object.assign(new Error('code'), { code: 'code_invalide' }); r.id = await call('lr_coop_join', { p_code: cc }); r.code = cc; return r; };
+    r.join = async c => { const cc = Co.cleanCode(c); if (!Co.CODE.test(cc)) throw Object.assign(new Error('code'), { code: 'code_invalide' }); r.id = await call('lr_coop_join', { p_code: cc }); r.code = cc; return r; };
     r.rejoin = async c => { r.code = c; r.id = await call('lr_coop_join', { p_code: c }); };
     r.send = (type, data) => call('lr_coop_send', { p_code: r.code, p_type: type, p_data: data == null ? null : data });
     r.poll = async () => { const x = await call('lr_coop_poll', { p_code: r.code }); return { messages: (x.messages || []).map(m => ({ type: m.type, data: m.data })), players: x.players }; };
@@ -101,6 +108,34 @@
     // Message rapide (déjà en texte) : s'il se perd, le suivant le remplace.
     link.stream = text => { const ch = link.fast && link.fast.readyState === 'open' ? link.fast : null; if (ch && ch.bufferedAmount < 256 * 1024) try { ch.send(text); } catch (e) { /* liaison en train de se fermer */ } };
     link.close = () => { try { link.send({ t: 'quitter' }); pc.close(); } catch (e) { /* déjà fermée */ } };
+    return link;
+  };
+
+  // ───────────── Relais par le serveur de salle (WebSocket) ─────────────
+  // Même interface que la liaison directe. Sur un Wi-Fi, il passe là où WebRTC échoue parfois (adresses masquées des
+  // téléphones) ; le serveur annonce la présence de l'autre joueur (« _paire ») et se reconnecte seul après une coupure.
+  Co.relay = (room, WS, onMessage, onState) => {
+    const url = room.base.replace(/^http/, 'ws') + '/relais?code=' + encodeURIComponent(room.code) + '&id=' + encodeURIComponent(room.id) + '&key=' + encodeURIComponent(room.key);
+    const link = { relay: true, pc: null, open: false };
+    let ws = null, closed = false, tries = 0;
+    const connect = () => {
+      ws = new WS(url);
+      ws.onopen = () => { tries = 0; };
+      ws.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+        if (m && m.t === '_paire') { if (m.v && !link.open) { link.open = true; onState('ouvert'); } else if (!m.v && link.open) { link.open = false; onState('ferme'); } return; }
+        onMessage(m);
+      };
+      ws.onclose = () => { if (link.open) { link.open = false; onState('ferme'); } if (!closed) setTimeout(() => { if (!closed) connect(); }, Math.min(4000, 400 * ++tries)); };
+      ws.onerror = () => {};
+    };
+    connect();
+    const ok = () => link.open && ws && ws.readyState === 1;
+    link.send = msg => { if (ok()) try { ws.send(JSON.stringify(msg)); } catch (e) { /* fermeture en cours */ } };
+    link.stream = text => { if (ok() && ws.bufferedAmount < 256 * 1024) try { ws.send(text); } catch (e) { /* fermeture en cours */ } };
+    link.handle = async () => {}; // pas de négociation : le serveur relie les deux joueurs
+    link.drop = () => { closed = true; try { ws.close(); } catch (e) { /* déjà fermé */ } }; // sans prévenir l'autre (reconnexion)
+    link.close = () => { link.send({ t: 'quitter' }); link.drop(); };
     return link;
   };
 

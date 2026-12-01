@@ -78,7 +78,7 @@ const cachesNow = "return (await caches.keys()).filter(k => k.startsWith('luma-r
 
     // 5. Mise à jour suivante : jamais pendant une partie, proposée au menu.
     server.root = future;
-    await c.run("document.getElementById('battleBtn').click(); await new Promise(r => setTimeout(r, 200)); document.getElementById('startBtn').click(); await new Promise(r => setTimeout(r, 500)); window.__partie = 1; await (await navigator.serviceWorker.getRegistration()).update(); return 1;");
+    await c.run("LR.P.save.opts.tutoBattle = true; document.getElementById('battleBtn').click(); await new Promise(r => setTimeout(r, 200)); document.getElementById('startBtn').click(); await new Promise(r => setTimeout(r, 500)); window.__partie = 1; await (await navigator.serviceWorker.getRegistration()).update(); return 1;");
     await c.until('!!(await navigator.serviceWorker.getRegistration()).waiting', 'nouvelle version en attente', 40000);
     await c.sleep(1500);
     assert.deepEqual(await c.run('return [window.__partie, LR.UI.state(), LR.D.VERSION];'), [1, 'play', NEW], 'la partie continue, sans rechargement');

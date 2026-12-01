@@ -14,14 +14,12 @@ set role anon;
 select t_denied('select public.lr_world_board(''battle'')', 'permission denied');
 reset role; set role authenticated;
 select t_as('a');
-select t_ok((lr_world_board('battle')->>'visible')::boolean = false, 'personne n’apparaît sans son accord');
-select t_ok(json_array_length(lr_world_board('battle')->'rows') = 0, 'classement vide tant que personne n’a accepté');
-select lr_world_optin(true);
-select t_as('b'); select lr_world_optin(true);
-select t_as('c'); select lr_world_optin(true);
+select t_ok((lr_world_board('battle')->>'visible')::boolean = true, 'inscrit par défaut');
+select t_ok(json_array_length(lr_world_board('battle')->'rows') = 4, 'tous les joueurs avec un profil apparaissent par défaut');
+select t_as('e'); select lr_world_optin(false); -- Eve se retire
 select t_as('d'); select t_denied('select public.lr_world_optin(true)', 'profil_requis');
 select t_as('a');
-select t_ok((select string_agg(r->>'name' || ':' || (r->>'rank'), ',') from json_array_elements(lr_world_board('battle')->'rows') r) = 'Chloé:1,Bob_é:2,Alice:3', 'BATTLE : vague d’abord ; égalité départagée par l’ancienneté ; Eve (sans accord) absente');
+select t_ok((select string_agg(r->>'name' || ':' || (r->>'rank'), ',') from json_array_elements(lr_world_board('battle')->'rows') r) = 'Chloé:1,Bob_é:2,Alice:3', 'BATTLE : vague d’abord ; égalité départagée par l’ancienneté ; Eve (retirée) absente aussitôt');
 select t_ok((lr_world_board('battle')->'me'->>'rank')::int = 3 and (lr_world_board('battle')->>'total')::int = 3, 'ma position et le total');
 select t_ok((select bool_or((r->>'me')::boolean) from json_array_elements(lr_world_board('battle')->'rows') r), 'ma ligne est signalée');
 select t_ok(json_array_length(lr_world_board('run')->'rows') = 1, 'RUN séparé du BATTLE');

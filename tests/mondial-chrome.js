@@ -56,19 +56,26 @@ function api(req, res) {
     await c.until(`/classés/.test(${$('worldStatus')}.textContent) || /profil/.test(${$('worldStatus')}.textContent)`, 'classement chargé', 15000);
     const first = await c.run(`return { st: ${$('worldStatus')}.textContent, rows: [...document.querySelectorAll('#worldTable tr')].slice(1, 4).map(r => r.textContent), n: document.querySelectorAll('#worldTable tr').length - 1, opt: ${$('worldOpt')}.checked };`);
     assert.equal(first.n, 50, 'page de 50'); assert.ok(first.st.includes('59 joueurs'), first.st); assert.ok(first.rows[0].startsWith('1Joueur 60'), JSON.stringify(first.rows));
-    assert.ok(!JSON.stringify(first).includes('Joueur 59'), 'joueur masqué absent'); assert.equal(first.opt, false);
+    assert.ok(!JSON.stringify(first).includes('Joueur 59'), 'joueur masqué absent'); assert.equal(first.opt, true, 'inscrit par défaut (4.1)');
     step(`classement général lu dans le jeu : 59 joueurs (1 masqué), page de 50, meilleur en tête`);
     // Page suivante, puis apparition du joueur : son profil est créé, il accepte, et il voit sa position.
     await c.run(`${$('worldNext')}.click(); return 1;`); await sleep(300);
     await c.until(`document.querySelectorAll('#worldTable tr').length === 10`, 'page 2', 10000);
     step('page suivante : les 9 derniers');
     await c.run('await LR.Online.profileSync(); return 1;');
-    await c.run(`${$('worldOpt')}.click(); return 1;`);
-    await c.until(`${$('worldOpt')}.checked && /classés/.test(${$('worldStatus')}.textContent)`, 'accord', 15000);
+    await c.run(`${$('worldRefresh')}.click(); return 1;`);
+    await c.until(`${$('worldOpt')}.checked && /classés/.test(${$('worldStatus')}.textContent)`, 'inscrit par défaut', 15000);
     assert.equal(await c.run(`return ${$('worldMe')}.textContent;`), '', 'pas encore de score BATTLE : pas de position');
     db(`insert into luma.scores select user_id, 'battle', 5000, 0, 30, 100, now() from luma.players where name = 'Testeur'`);
     await c.run(`${$('worldRefresh')}.click(); return 1;`);
     await c.until(`/Ta position : 31e · vague 30/.test(${$('worldMe')}.textContent)`, 'position', 15000);
+    step('nouveau joueur classé par défaut, sans rien cocher : 31e');
+    // Retrait depuis Réglages → Classement : appliqué aussitôt sur le serveur.
+    await c.run(`LR.UI.go('settings'); await new Promise(r => setTimeout(r, 200)); const k = ${$('worldChk')}; if (!k.checked) throw new Error('case non cochée par défaut'); k.click(); return 1;`);
+    await c.until(`/n’apparais plus/.test(${$('worldChkNote')}.textContent)`, 'retrait envoyé', 15000);
+    await c.run(`LR.UI.go('board'); await new Promise(r => setTimeout(r, 200)); [...document.querySelectorAll('#boardViews button')].find(b => /MONDIAL/.test(b.textContent)).click(); return 1;`);
+    await c.until(`/59 joueurs/.test(${$('worldStatus')}.textContent) && ${$('worldMe')}.textContent === '' && !${$('worldOpt')}.checked`, 'retiré du classement', 15000);
+    step('Réglages → décoché : retiré aussitôt (59 joueurs, plus de position)');
     const over = await c.run("const r = document.getElementById('board'); return r.scrollWidth - r.clientWidth;");
     assert.equal(over, 0, 'aucun débordement sur 390 px');
     await c.shot(path.join(SHOTS, 'mondial.png'));

@@ -2,15 +2,20 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '3.6.0';
+  const VERSION = '4.1.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.0-foret';
+  const NEWS_ID = '4.1-coop';
   const NEWS_GROUPS = ['Nouveautés', 'Armes et équipement', 'Jeu et combats', 'Corrections', 'Visuel et interface'];
   const NEWS = [
+    { g: 0, icon: 'rpg:33', title: 'COOP à deux', text: 'Bouton COOP (menu et Battle Mode) : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Un joueur mort revient à la vague suivante. Marche aussi depuis l’icône installée.' },
+    { g: 0, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
+    { g: 1, icon: 'v:cryo', title: '2 nouvelles compétences', text: 'Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.' },
+    { g: 2, icon: 'rpg:61', title: 'Contrôles et tutoriel', text: 'RUN : nouveau mode « glisser le doigt » (Réglages). Un tutoriel du Battle Mode, à revoir dans Réglages → Aide. La Banquise est rééquilibrée.' },
+    { g: 2, icon: 'rpg:19', title: 'Sauvegarde en un code', text: 'Réglages : « Copier mon code de sauvegarde », puis « Restaurer avec un code » sur n’importe quel appareil.' },
     { g: 0, icon: 'foret:ronceux:walk0', title: 'La Forêt des Murmures', text: 'Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.' },
     { g: 0, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
     { g: 0, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
@@ -168,12 +173,16 @@
     { id: 'spectre', name: 'Spectre', rarity: 'mythic', kind: 'vector', price: null, req: { secret: 'konami' }, secret: true, attack: 'ranged', hp: 5, speed: 1,
       desc: 'Personne ne sait d’où il vient. Certains disent : d’un vieux code.', perk: { id: 'phase', val: 0.2, text: 'Spectral : esquive rechargée 20 % plus vite, traînée spectrale' },
       col: { body: '#e9f2ff', body2: '#7c8cff', glow: '#bcd0ff' } },
+    // Récompense de l'Aventure : le héros du « Dernier Commit », jouable partout une fois l'Aventure terminée.
+    { id: 'luckenson', name: 'Luckenson', rarity: 'mythic', kind: 'hero', price: null, req: { adventure: 'fork' }, attack: 'ranged', hp: 6, speed: 1.05,
+      desc: 'Le créateur de Luma Rush, revenu de la faille avec tous ses fragments.', perk: { id: 'debug', val: 0.15, text: 'Créateur : dégâts +15 %, recharge des compétences −10 %' },
+      col: { body: '#2b2b33', body2: '#e8e8ee', glow: '#4dffb8' } },
   ];
 
   // Style de jeu de chaque personnage, et type de relique avec lequel il a le plus d'affinité (+30 % sur cette relique).
   const STYLES = {
     luma: ['Polyvalent', 'cd'], pixel: ['Tireur', 'coins'], striker: ['Duelliste', 'speed'], bastion: ['Rempart', 'shield'], kael: ['Bretteur', 'dmg'],
-    volt: ['Technicien', 'cd'], nova: ['Offensif', 'dmg'], ossian: ['Increvable', 'hp'], nocturne: ['Voltigeur', 'speed'], spectre: ['Insaisissable', 'xp'],
+    volt: ['Technicien', 'cd'], nova: ['Offensif', 'dmg'], ossian: ['Increvable', 'hp'], nocturne: ['Voltigeur', 'speed'], spectre: ['Insaisissable', 'xp'], luckenson: ['Créateur', 'dmg'],
   };
   const AFFINITY_BONUS = 0.3;
   // Synergies : deux reliques complémentaires, ou un personnage à distance avec son arme favorite.
@@ -241,6 +250,9 @@
     { id: 'magnet', name: 'Aimant', price: 500, icon: 'v:magnet', dur: 8, cd: 20, up: 'magnet', desc: 'Attire les éclats et bonus proches.' },
     { id: 'second', name: 'Seconde chance', price: 1500, icon: 'gun:0,0', dur: 0, cd: 0, uses: 1, passive: true, desc: 'Survis une fois à un coup fatal (1 fois par partie, automatique).' },
     { id: 'drone', name: 'Drone protecteur', price: 1300, icon: 'v:drone', dur: 12, cd: 30, up: 'drone', desc: 'Un drone t’accompagne et tire sur les dangers.' },
+    // 4.1 : contrôle de foule (absent jusque-là : rien ne figeait ni ne regroupait les ennemis).
+    { id: 'cryo', name: 'Onde de givre', price: 1200, icon: 'v:cryo', dur: 2, cd: 24, up: 'laser', desc: 'Fige les ennemis proches 2 s, puis les ralentit ; efface les tirs ennemis autour de toi. Un boss retarde son attaque.' },
+    { id: 'vortex', name: 'Puits gravitationnel', price: 1400, icon: 'v:vortex', dur: 3, cd: 26, up: 'laser', desc: 'Un tourbillon devant toi aspire les ennemis au sol et les blesse pendant 3 s : idéal avec les armes à explosion.' },
   ];
   const UPGRADES = [
     { id: 'shield', name: 'Bouclier longue durée', desc: '+0,8 s de bouclier par niveau', max: 5, base: 220 },
@@ -353,7 +365,7 @@
       first: { loot: 'legendary' }, coins: 600, lore: 'La forêt l’a fait pousser pour garder ce que la faille voulait lui voler.' },
     { id: 'colosse', name: 'COLOSSE DE LAVE', title: 'Gardien du cratère', weight: 0, minKills: 0, hp: 1700, runHp: 16, col: '#ff6a1f', col2: '#ffd34d', world: true,
       first: { loot: 'legendary' }, coins: 800, lore: 'La faille a réveillé la montagne ; elle s’est levée pour la refermer, et n’a jamais su s’arrêter.' },
-    { id: 'titan', name: 'TITAN DU GIVRE', title: 'Gardien du col', weight: 0, minKills: 0, hp: 2300, runHp: 18, col: '#7df9ff', col2: '#ffffff', world: true,
+    { id: 'titan', name: 'TITAN DU GIVRE', title: 'Gardien du col', weight: 0, minKills: 0, hp: 2000, runHp: 18, col: '#7df9ff', col2: '#ffffff', world: true,
       first: { loot: 'legendary' }, coins: 1000, lore: 'Endormi sous la banquise depuis le premier hiver ; la faille l’a réveillé en plein rêve.' },
     { id: 'roiombres', name: 'ROI DES OMBRES', title: 'Maître du manoir', weight: 0, minKills: 0, hp: 2900, runHp: 20, col: '#b44dff', col2: '#ff5df0', world: true,
       first: { loot: 'mythic' }, coins: 1300, lore: 'Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.' },
@@ -556,13 +568,13 @@
     const out = {
       ch, affinity,
       hp: ch.hp + m.hp + (is('tank') ? 2 : 0) + (is('blade') ? 1 : 0),
-      dmg: 1 + m.dmg / 100 + (is('power') ? p.val : 0),
+      dmg: 1 + m.dmg / 100 + (is('power') || is('debug') ? p.val : 0),
       melee: is('blade') ? 1 + p.val : 1,
       speed: ch.speed * (1 + m.speed / 100),
       rate: is('retro') ? 1 + p.val : 1,
       coins: 1 + 0.05 * up('coins') + m.coins / 100,
       xp: 1 + m.xp / 100,
-      cdMult: (1 - 0.05 * up('cd')) * (1 - m.cd / 100) * (is('cd') ? 1 - p.val : 1),
+      cdMult: (1 - 0.05 * up('cd')) * (1 - m.cd / 100) * (is('cd') ? 1 - p.val : 1) * (is('debug') ? 0.9 : 1),
       shieldDur: (1 + m.shield / 100) * (is('tank') ? 1 + p.val : 1),
       laser: (1 + 0.2 * up('laser')) * (is('power') ? 1 + p.val : 1),
       magnetR: 240 + 40 * up('magnet'),
@@ -602,6 +614,7 @@
     if (req.level && levelInfo(save.xp).level < req.level) return false;
     if (req.boss && !((save.bosses[req.boss] || {}).kills > 0)) return false;
     if (req.secret && !save.flags[req.secret]) return false;
+    if (req.adventure && !(save.adventure && save.adventure.done && save.adventure.done[req.adventure])) return false;
     return true;
   };
   L.reqText = function (req) {
@@ -609,6 +622,7 @@
     if (req.level) return `Niveau ${req.level}`;
     if (req.boss) return `Vaincre ${byId(BOSSES, req.boss).name}`;
     if (req.secret) return 'Secret à découvrir';
+    if (req.adventure) return 'Terminer l’Aventure';
     return '';
   };
   const KINDS = { char: ['chars', CHARACTERS], skill: ['skills', SKILLS], weapon: ['weapons', WEAPONS], skin: ['skins', SKINS], theme: ['themes', THEMES], item: ['items', ITEMS] };
@@ -883,7 +897,7 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true, softDark: false },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true, softDark: false, worldVisible: true, tutoBattle: false },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
@@ -1048,10 +1062,10 @@
     s.touch = I.sanitizeTouch(s.touch);
     // Commandes du RUN. 2.8 enregistrait « tap » d'office : on passe aux deux boutons, en gardant « zones » (choix volontaire).
     const rc = raw && raw.runControls;
-    s.runControls = ['buttons', 'tap', 'zones'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
+    s.runControls = ['buttons', 'tap', 'zones', 'swipe'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { ...o, softDark: o.softDark === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.opts = { ...o, softDark: o.softDark === true, worldVisible: o.worldVisible !== false, worldPending: o.worldPending === true, tutoBattle: o.tutoBattle === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

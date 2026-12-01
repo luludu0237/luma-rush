@@ -27,7 +27,7 @@ const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-s
     await c.reload(); await sleep(600);
 
     // BATTLE, dès la vague 1 : pause, SAUVEGARDER ET QUITTER.
-    await click('battleBtn'); await click('startBtn'); await play();
+    await c.run('LR.P.save.opts.tutoBattle = true; return 1;'); await click('battleBtn'); await click('startBtn'); await play();
     await c.until('LR.Battle.get().wave === 1', 'vague 1', 15000);
     await c.run('LR.Battle.player().inv = 1e9; return 1;');
     await click('pauseBtn');

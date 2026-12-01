@@ -108,3 +108,16 @@ test('échec : sans copie de secours rien ne change ; écriture ratée ou autre 
   const tab = device({ [KEY]: JSON.stringify(start) }); device({}, tab.disk); // un second onglet prend la main
   const r3 = tab.P.replace(incoming()); assert.equal(r3.ok, false); assert.match(r3.error, /autre onglet/); assert.equal(tab.stored().coins, 700);
 });
+
+test('code court (4.1) : compressé, vérifié, sans session en ligne ; un code abîmé est refusé avant toute restauration', async () => {
+  const TRs = require('../js/transfer.js'), Ds = require('../js/data.js'), s = Ds.freshSave();
+  s.coins = 1234; s.chars.push('pixel'); s.adventure = { done: { prologue: true, fork: true } };
+  const code = await TRs.pack(s), long = Ds.encodeSave(s);
+  assert.ok(code.startsWith('LR4.') && code.length * 2 < long.length, `${code.length} contre ${long.length}`);
+  assert.ok(/^LR4\.[A-Za-z0-9_-]+$/.test(code), 'copiable tel quel : ni espace ni signe spécial');
+  const back = TRs.read(await TRs.unpack(code)).save;
+  assert.equal(back.coins, 1234); assert.ok(back.chars.includes('pixel')); assert.equal(back.adventure.done.fork, true);
+  assert.equal(TRs.read(await TRs.unpack(long)).save.coins, 1234, 'l’ancien code long reste accepté');
+  await assert.rejects(TRs.unpack(code.slice(0, -12)), /abîmé/);
+  assert.ok(!/session|token|password/i.test(await TRs.unpack(code)));
+});

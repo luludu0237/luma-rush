@@ -30,7 +30,15 @@ const $ = id => `document.getElementById('${id}')`;
     await c.run(`const s = LR.P.save, D = LR.D; s.xp = 100000; s.coins = 20000; s.stats.games = 6; s.items = D.ITEMS.map(i => i.id); s.weapons = D.WEAPONS.map(w => w.id); s.chars = D.CHARACTERS.map(x => x.id); s.skills = D.SKILLS.map(k => k.id); s.loadout = ['shield', 'bomb', null]; s.claimed.push(...Array.from({ length: 49 }, (_, i) => 'lvl:' + (i + 2))); s.levelClaimed = 50; LR.P.persist(); LR.UI.go('hub'); return 1;`);
     await closeReveals();
     // Reliques : fiche, comparaison, équipement manuel puis automatique.
-    await c.run(`${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 150)); ${$('prepRelicBtn')}.click(); return 1;`);
+    // Premier BATTLE : le tutoriel illustré (7 cartes) s'ouvre une fois, puis la préparation ; il ne revient plus ensuite.
+    await c.run(`${$('battleBtn')}.click(); return 1;`);
+    await c.until(`${$('btuto')}.classList.contains('on')`, 'tutoriel du Battle Mode');
+    const cards = await c.run(`const out = []; for (let i = 0; i < 7; i++) { out.push(${$('btTitle')}.textContent); ${$('btNext')}.click(); await new Promise(r => setTimeout(r, 60)); } return out;`);
+    assert.equal(cards.length, 7); assert.ok(!(await c.run(`return ${$('btuto')}.classList.contains('on');`)) && (await c.run('return LR.P.save.opts.tutoBattle;')), JSON.stringify(cards));
+    await c.until(`${$('prep')}.classList.contains('on')`, 'préparation après le tutoriel');
+    await c.run(`LR.UI.go('hub'); await new Promise(r => setTimeout(r, 100)); ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 150)); return 1;`);
+    assert.ok(!(await c.run(`return ${$('btuto')}.classList.contains('on');`)), 'le tutoriel ne revient pas');
+    await c.run(`${$('prepRelicBtn')}.click(); return 1;`);
     await c.until(`${$('relics')}.classList.contains('on')`, 'écran des reliques');
     await c.run(`document.querySelectorAll('.relic-row')[3].click(); return 1;`);
     const sheet = await c.run(`const d = ${$('relicDetail')}; return { vu: !d.hidden, pros: d.querySelectorAll('.pros li').length, cons: d.querySelectorAll('.cons li').length, cmp: d.querySelectorAll('.rd-compare').length };`);

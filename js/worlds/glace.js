@@ -35,7 +35,7 @@
 
   // Givrelin : se ramasse, bondit sur le joueur et libère un souffle de givre à l'atterrissage.
   W.enemy('givrelin', {
-    def: { name: 'Givrelin', hp: 30, speed: 130, dmg: 1, cost: 1, from: 21, w: 32, h: 32, coins: 2, score: 150, desc: 'Bondit sur toi et ralentit à l’atterrissage' },
+    def: { name: 'Givrelin', hp: 25, speed: 130, dmg: 1, cost: 1, from: 21, w: 32, h: 32, coins: 2, score: 150, desc: 'Bondit sur toi et ralentit à l’atterrissage' },
     // États propres (« hop », « hopping », « hopland ») : « crouch » et « jump » servent déjà au moteur pour monter sur les plateformes.
     ai(e, dt, api) {
       api.physics(e, dt);
@@ -58,7 +58,7 @@
 
   // Ours de gel : lent, encaisse ; lève la patte (0,7 s) puis frappe fort devant lui.
   W.enemy('ours', {
-    def: { name: 'Ours de gel', hp: 140, speed: 70, dmg: 1, cost: 3, from: 22, w: 60, h: 40, coins: 6, score: 340, heavy: true, desc: 'Lève la patte puis frappe fort : recule' },
+    def: { name: 'Ours de gel', hp: 105, speed: 70, dmg: 1, cost: 3, from: 22, w: 60, h: 40, coins: 6, score: 340, heavy: true, desc: 'Lève la patte puis frappe fort : recule' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'wind') { if (e.stT > 0.7) { e.state = 'swipe'; e.stT = 0; E.sfx('smash'); if (api.strike({ x: e.facing > 0 ? e.x : e.x - 85, y: e.alt, w: 85, h: 60 })) api.hurt(2, null, e); } return; }
@@ -74,7 +74,7 @@
 
   // Éclat flottant : tourne autour du joueur et tire un éventail de trois éclats (annoncé 0,7 s).
   W.enemy('eclat', {
-    def: { name: 'Éclat flottant', hp: 26, speed: 140, dmg: 1, cost: 2, from: 21, w: 30, h: 32, fly: true, coins: 3, score: 180, desc: 'Tire trois éclats de glace en éventail' },
+    def: { name: 'Éclat flottant', hp: 22, speed: 140, dmg: 1, cost: 2, from: 21, w: 30, h: 32, fly: true, coins: 3, score: 180, desc: 'Tire trois éclats de glace en éventail' },
     ai(e, dt, api) {
       const P = api.player;
       if (e.state === 'charge') {
@@ -94,7 +94,7 @@
   // Lancier de glace : garde ses distances, vise (la ligne se fige) puis lance un javelot qui gèle.
   const SPEAR = { aim: 0.8, lock: 0.5, speed: 420 };
   W.enemy('lancier', {
-    def: { name: 'Lancier de glace', hp: 50, speed: 90, dmg: 1, cost: 2, from: 23, w: 34, h: 42, coins: 4, score: 260, desc: 'Vise puis lance un javelot qui gèle' },
+    def: { name: 'Lancier de glace', hp: 40, speed: 90, dmg: 1, cost: 2, from: 23, w: 34, h: 42, coins: 4, score: 260, desc: 'Vise puis lance un javelot qui gèle' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.leap) return;
@@ -119,8 +119,8 @@
   });
 
   Object.assign(D.MINIBOSSES, {
-    reigivre: { name: 'Roi des Givrelins', base: 'givrelin', hp: 760, scale: 1.9, speed: 110, dmg: 2, coins: 120, score: 6000 },
-    grandours: { name: 'Grand Ours blanc', base: 'ours', hp: 1250, scale: 1.4, speed: 64, dmg: 2, coins: 140, score: 7000 },
+    reigivre: { name: 'Roi des Givrelins', base: 'givrelin', hp: 650, scale: 1.9, speed: 110, dmg: 2, coins: 120, score: 6000 },
+    grandours: { name: 'Grand Ours blanc', base: 'ours', hp: 1050, scale: 1.4, speed: 64, dmg: 2, coins: 140, score: 7000 },
   });
 
   // ───────────── Titan du givre ─────────────

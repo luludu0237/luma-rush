@@ -79,9 +79,9 @@ if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) { console.l
     await bo.rpc('lr_leave_group', { p_group: gid });
     await assert.rejects(bo.rpc('lr_board', { p_group: gid }), e => e.code === 'pas_membre');
     step('départ du groupe : accès retiré');
-    // Classement général (migration 20261201000000) : apparaître seulement sur accord ; scores vérifiés par le serveur.
-    assert.equal((await Net.world.board(ana, 'battle')).rows.length, 0, 'personne sans accord');
-    await Net.world.optin(ana, true); await Net.world.optin(bo, true);
+    // Classement général (migration 20261201000000) : inscrit par défaut (4.1), retrait possible ; scores vérifiés par le serveur.
+    assert.equal((await Net.world.board(ana, 'battle')).rows.length, 1, 'inscrit par défaut, sans rien demander');
+    assert.equal((await Net.world.board(ana, 'battle')).visible, true);
     let wb = await Net.world.board(ana, 'battle');
     assert.deepEqual(wb.rows.map(r => [r.rank, r.name, r.wave]), [[1, 'L’Éclair_2', 8]]); assert.equal(wb.me, null, 'Anaïs n’a pas de score BATTLE');
     assert.deepEqual((await Net.world.board(ana, 'run')).me.rank, 1);
@@ -92,7 +92,7 @@ if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) { console.l
     assert.deepEqual(wb.rows.map(r => r.name), ['L’Éclair_2'], 'score impossible refusé par le serveur'); assert.equal(wb.me.rank, 1);
     await Net.world.optin(bo, false);
     assert.equal((await Net.world.board(ana, 'battle')).rows.length, 0, 'retrait immédiat');
-    step('classement général : accord requis, ordre et position, score falsifié refusé, retrait immédiat');
+    step('classement général : inscrit par défaut, ordre et position, score falsifié refusé, retrait immédiat');
     // Salles de coop EN LIGNE (migration 20261201000100) : le vrai client de salle contre les vraies fonctions SQL.
     const Co = require('../js/coop.js');
     const hostRoom = await Co.roomOnline(ana).create(), guestRoom = await Co.roomOnline(bo).join(hostRoom.code.toLowerCase());
