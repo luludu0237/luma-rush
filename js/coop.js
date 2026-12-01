@@ -61,11 +61,26 @@
     return r;
   };
 
+  // Salle EN LIGNE (migration 20261201000100, non appliquée par défaut) : même interface que la salle locale,
+  // l'identité invitée de l'appareil remplace la clé (revenir dans sa salle = la rejoindre à nouveau).
+  Co.roomOnline = client => {
+    const r = { code: null, id: null, online: true };
+    const call = (fn, args) => client.rpc(fn, args).catch(e => { throw Object.assign(new Error(e.code || e.message), { code: e.code || e.message }); });
+    r.create = async () => { r.code = await call('lr_coop_create', {}); r.id = 'h'; return r; };
+    r.join = async c => { const cc = String(c || '').trim().toUpperCase(); if (!Co.CODE.test(cc)) throw Object.assign(new Error('code'), { code: 'code_invalide' }); r.id = await call('lr_coop_join', { p_code: cc }); r.code = cc; return r; };
+    r.rejoin = async c => { r.code = c; r.id = await call('lr_coop_join', { p_code: c }); };
+    r.send = (type, data) => call('lr_coop_send', { p_code: r.code, p_type: type, p_data: data == null ? null : data });
+    r.poll = async () => { const x = await call('lr_coop_poll', { p_code: r.code }); return { messages: (x.messages || []).map(m => ({ type: m.type, data: m.data })), players: x.players }; };
+    r.close = () => call('lr_coop_close', { p_code: r.code }).catch(() => {});
+    return r;
+  };
+
   // ───────────── Liaison directe WebRTC ─────────────
   // iceServers vide : suffit sur un même appareil ou un même réseau local. Entre réseaux différents, il faudra STUN et souvent TURN.
-  Co.connect = (room, isHost, RTC, onMessage, onState) => {
+  // ice : serveurs STUN/TURN (LR.CONFIG.coopIce). Vide : même appareil ou même réseau local seulement.
+  Co.connect = (room, isHost, RTC, onMessage, onState, ice = []) => {
     // Deux canaux : « ordre » (fiable : salon, fin, reprise) et « flux » (rapide, sans renvoi : état du jeu, commandes).
-    const pc = new RTC({ iceServers: [] }), link = { pc, channel: null, fast: null, open: false };
+    const pc = new RTC({ iceServers: ice }), link = { pc, channel: null, fast: null, open: false };
     const listen = ch => { ch.onmessage = e => { try { onMessage(typeof e.data === 'string' ? JSON.parse(e.data) : null); } catch (err) { /* message illisible : ignoré */ } }; };
     const ready = ch => {
       if (ch.label === 'flux') { link.fast = ch; listen(ch); return; }

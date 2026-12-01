@@ -371,10 +371,11 @@
   let boardTab = 'run', boardView = null;
   function showBoardView() {
     if (!boardView) boardView = LR.CONFIG.supabaseUrl ? 'online' : 'local';
-    tabs($('boardViews'), [['online', 'ENTRE AMIS'], ['local', 'CET APPAREIL']], boardView, v => { boardView = v; showBoardView(); });
-    $('onlineBox').hidden = boardView !== 'online'; $('localBox').hidden = boardView !== 'local';
-    $('boardPill').textContent = boardView === 'online' ? 'En ligne · groupe privé' : 'Local · cet appareil';
+    tabs($('boardViews'), [['online', 'ENTRE AMIS'], ['world', 'MONDIAL'], ['local', 'CET APPAREIL']], boardView, v => { boardView = v; showBoardView(); });
+    $('onlineBox').hidden = boardView !== 'online'; $('localBox').hidden = boardView !== 'local'; $('worldBox').hidden = boardView !== 'world';
+    $('boardPill').textContent = boardView === 'online' ? 'En ligne · groupe privé' : boardView === 'world' ? 'En ligne · non garanti' : 'Local · cet appareil';
     if (boardView === 'online') LR.Online.render(); else LR.Online.stop();
+    if (boardView === 'world') renderWorld();
   }
   RENDER.board = function () {
     showBoardView();
@@ -397,6 +398,28 @@
     for (const h of save.history.slice().reverse().slice(0, 10)) { const ch = D.byId(D.CHARACTERS, h.c), tr = el('tr'); tr.append(el('td', null, MODE[h.m]), el('td', null, h.m === 'battle' ? `vague ${h.w}` : fmt(h.s) + ' pts'), el('td', null, ch ? ch.name : h.c), el('td', null, h.t)); ht.append(tr); }
     if (!save.history.length) { const tr = el('tr'), td = el('td', 'hint', 'Aucune partie terminée pour l’instant.'); td.colSpan = 4; tr.append(td); ht.append(tr); }
   }
+  // ───── Classement général : tous les joueurs qui l'acceptent ; jamais présenté comme disponible s'il ne l'est pas ─────
+  const world = { mode: 'battle', page: 0, busy: false };
+  const WORLD_ERR = { base_absente: 'Le classement général n’est pas encore activé : la migration n’est pas appliquée sur le serveur.', profil_requis: 'Crée d’abord ton profil dans l’onglet ENTRE AMIS (pseudo vérifié).', non_connecte: 'Connexion au classement impossible pour l’instant.', reseau: 'Serveur injoignable : réessaie plus tard.' };
+  async function renderWorld() {
+    tabs($('worldModes'), [['battle', 'BATTLE'], ['run', 'RUN']], world.mode, m => { world.mode = m; world.page = 0; renderWorld(); });
+    const st = $('worldStatus'), tb = $('worldTable'); tb.textContent = ''; $('worldMe').textContent = '';
+    if (!LR.CONFIG.supabaseUrl) { st.textContent = 'Classement en ligne non configuré sur cette version.'; return; }
+    if (world.busy) return; world.busy = true; st.textContent = 'Chargement…';
+    try {
+      const r = await LR.Online.worldBoard(world.mode, world.page);
+      $('worldOpt').checked = !!r.visible; st.textContent = r.total ? `${r.total} joueur${r.total > 1 ? 's' : ''} classé${r.total > 1 ? 's' : ''}` : 'Personne n’est encore classé.';
+      if (r.me) $('worldMe').textContent = `Ta position : ${r.me.rank}e · ${world.mode === 'battle' ? 'vague ' + r.me.wave : fmt(r.me.score) + ' pts'}`;
+      const head = el('tr'); for (const h of ['#', 'JOUEUR', world.mode === 'battle' ? 'VAGUE' : 'SCORE', world.mode === 'battle' ? 'SCORE' : 'DISTANCE']) head.append(el('th', null, h)); tb.append(head);
+      for (const row of r.rows) { const tr = el('tr', row.me ? 'me' : ''); tr.append(el('td', null, String(row.rank)), el('td', null, row.name), el('td', null, world.mode === 'battle' ? String(row.wave) : fmt(row.score)), el('td', null, world.mode === 'battle' ? fmt(row.score) : fmt(row.dist) + ' m')); tb.append(tr); }
+      $('worldPrev').disabled = world.page === 0; $('worldNext').disabled = (world.page + 1) * 50 >= r.total;
+    } catch (e) { st.textContent = WORLD_ERR[e.code] || WORLD_ERR[e.message] || 'Classement indisponible pour l’instant.'; }
+    finally { world.busy = false; }
+  }
+  $('worldOpt').onchange = async e => { try { await LR.Online.worldOptIn(e.target.checked); renderWorld(); } catch (err) { e.target.checked = !e.target.checked; $('worldStatus').textContent = WORLD_ERR[err.code] || WORLD_ERR[err.message] || 'Réglage impossible pour l’instant.'; } };
+  $('worldRefresh').onclick = () => renderWorld();
+  $('worldPrev').onclick = () => { world.page = Math.max(0, world.page - 1); renderWorld(); };
+  $('worldNext').onclick = () => { world.page++; renderWorld(); };
   function renderLocalBoard() {
     renderRecords();
     const s = save.stats, h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
@@ -1219,15 +1242,17 @@
     $('coopGo').hidden = !l.host; $('coopGo').disabled = !Co.canStart(l);
     coopSay(!l.connected ? (l.peer ? 'Connexion directe en cours…' : 'Salle ouverte. En attente de ton ami.') : !l.host ? (Co.canStart(Object.assign({}, l, { host: true })) ? 'En attente du lancement par l’hôte.' : 'Touchez tous les deux PRÊT.') : Co.canStart(l) ? 'Tout le monde est prêt : lance la partie !' : 'Touchez tous les deux PRÊT.');
   }
-  function coopLink(isHost) { coop.link = Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState); }
+  function coopLink(isHost) { coop.link = Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState, LR.CONFIG.coopIce || []); }
+  // « ?salle=en-ligne » : salles sur le serveur du jeu (migration à appliquer) ; sinon le serveur de salle local.
+  const coopRoom = base => (base === 'en-ligne' ? Co.roomOnline(LR.Online.separate('luma-coop-session')) : Co.room(base, window.fetch.bind(window)));
   async function coopOpen(join) {
     if (coop.room) return;
     E.unlockAudio(); coopSay(join ? 'Connexion à la salle…' : 'Création de la salle…');
     try {
-      const room = Co.room(coopBase(), window.fetch.bind(window));
+      const room = coopRoom(coopBase());
       if (join) await room.join($('coopCode').value); else await room.create();
       coop.room = room; coop.lobby = Co.lobby(!join, Co.profile(save, D));
-      store(RETOUR, { base: room.base, code: room.code, id: room.id, key: room.key, host: !join });
+      store(RETOUR, { base: room.online ? 'en-ligne' : room.base, code: room.code, id: room.id, key: room.key, host: !join });
       coopLink(!join); coop.poll = setInterval(coopPoll, 350); coopPoll(); renderCoop();
     } catch (e) { coop.room = null; coopSay(COOP_ERR[e.code] || 'Salle de coop injoignable. Sur l’ordinateur, lance « node tools/salle.js », puis réessaie.', true); }
   }
@@ -1236,7 +1261,7 @@
     const back = store(RETOUR); if (!back || coop.room) return;
     coopSay('Retour dans la salle…');
     try {
-      const room = Co.room(back.base, window.fetch.bind(window)); await room.rejoin(back.code, back.id, back.key);
+      const room = coopRoom(back.base); await room.rejoin(back.code, back.id, back.key);
       coop.room = room; coop.lobby = Co.lobby(back.host, Co.profile(save, D)); coop.lobby.rejoining = true;
       coopLink(back.host); coop.poll = setInterval(coopPoll, 350); renderCoop();
     } catch (e) { store(RETOUR, null); renderCoop(); coopSay(e.code === 'salle_introuvable' ? 'Cette salle n’existe plus.' : COOP_ERR[e.code] || 'Retour impossible.', true); }

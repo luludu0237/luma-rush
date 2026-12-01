@@ -870,3 +870,6 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .world-rec { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
 .world-rec small { color: var(--muted); text-align: right; } .world-rec.done small { color: #4dffb8; }
 .world-rec .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; } .world-rec .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3ef2ff, #4dffb8); }
+
+/* Classement général */
+.world-me { text-align: center; font: 900 15px var(--font); color: var(--cyan); } #worldTable tr.me td { color: var(--gold); font-weight: 900; }

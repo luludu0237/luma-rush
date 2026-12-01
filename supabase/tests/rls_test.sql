@@ -16,10 +16,10 @@ grant execute on function public.t_as(text), public.t_denied(text, text), public
 create table public.t_vars (k text primary key, v text);  grant all on public.t_vars to authenticated;
 
 -- Structure : RLS partout, aucun droit direct, aucune fonction ouverte aux visiteurs.
-select t_ok((select count(*) = 8 and bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid = relnamespace where nspname = 'luma' and relkind = 'r'), 'RLS actif sur les 8 tables');
+select t_ok((select count(*) = 11 and bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid = relnamespace where nspname = 'luma' and relkind = 'r'), 'RLS actif sur les 11 tables');
 select t_ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = relnamespace where nspname = 'luma' and relkind = 'r' and (has_table_privilege('authenticated', c.oid, 'select,insert,update,delete') or has_table_privilege('anon', c.oid, 'select,insert,update,delete'))), 'aucun droit direct sur les tables');
 select t_ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = pronamespace where nspname = 'public' and proname like 'lr\_%' and has_function_privilege('anon', p.oid, 'execute')), 'aucune fonction du jeu accessible sans connexion');
-select t_ok((select count(*) = 14 and bool_and(prosecdef and proconfig::text like '%search_path=%') from pg_proc p join pg_namespace n on n.oid = pronamespace where nspname = 'public' and proname like 'lr\_%'), '14 fonctions, search_path figé');
+select t_ok((select count(*) = 22 and bool_and(prosecdef and proconfig::text like '%search_path=%') from pg_proc p join pg_namespace n on n.oid = pronamespace where nspname = 'public' and proname like 'lr\_%'), '22 fonctions, search_path figé');
 
 set role anon;
 select t_denied('select public.lr_my_groups()', 'permission denied');

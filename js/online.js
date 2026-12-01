@@ -122,7 +122,12 @@
     return { ok: true, text: mine.best ? 'Score envoyé à tes amis : nouveau record du classement !' : 'Score envoyé. Ton record du classement reste meilleur.' };
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { makeClient, isPublicKey, MESSAGES, rank, news, inviteUrl, codeFromSearch, outcome }; return; }
+  // Classement général (migration 20261201000000, non appliquée par défaut) : apparaître sur accord, page de 50, ma position.
+  const world = {
+    board: (c, mode, page = 0) => c.rpc('lr_world_board', { p_mode: mode, p_page: page }),
+    optin: (c, visible) => c.rpc('lr_world_optin', { p_visible: !!visible }),
+  };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { makeClient, isPublicKey, MESSAGES, rank, news, inviteUrl, codeFromSearch, outcome, world }; return; }
 
   // ───────────── Jeu et interface ─────────────
   const LR = root.LR, D = LR.D, E = LR.E, P = LR.P, Pr = LR.Pr, O = (LR.Online = { codeFromSearch });
@@ -134,6 +139,9 @@
   // Client avec sa propre identité invitée (signalements), sans effet sur le classement entre amis.
   O.separate = sessionKey => makeClient(LR.CONFIG, netFetch, localStorage, sessionKey);
   O.reset = () => { client = null; };
+  O.worldBoard = (mode, page) => world.board(api(), mode, page);
+  O.worldOptIn = visible => world.optin(api(), visible);
+  O.profileSync = () => profileSync();
   const toast = (a, b) => LR.UI.toast(a, b);
 
   let ticket = null;

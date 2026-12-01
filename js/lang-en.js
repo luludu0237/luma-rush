@@ -3,6 +3,24 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Classement de tous les joueurs qui ont accepté d’y apparaître. Les scores sont vérifiés par le serveur, mais le jeu tourne sur l’appareil : ce classement n’est|Ranking of every player who agreed to appear. Scores are checked by the server, but the game runs on the device: this ranking is
+pas garanti|not guaranteed
+contre la triche, et peut être modéré.|against cheating, and may be moderated.
+Apparaître dans le classement général|Appear in the global ranking
+PRÉCÉDENT|PREVIOUS
+SUIVANT|NEXT
+MONDIAL|GLOBAL
+En ligne · non garanti|Online · not guaranteed
+Le classement général n’est pas encore activé : la migration n’est pas appliquée sur le serveur.|The global ranking is not enabled yet: the migration has not been applied on the server.
+Crée d’abord ton profil dans l’onglet ENTRE AMIS (pseudo vérifié).|First create your profile in the FRIENDS tab (checked nickname).
+Connexion au classement impossible pour l’instant.|Can't connect to the ranking right now.
+Serveur injoignable : réessaie plus tard.|Server unreachable: try again later.
+Classement en ligne non configuré sur cette version.|Online ranking is not configured in this version.
+Personne n’est encore classé.|Nobody is ranked yet.
+Classement indisponible pour l’instant.|Ranking unavailable right now.
+Réglage impossible pour l’instant.|Setting unavailable right now.
+SCORE|SCORE
+DISTANCE|DISTANCE
 Créez une salle, partagez le code, puis jouez ensemble : mêmes vagues, mêmes ennemis, mêmes boss. Un joueur à terre se relève si l’autre reste près de lui, ou à la fin de la vague.|Create a room, share the code, then play together: same waves, same enemies, same bosses. A downed player gets back up if the other stays close, or at the end of the wave.
 Mêmes vagues, mêmes boss · salle et code|Same waves, same bosses · room and code
 REVENIR DANS LA SALLE|BACK TO THE ROOM
@@ -1406,6 +1424,7 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^(\d+) joueurs? classés?$/, '$1 ranked player(s)'], [/^Ta position : (\d+)e · (.+)$/, 'Your position: #$1 · $2'],
   [/^REVENIR DANS LA SALLE (\w{5})$/, 'BACK TO ROOM $1', [1]], [/^(.+) a rejoint la partie$/, '$1 joined the game', [1]], [/^Il peut revenir avec le code (\w{5})$/, 'They can come back with code $1', [1]],
   [/^Partie terminée à la vague (\d+) · \+(\d+) éclats pour chacun$/, 'Game over at wave $1 · +$2 shards each'], [/^COOP · VAGUE (\d+)( · avec (.+))?$/, 'CO-OP · WAVE $1$2'], [/^ · avec (.+)$/, ' · with $1', [1]],
   [/^Vagues (\d+)-(\d+) · (\d+)\/10( · boss battu ✓)?$/, 'Waves $1-$2 · $3/10$4'], [/^ · boss battu ✓$/, ' · boss beaten ✓'], [/^vague (\d+)$/, 'wave $1'], [/^([\d\s\u00a0\u202f]+) pts$/, '$1 pts', [1]],

@@ -11,8 +11,8 @@ if (!fs.existsSync(SUPA)) { console.log('Ignoré : dossier supabase/ absent.'); 
 
 const NAME = 'lumarush-e2e-' + process.pid;
 const psql = (sql, extra = []) => spawnSync('docker', ['exec', '-i', NAME, 'psql', '-h', '127.0.0.1', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-A', '-t', ...extra], { input: sql, encoding: 'utf8' });
-const q = v => { if (v == null) return 'null'; if (typeof v === 'number') return String(v); const tag = '$x' + crypto.randomBytes(6).toString('hex') + '$'; return tag + v + tag; };
-const ARGS = ['p_name', 'p_avatar', 'p_code', 'p_group', 'p_user', 'p_mode', 'p_ticket', 'p_score', 'p_dist', 'p_wave', 'p_kills'];
+const q = v => { if (v == null) return 'null'; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (typeof v === 'object') v = JSON.stringify(v); const tag = '$x' + crypto.randomBytes(6).toString('hex') + '$'; return tag + v + tag; };
+const ARGS = ['p_name', 'p_avatar', 'p_code', 'p_group', 'p_user', 'p_mode', 'p_ticket', 'p_score', 'p_dist', 'p_wave', 'p_kills', 'p_visible', 'p_page', 'p_type', 'p_data'];
 
 let offline = false;
 async function fakeFetch(url, o) {
@@ -79,6 +79,29 @@ if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) { console.l
     await bo.rpc('lr_leave_group', { p_group: gid });
     await assert.rejects(bo.rpc('lr_board', { p_group: gid }), e => e.code === 'pas_membre');
     step('départ du groupe : accès retiré');
+    // Classement général (migration 20261201000000) : apparaître seulement sur accord ; scores vérifiés par le serveur.
+    assert.equal((await Net.world.board(ana, 'battle')).rows.length, 0, 'personne sans accord');
+    await Net.world.optin(ana, true); await Net.world.optin(bo, true);
+    let wb = await Net.world.board(ana, 'battle');
+    assert.deepEqual(wb.rows.map(r => [r.rank, r.name, r.wave]), [[1, 'L’Éclair_2', 8]]); assert.equal(wb.me, null, 'Anaïs n’a pas de score BATTLE');
+    assert.deepEqual((await Net.world.board(ana, 'run')).me.rank, 1);
+    // Score falsifié : vague 60 en 2 secondes de partie. Le serveur le refuse ; le classement ne bouge pas.
+    const tf = await ana.rpc('lr_start_game', { p_mode: 'battle' }); psql(`update luma.tickets set started_at = now() - interval '2 seconds' where id = '${tf}'`);
+    ana.queue({ p_ticket: tf, p_score: 999999, p_dist: 0, p_wave: 60, p_kills: 900 }); await ana.flush();
+    wb = await Net.world.board(bo, 'battle');
+    assert.deepEqual(wb.rows.map(r => r.name), ['L’Éclair_2'], 'score impossible refusé par le serveur'); assert.equal(wb.me.rank, 1);
+    await Net.world.optin(bo, false);
+    assert.equal((await Net.world.board(ana, 'battle')).rows.length, 0, 'retrait immédiat');
+    step('classement général : accord requis, ordre et position, score falsifié refusé, retrait immédiat');
+    // Salles de coop EN LIGNE (migration 20261201000100) : le vrai client de salle contre les vraies fonctions SQL.
+    const Co = require('../js/coop.js');
+    const hostRoom = await Co.roomOnline(ana).create(), guestRoom = await Co.roomOnline(bo).join(hostRoom.code.toLowerCase());
+    assert.equal(guestRoom.id, 'i'); assert.deepEqual((await hostRoom.poll()).messages, [{ type: 'arrivee', data: null }]);
+    await hostRoom.send('offre', { sdp: 'v=0' });
+    assert.deepEqual((await guestRoom.poll()).messages, [{ type: 'offre', data: { sdp: 'v=0' } }]);
+    await guestRoom.rejoin(hostRoom.code); assert.equal((await hostRoom.poll()).messages[0].type, 'arrivee', 'retour de l’ami signalé');
+    await hostRoom.close(); await assert.rejects(guestRoom.poll(), e => e.code === 'salle_introuvable');
+    step('salles de coop en ligne : créer, rejoindre, échanger, revenir, fermer (même interface que la salle locale)');
     console.log('Parcours « jouer avec ses amis » : SUCCÈS (base locale jetable)');
   } finally { spawnSync('docker', ['rm', '-f', NAME], { stdio: 'ignore' }); }
 })().catch(e => { console.error(e); spawnSync('docker', ['rm', '-f', NAME], { stdio: 'ignore' }); process.exit(1); });
