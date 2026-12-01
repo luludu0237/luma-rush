@@ -903,3 +903,13 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 /* La coop se présente dans le BATTLE MODE (plus de raccourci séparé dans le menu) */
 .mode-badge { position: absolute; top: 10px; right: 12px; font: 800 10px var(--font); font-style: normal; letter-spacing: .08em; padding: 3px 7px; border-radius: 999px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .35); }
 .battle-ways .coop-way { border-color: rgba(255, 177, 62, .7); }
+
+/* Aperçu des skins (4.3) */
+#skinShow { z-index: 12; background: rgba(5, 1, 18, .78); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); overflow-y: auto; }
+#skinShow > * { margin: auto; }
+.skin-show { width: min(420px, calc(100vw - 32px)); display: grid; gap: 6px; text-align: center; padding: 14px; }
+.skin-show canvas { width: 100%; height: auto; aspect-ratio: 6 / 5; border-radius: 16px; }
+.skin-show h2 { margin: 0; } .ss-rar { margin: 0; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 500px) { .skin-show canvas { max-height: 46vh; width: auto; margin: 0 auto; } }
+.card-pv { display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 900; letter-spacing: .08em; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .06); cursor: pointer; }
+.card-pv:hover { border-color: var(--theme); }

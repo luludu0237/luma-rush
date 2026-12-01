@@ -3,6 +3,9 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+FERMER|CLOSE
+Aperçu du skin|Skin preview
+▶ APERÇU|▶ PREVIEW
 Démon de braise|Ember demon
 Druide|Druid
 Chevalier de givre|Frost knight

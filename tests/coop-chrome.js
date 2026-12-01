@@ -94,6 +94,28 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil
     assert.notDeepEqual(picks.hb, picks.fb, 'chacun son bonus');
     step(`bonus de la vague ${wave} : mêmes 3 propositions (${ta.join(', ')}) ; Alice prend « ${ta[0]} », attend Bruno qui prend « ${tb[1]} » ; chacun reçoit le sien, une fois`);
 
+    // Déconnexion PENDANT le choix du bonus : Bruno recharge sa page alors que les deux écrans de bonus sont ouverts.
+    // Alice attend ; Bruno revient (REVENIR DANS LA SALLE) et retrouve les MÊMES propositions ; chacun choisit une fois.
+    await a.until("LR.UI.state() === 'play'", 'Alice en jeu', 8000);
+    await a.run('const W = LR.Battle.get(); W.queue = []; for (const e of W.enemies) e.dead = true; return 1;');
+    await a.until(`${$('boost')}.classList.contains('on')`, 'bonus (2) chez Alice', 10000); await b.until(`${$('boost')}.classList.contains('on')`, 'bonus (2) chez Bruno', 10000);
+    const wave2 = await a.run('return LR.Battle.get().wave;'), offer2 = await titles(a);
+    await b.reload();
+    await a.until('LR.Battle.players()[1].away === true', 'Alice voit Bruno parti', 15000);
+    assert.ok(await a.run(`return ${$('boost')}.classList.contains('on') && LR.Battle.get().phase === 'break';`), 'Alice n’est pas bloquée hors du choix : elle choisit encore');
+    await b.until(`${$('hub')}.classList.contains('on') || ${$('news')}.classList.contains('on')`, 'menu de Bruno', 15000);
+    await b.run(`if (${$('news')}.classList.contains('on')) ${$('newsOk')}.click(); LR.P.save.opts.tutoBattle = true; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('friendsBtn')}.click(); return 1;`);
+    await b.until(`!${$('coopBackIn')}.hidden`, 'bouton REVENIR'); await b.run(`${$('coopBackIn')}.click(); return 1;`);
+    await b.until(`${$('boost')}.classList.contains('on')`, 'Bruno retrouve le choix du bonus', 25000);
+    assert.deepEqual(await titles(b), offer2, 'mêmes propositions après reconnexion');
+    await b.run("document.querySelectorAll('#boostList button')[0].click(); return 1;");
+    await sleep(600); assert.ok(await a.run(`return ${$('boost')}.classList.contains('on');`), 'la partie attend encore le choix d’Alice');
+    await a.run("document.querySelectorAll('#boostList button')[2].click(); return 1;");
+    await a.until(`LR.Battle.get().wave === ${wave2 + 1}`, 'vague suivante après les deux choix', 10000);
+    const p2 = await a.run('const [h, f] = LR.Battle.players(); return { h: h.boostWave, f: f.boostWave };');
+    assert.ok(p2.h === wave2 && p2.f === wave2, JSON.stringify(p2));
+    step(`déconnexion pendant le choix (vague ${wave2}) : Alice attend, Bruno revient et retrouve les 3 mêmes bonus, chacun le sien, une seule fois`);
+
     // Bruno recharge sa page : Alice continue seule, puis Bruno revient dans la même partie.
     await b.reload();
     await a.until(`LR.Battle.players()[1].away === true`, 'Alice voit le départ', 15000);

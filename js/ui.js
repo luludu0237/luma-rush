@@ -79,7 +79,45 @@
     if (o.perk) c.append(el('div', 'perk', o.perk));
     if (o.status != null) { const st = el('div', 'st'); if (o.price != null) { if (o.priceLabel) st.append(document.createTextNode(o.priceLabel + ' ')); st.append(el('i', 'shard'), document.createTextNode(' ' + fmt(o.price))); } else st.textContent = o.status; c.append(st); }
     if (o.onClick) c.onclick = () => o.onClick(c);
+    if (o.preview) { const pv = el('span', 'card-pv', '▶ APERÇU'); pv.setAttribute('role', 'button'); pv.tabIndex = 0; pv.onclick = e => { e.stopPropagation(); o.preview(); }; c.append(pv); }
     return c;
+  }
+  // ───────────── Aperçu des skins (boutique, collection, personnalisation) ─────────────
+  // Le personnage actuel porte le skin et enchaîne ses poses sur un socle ; les skins légendaires et mythiques ont une
+  // apparition spéciale (éclair, rayons, étincelles). Flèches : skin précédent / suivant (les secrets non trouvés sont exclus).
+  let ssRaf = 0;
+  function skinShowcase(id) {
+    const list = D.SKINS.filter(s => !(s.secret && !save.skins.includes(s.id))).map(s => s.id);
+    let i = Math.max(0, list.indexOf(id)), t0 = performance.now();
+    const cv = $('ssArt'), g = cv.getContext('2d'), sparks = [];
+    const set = () => {
+      const sk = D.byId(D.SKINS, list[i]), r = D.RARITY[sk.rarity];
+      $('ssName').textContent = sk.name; $('ssStyle').textContent = 'Style : ' + sk.style;
+      const rr = $('ssRar'); rr.textContent = RNAME(sk.rarity); rr.style.color = r ? r.color : '#fff';
+      t0 = performance.now(); sparks.length = 0; E.sfx(sk.rarity === 'mythic' || sk.rarity === 'legendary' ? 'rare' : 'click');
+    };
+    const POSES = ['idle', 'run', 'attack', 'jump', 'victory'];
+    const loop = now => {
+      ssRaf = requestAnimationFrame(loop);
+      const sk = D.byId(D.SKINS, list[i]), col = (D.RARITY[sk.rarity] || {}).color || '#3ef2ff', t = (now - t0) / 1000, rare = sk.rarity === 'legendary' || sk.rarity === 'mythic';
+      const W = cv.width, H = cv.height, cx = W / 2, base = H * 0.8;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+      const bg = g.createRadialGradient(cx, base - 60, 10, cx, base - 60, W * 0.7); bg.addColorStop(0, col + '55'); bg.addColorStop(1, '#0b0618'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      if (rare && !E.reduced) { g.save(); g.translate(cx, base - 70); g.rotate(t * 0.4); g.globalAlpha = 0.18; g.fillStyle = col; for (let k = 0; k < 10; k++) { g.rotate(Math.PI / 5); g.beginPath(); g.moveTo(0, 0); g.lineTo(-18, -W); g.lineTo(18, -W); g.closePath(); g.fill(); } g.restore(); }
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.beginPath(); g.ellipse(cx, base + 4, 70, 14, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = col; g.lineWidth = 2; g.stroke(); // socle
+      const intro = rare ? Math.min(1, t / 0.7) : 1, sc = 2.6 * (rare ? 0.4 + 0.6 * (1 - Math.pow(1 - intro, 3)) : 1);
+      if (rare && t < 0.5 && !E.reduced) { g.globalAlpha = 1 - t / 0.5; g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+      const st = POSES[Math.floor(t / 1.6) % POSES.length];
+      g.save(); g.translate(cx, base); g.scale(sc, sc); E.drawChar(g, save.char, 0, 0, { st, t, runT: t * 10, facing: 1, menu: true }, E.palette(save.char, list[i], t)); g.restore();
+      if (rare && !E.reduced && sparks.length < 40 && Math.random() < 0.5) sparks.push({ x: cx + (Math.random() - 0.5) * 160, y: base - Math.random() * 160, life: 1 });
+      for (const s of sparks) { s.life -= 1 / 60; s.y -= 0.6; g.globalAlpha = Math.max(0, s.life); g.fillStyle = sk.rarity === 'mythic' ? `hsl(${(t * 200 + s.x) % 360},100%,75%)` : col; g.fillRect(s.x, s.y, 2.5, 2.5); }
+      g.globalAlpha = 1; for (let k = sparks.length - 1; k >= 0; k--) if (sparks[k].life <= 0) sparks.splice(k, 1);
+    };
+    const close = () => { cancelAnimationFrame(ssRaf); overlay('skinShow', false); E.sfx('click'); };
+    $('ssClose').onclick = close;
+    $('ssPrev').onclick = () => { i = (i - 1 + list.length) % list.length; set(); };
+    $('ssNext').onclick = () => { i = (i + 1) % list.length; set(); };
+    set(); cancelAnimationFrame(ssRaf); ssRaf = requestAnimationFrame(loop); overlay('skinShow', true);
   }
   const refuse = c => { E.sfx('nope'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); };
   const coinsNow = () => document.querySelectorAll('.coinsNow').forEach(e => { e.textContent = fmt(save.coins); });
@@ -261,7 +299,7 @@
     if (shopTab === 'skin') for (const sk of D.SKINS) {
       if (sk.boss || (sk.secret && !save.skins.includes(sk.id))) continue;
       const s = status('skin', sk);
-      grid.append(card({ art: charCanvas(save.char, sk.id, 96, { st: 'idle' }), name: sk.name, rarity: sk.rarity, desc: 'Style : ' + sk.style + ' · cosmétique', cls: s.owned ? 'eq' : !s.met ? 'locked' : s.price != null && save.coins >= s.price ? 'buyable' : '',
+      grid.append(card({ preview: () => skinShowcase(sk.id), art: charCanvas(save.char, sk.id, 96, { st: 'idle' }), name: sk.name, rarity: sk.rarity, desc: 'Style : ' + sk.style + ' · cosmétique', cls: s.owned ? 'eq' : !s.met ? 'locked' : s.price != null && save.coins >= s.price ? 'buyable' : '',
         status: s.text || 'ACHETER', price: s.text ? null : s.price, onClick: c => (s.owned || s.text ? refuse(c) : tryBuy('skin', sk.id, c)) }));
     }
     if (shopTab === 'theme') for (const t of D.THEMES) grid.append(themeCard(t, true));
@@ -319,7 +357,7 @@
       const own = save.skins.includes(sk.id); tot++; if (own) n++;
       const hidden = sk.secret && !own;
       const how = sk.boss ? `Exclusif : ${D.byId(D.BOSSES, sk.boss).name} (50 %)` : sk.price != null ? `Boutique · ${fmt(sk.price)} ◆` : D.reqText(sk.req);
-      grid.append(card({ art: charCanvas(save.char, hidden ? 'default' : sk.id, 96), name: hidden ? '???' : sk.name, rarity: sk.rarity, desc: hidden ? 'Skin secret' : `Style : ${sk.style}`, cls: own ? (save.skinByChar[save.char] === sk.id || (!save.skinByChar[save.char] && sk.id === 'default') ? 'eq' : '') : 'locked',
+      grid.append(card({ preview: hidden ? null : () => skinShowcase(sk.id), art: charCanvas(save.char, hidden ? 'default' : sk.id, 96), name: hidden ? '???' : sk.name, rarity: sk.rarity, desc: hidden ? 'Skin secret' : `Style : ${sk.style}`, cls: own ? (save.skinByChar[save.char] === sk.id || (!save.skinByChar[save.char] && sk.id === 'default') ? 'eq' : '') : 'locked',
         status: own ? 'ÉQUIPER' : hidden ? 'SECRET' : how, onClick: c => { if (!own) return refuse(c); save.skinByChar[save.char] = sk.id; P.persist(); E.sfx('click'); RENDER.collection(); } }));
     }
     if (colTab === 'item') for (const it of D.ITEMS) {
@@ -344,7 +382,7 @@
     const sg = $('skinGrid'); sg.textContent = '';
     for (const sk of D.SKINS.filter(s => save.skins.includes(s.id))) {
       const eq = (save.skinByChar[save.char] || 'default') === sk.id;
-      sg.append(card({ art: charCanvas(save.char, sk.id, 96, { st: 'idle' }), name: sk.name, rarity: sk.rarity, desc: 'Style : ' + sk.style, cls: eq ? 'eq' : '', status: eq ? 'ÉQUIPÉ' : 'ÉQUIPER',
+      sg.append(card({ preview: () => skinShowcase(sk.id), art: charCanvas(save.char, sk.id, 96, { st: 'idle' }), name: sk.name, rarity: sk.rarity, desc: 'Style : ' + sk.style, cls: eq ? 'eq' : '', status: eq ? 'ÉQUIPÉ' : 'ÉQUIPER',
         onClick: () => { save.skinByChar[save.char] = sk.id; P.persist(); E.sfx('click'); RENDER.custom(); } }));
     }
     coinsNow();
