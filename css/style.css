@@ -840,6 +840,7 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .adv-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); }
 .adv-row b { display: block; } .adv-row small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .adv-row .adv-reward { color: var(--gold); }
+.adv-chapter { margin-top: 10px; font-weight: 900; letter-spacing: .04em; font-size: 14px; text-transform: uppercase; } .adv-chapter.locked { opacity: .55; }
 .adv-row.done { border-color: rgba(77, 255, 184, .45); } .adv-row.locked { opacity: .55; }
 .adv-mark { font: 900 18px var(--font); text-align: center; color: var(--cyan); } .adv-row.done .adv-mark { color: #4dffb8; }
 #cine { background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }

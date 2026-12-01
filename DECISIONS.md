@@ -1,13 +1,12 @@
 # Luma Rush — décisions en attente
 
-## État au 30/11/2026 (mission globale 4.0) — ce qui attend ta réponse
-1. **ROOKY** : aperçu envoyé (`js/art/rooky.js` : assis boudeur, patte tendue, patte devant la bouche, en boule ; portraits boudeur, attentif, endormi). À valider ou corriger avant d'en faire un allié ou un boss de l'Aventure.
+## État au 01/12/2026 (phase finale 4.0) — ce qui attend ta réponse
+1. **ROOKY** : aperçu envoyé (`js/art/rooky.js` : assis boudeur, patte tendue, patte devant la bouche, en boule ; portraits boudeur, attentif, endormi). Toujours **non intégré** : l'Aventure (4 chapitres) est complète sans lui ; il pourra devenir un allié ou un boss quand tu l'auras validé.
 2. **Pack 7 vies** : toujours en jeu, inchangé. Trois remplacements possibles détaillés ci-dessous (section 1) ; ma recommandation reste **C (Ralenti du temps)**. Rien n'est supprimé sans ton accord.
 3. **Deuxième secret** : proposition « La faille à contretemps » (section 2), non intégrée.
-4. **Classement mondial** : sans compte, il reposerait sur l'identité invitée (falsifiable) ; à annoncer « non garanti », à modérer, et il demande une migration sur la vraie base.
-5. **Coop entre réseaux différents** : salle en ligne (migration Supabase) et relais TURN (compte Cloudflare, 1 000 Go/mois gratuits annoncés). Rien n'est créé.
+4. **Classement général** : prêt mais **non activé**. Migration additive `supabase/migrations/20261201000000_classement_general.sql` (participation volontaire, masquage par le propriétaire, pages de 50, égalités départagées par l'antériorité), testée sur base jetable et avec le vrai client. Limite : sans compte confirmé, l'identité reste l'identité invitée (annoncé « non garanti »). À appliquer par toi si tu l'acceptes ; sans elle, l'onglet MONDIAL l'explique honnêtement.
+5. **Coop entre réseaux différents** : migration additive `20261201000100_salles_coop.sql` (salles en ligne avec code, 500 salles et 200 messages au plus, nettoyage automatique) prête et testée, **non appliquée**. Entre certains réseaux (4G, Wi-Fi d'école), il faudra aussi un relais TURN (compte à créer par toi, par exemple Cloudflare) à renseigner dans `LR.CONFIG.coopIce`. Rien n'est créé.
 6. **Signalements en ligne** : migration `20261130000000_signalements.sql` et Telegram facultatif, à appliquer par toi (voir `supabase/README.md`).
-
 
 Rien de ce qui suit n'est implémenté.
 

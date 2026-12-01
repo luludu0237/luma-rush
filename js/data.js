@@ -359,6 +359,13 @@
       first: { loot: 'mythic' }, coins: 1300, lore: 'Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.' },
     { id: 'mac', name: 'LE MAC POSSÉDÉ', title: 'Ton propre ordinateur', weight: 0, minKills: 0, hp: 1100, runHp: 14, col: '#4dffb8', col2: '#c7ccd4', world: true,
       first: { loot: 'legendary' }, coins: 500, lore: 'Il a vu chaque ligne de Luma Rush s’écrire. La faille lui a donné une voix.' },
+    // Boss exclusifs des chapitres 2, 3 et 4 de l'Aventure (dessins et attaques : js/aventure-boss.js).
+    { id: 'elagueuse', name: 'L’ÉLAGUEUSE', title: 'Machine du Fork', weight: 0, minKills: 0, hp: 1500, runHp: 14, col: '#8cc653', col2: '#e0a23a', world: true,
+      first: { loot: 'legendary' }, coins: 600, lore: 'Elle coupe tout ce qui pousse dans la Forêt : chaque arbre est une ligne de ton code.' },
+    { id: 'compilateur', name: 'LE COMPILATEUR', title: 'Fournaise du Fork', weight: 0, minKills: 0, hp: 1900, runHp: 16, col: '#ff8a3e', col2: '#3a2a2e', world: true,
+      first: { loot: 'legendary' }, coins: 700, lore: 'Il transforme le code du Volcan en armes. Chaque erreur de compilation le rend plus chaud.' },
+    { id: 'fork', name: 'LE FORK', title: 'L’autre version de ton code', weight: 0, minKills: 0, hp: 2600, runHp: 18, col: '#ff2e4c', col2: '#1a1424', world: true,
+      first: { loot: 'mythic' }, coins: 1000, lore: 'Une copie de Luma Rush qui a continué sans toi. C’est lui qui a écrit ouvrirLaFaille().' },
     { id: 'neant', name: 'LE NÉANT', title: '???', weight: 0, minKills: 0, hp: 2000, runHp: 18, col: '#ff3e8a', col2: '#ffffff', secret: true,
       first: { loot: 'mythic' }, coins: 1500, lore: 'Ton reflet, nourri par chaque course perdue.' },
   ];

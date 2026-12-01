@@ -23,9 +23,10 @@ const $ = id => `document.getElementById('${id}')`;
     await c.run(`${$('advBtn')}.click(); return 1;`);
     await c.until(`${$('adventure')}.classList.contains('on')`, 'écran Aventure');
     const list = await c.run(`return [...document.querySelectorAll('.adv-row')].map(r => [r.querySelector('b').textContent, !r.querySelector('button').disabled]);`);
-    assert.deepEqual(list.map(x => x[1]), [true, false, false, false], JSON.stringify(list));
+    assert.deepEqual(list.map(x => x[1]), list.map((x, i) => i === 0), JSON.stringify(list));
+    assert.equal(await c.run(`return document.querySelectorAll('.adv-chapter').length;`), 4, 'quatre chapitres');
     await c.shot(path.join(SHOTS, 'aventure-menu.png'));
-    step('menu Aventure : 4 étapes, seul le prologue est ouvert');
+    step('menu Aventure : 4 chapitres, 17 étapes, seul le prologue est ouvert');
 
     // Prologue : cinématique image par image, puis retour à l'écran avec la rue débloquée.
     await c.run(`document.querySelector('.adv-row button').click(); return 1;`);
@@ -51,7 +52,7 @@ const $ = id => `document.getElementById('${id}')`;
         await c.run(act); await sleep(120);
       }
       await c.run('clearInterval(window.__g); return 1;');
-      assert.ok(await c.run(`return ${$('adventure')}.classList.contains('on');`), 'retour à l’écran Aventure après ' + id);
+      assert.ok(await c.run(`return ${$('adventure')}.classList.contains('on');`), 'retour à l’écran Aventure après ' + id + ' ' + JSON.stringify(await c.run(`const W = LR.Battle.get(); return { st: LR.UI.state(), ds: W && W.director && W.director.state, x: LR.Battle.player().x, scr: [...document.querySelectorAll('.screen.on')].map(e => e.id) };`)));
       while (await c.run(`return ${$('reveal')}.classList.contains('on');`)) { await c.run(`${$('rvOk')}.click(); return 1;`); await sleep(120); }
     };
     // Rue : aller de zone en zone, éliminer les bugs.
@@ -76,9 +77,42 @@ const $ = id => `document.getElementById('${id}')`;
     assert.deepEqual(await c.run('return LR.P.save.adventure.done;'), { prologue: true, ville: true, serveur: true, mac: true });
     await c.run(`if (${$('news')}.classList.contains('on')) ${$('newsOk')}.click(); ${$('advBtn')}.click(); return 1;`);
     await c.until(`${$('adventure')}.classList.contains('on')`, 'écran Aventure');
-    assert.ok((await c.run(`return ${$('advNote')}.textContent;`)).includes('Chapitre 1 terminé'));
+    assert.ok((await c.run(`return ${$('advChapter')}.textContent;`)).startsWith('Chapitre 2'));
+    await c.shot(path.join(SHOTS, 'aventure-chapitre2.png'));
+    step(`récompenses versées (${after.coins - coins0} éclats et objets), progression intacte après rechargement, chapitre 2 ouvert`);
+
+    // Chapitres 2 à 4 : cinématiques (décor du monde, boss), missions et boss exclusifs, jusqu'à l'épilogue.
+    const cine = async (id, n) => {
+      await c.run(`[...document.querySelectorAll('.adv-row')][LR.Aventure.ORDER.indexOf('${id}')].querySelector('button').click(); return 1;`);
+      await c.until(`${$('cine')}.classList.contains('on')`, 'cinématique ' + id);
+      let k = 0;
+      for (; k < 12 && (await c.run(`return ${$('cine')}.classList.contains('on');`)); k++) {
+        if (k === 2) { await sleep(900); await c.shot(path.join(SHOTS, `aventure-${id}.png`)); }
+        await c.run(`${$('cineNext')}.click(); return 1;`); await sleep(150);
+      }
+      assert.equal(k, n, id); await c.until(`${$('adventure')}.classList.contains('on')`, 'retour après ' + id);
+      assert.equal(await c.run(`return LR.P.save.adventure.done['${id}'];`), true);
+    };
+    const mission = `const W = LR.Battle.get(), P = LR.Battle.player(), s = (W.director && W.director.state) || {}, tr = LR.Maps.layout(W.level, LR.E.VW, LR.E.GY).triggers;
+      let z = s.k && !s.open ? tr.find(t => s.k[t.id] < 1) : s.pct !== undefined && !s.open ? tr.find(t => t.id === 'terminal') : tr.find(t => !W.fired[t.id] && t.id !== 'portail') || (s.open ? tr.find(t => t.id === 'portail') : null);
+      if (z) Object.assign(P, { x: z.x, alt: 0, onGround: true, plat: null });
+      for (const e of W.enemies) if (!e.dead && (e.type === 'turret' || Math.random() < 0.3)) e.dead = true;
+      if (W.boss && W.boss.state === 'fight') { if (!window.__hitT) window.__hitT = Date.now(); if (Date.now() - window.__hitT > 2500) LR.B.damage(W.boss, W.boss.maxHp * 0.08); }
+      LR.Battle.pressAttack(); return 1;`;
+    for (const ch of [['acte2', 'clairiere', 'racines', 'elagueuse'], ['acte3', 'coulee', 'forge', 'compilateur'], ['acte4', 'antennes', 'manoir', 'fork']]) {
+      await cine(ch[0], 4);
+      for (const id of ch.slice(1)) {
+        await c.run('window.__hitT = 0; return 1;');
+        await play(id, mission); assert.equal(await c.run(`return LR.P.save.adventure.done['${id}'];`), true, id);
+        if (id === 'fork') await c.shot(path.join(SHOTS, 'aventure-fork.png'));
+      }
+      step(`${ch[0]} : cinématique, ${ch[1]}, ${ch[2]}, boss ${ch[3]} réussis`);
+    }
+    await cine('epilogue', 5);
+    assert.ok((await c.run(`return ${$('advNote')}.textContent;`)).startsWith('Aventure terminée'));
+    assert.equal(Object.keys(await c.run('return LR.P.save.adventure.done;')).length, 17);
     await c.shot(path.join(SHOTS, 'aventure-fin.png'));
-    step(`récompenses versées (${after.coins - coins0} éclats et objets), progression intacte après rechargement`);
+    step('épilogue : Aventure terminée, 17 étapes enregistrées');
     assert.deepEqual(c.errors, []);
     console.log(`Aventure dans Chrome : SUCCÈS · captures dans ${SHOTS}`);
   } finally { await c.close(); server.close(); }

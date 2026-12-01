@@ -559,7 +559,7 @@
     resumed = !!resume;
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && save.runControls === 'tap';
-    if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI) : lastOpts);
+    if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI, LR.Worlds) : lastOpts);
     Bt.partner = null; if (coopGame) coop.playing = true;
     $('advGoal').hidden = !adv; $('advGoal').textContent = '';
     if (resume) (m === 'run' ? Run : Bt).restore(resume);
@@ -606,7 +606,7 @@
   function toMenu() {
     // Coop : on prévient l'ami et on ferme la salle ; Aventure : dialogue et objectif masqués.
     if (coop.room) { clearInterval(coop.poll); if (coop.link) coop.link.close(); if (coop.lobby && coop.lobby.host) coop.room.close(); store(RETOUR, null); Object.assign(coop, { room: null, link: null, lobby: null, ally: null, playing: false }); Bt.mirror = false; Bt.netHost(false); }
-    Bt.partner = null; $('advGoal').hidden = true; $('dlg').classList.remove('on');
+    Bt.partner = null; $('advGoal').hidden = true; $('dlg').classList.remove('on'); advDlg = null;
     clearFx();
     C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
@@ -1366,46 +1366,57 @@
   // ───────────── Aventure ─────────────
   const AV = LR.Aventure;
   // Ce que les metteurs en scène de l'Aventure peuvent demander à l'interface.
+  let advDlg = null;
   const ADV_UI = {
+    // Un dialogue demandé pendant un autre s'ajoute à la suite (sa suite, une victoire par exemple, n'est jamais perdue).
     dialog(lines, then) {
+      if (advDlg) { advDlg.queue.push(...lines); if (then) advDlg.then.push(then); return; }
       if (state !== 'play') { if (then) then(); return; }
       state = 'modal'; releaseInputs();
       const queue = lines.slice(), box = $('dlg');
+      advDlg = { queue, then: then ? [then] : [] };
       const step = () => {
-        if (!queue.length) { box.classList.remove('on'); box.onclick = null; state = 'play'; if (then) then(); return; }
+        if (!queue.length) { const after = advDlg.then; advDlg = null; box.classList.remove('on'); box.onclick = null; state = 'play'; for (const f of after) f(); return; }
         const [who, text] = queue.shift(), face = $('dlgFace'), g = face.getContext('2d');
         g.clearRect(0, 0, face.width, face.height); g.imageSmoothingEnabled = false;
-        const art = who === 'hero' ? LR.Pixel.toCanvas(LR.Hero.portrait(/!|\?/.test(text) ? 'surpris' : 'determine')) : charCanvas('luma', null, 64, { st: 'idle' });
+        const art = who === 'hero' ? LR.Pixel.toCanvas(LR.Hero.portrait(/!|\?/.test(text) ? 'surpris' : 'determine'))
+          : who === 'fork' && LR.AventureBossArt ? LR.Pixel.toCanvas(LR.AventureBossArt.fork('idle0', 0)) : charCanvas('luma', null, 64, { st: 'idle' });
         g.drawImage(art, 0, 0, face.width, face.height);
-        $('dlgWho').textContent = who === 'hero' ? 'Luckenson' : 'Luma'; $('dlgText').textContent = text; E.sfx('click');
+        $('dlgWho').textContent = who === 'hero' ? 'Luckenson' : who === 'fork' ? 'Le Fork' : 'Luma'; $('dlgText').textContent = text; E.sfx('click');
       };
       box.onclick = step; box.classList.add('on'); step();
     },
     goal(text) { $('advGoal').textContent = text; },
     win() { if (state === 'play') UI.onDeath(true); },
+    lose() { if (state === 'play') UI.onDeath(false); },
   };
   RENDER.adventure = function () {
-    $('advTitle').textContent = AV.TITLE; $('advChapter').textContent = AV.CHAPTER;
+    const nextId = AV.next(save), cur = AV.chapterOf(nextId || 'epilogue');
+    $('advTitle').textContent = AV.TITLE; $('advChapter').textContent = cur.title;
     const list = $('advList'); list.textContent = '';
-    for (const id of AV.ORDER) {
-      const lv = AV.LEVELS[id], open = AV.unlocked(save, id), done = AV.done(save, id), row = el('div', 'adv-row' + (done ? ' done' : '') + (open ? '' : ' locked'));
-      const body = el('div'); body.append(el('b', null, lv.name), el('small', null, lv.desc));
-      const rw = AV.REWARDS[id]; if (rw && !done) body.append(el('small', 'adv-reward', `Récompense : ${rw.coins} éclats + objet ${RNAME(rw.loot)}`));
-      const btn = el('button', 'btn' + (open && !done ? ' primary' : ''), done ? (id === 'prologue' ? 'REVOIR' : 'REJOUER') : open ? 'JOUER' : '🔒');
-      btn.disabled = !open; btn.onclick = () => playAdventure(id);
-      row.append(el('span', 'adv-mark', done ? '✓' : open ? '▶' : '🔒'), body, btn); list.append(row);
+    for (const ch of AV.CHAPTERS) {
+      const head = el('div', 'adv-chapter' + (AV.unlocked(save, ch.levels[0]) ? '' : ' locked'), ch.title); head.style.color = ch.col; list.append(head);
+      for (const id of ch.levels) {
+        const lv = AV.LEVELS[id], open = AV.unlocked(save, id), done = AV.done(save, id), cine = AV.isCine(id), row = el('div', 'adv-row' + (done ? ' done' : '') + (open ? '' : ' locked'));
+        const body = el('div'); body.append(el('b', null, lv.name), el('small', null, lv.desc));
+        const rw = AV.REWARDS[id]; if (rw && !done) body.append(el('small', 'adv-reward', `Récompense : ${rw.coins} éclats + objet ${RNAME(rw.loot)}`));
+        const btn = el('button', 'btn' + (open && !done ? ' primary' : ''), done ? (cine ? 'REVOIR' : 'REJOUER') : open ? (cine ? 'REGARDER' : 'JOUER') : '🔒');
+        btn.disabled = !open; btn.onclick = () => playAdventure(id);
+        row.append(el('span', 'adv-mark', done ? '✓' : open ? '▶' : '🔒'), body, btn); list.append(row);
+        if (id === nextId) requestAnimationFrame(() => row.scrollIntoView({ block: 'center' })); // 17 étapes : on arrive sur la prochaine
+      }
     }
-    $('advNote').textContent = AV.done(save, 'mac') ? 'Chapitre 1 terminé. La suite (Forêt, Volcan, Glace) arrivera dans une prochaine mise à jour.' : 'Les chapitres suivants arriveront dans une prochaine mise à jour.';
+    $('advNote').textContent = AV.done(save, 'epilogue') ? 'Aventure terminée : merci d’avoir joué ! Chaque mission peut être rejouée.' : 'Progression sauvegardée après chaque mission réussie.';
   };
   function playAdventure(id) {
     E.sfx('click');
-    if (id === 'prologue') { playCine(() => { AV.complete(save, 'prologue'); P.persist(); go('adventure'); }); return; }
+    if (AV.isCine(id)) { playCine(AV.CINES[id], () => { AV.complete(save, id); P.persist(); go('adventure'); }); return; }
     startGame('battle', { adventure: id });
   }
   // Cinématique du prologue : le bureau et le héros validés, zoom, distorsion, puis le noir.
-  function playCine(done) {
+  function playCine(frames, done) {
     show('cine'); E.unlockAudio();
-    const cv = $('cineArt'), g = cv.getContext('2d'), frames = AV.PROLOGUE;
+    const cv = $('cineArt'), g = cv.getContext('2d');
     const desk = LR.Pixel.toCanvas(LR.Bureau.scene({ seated: true }));
     let i = -1, t = 0, raf = 0, frame = null;
     const draw = () => {
@@ -1414,6 +1425,8 @@
       if (!frame || frame.scene === 'noir') return;
       if (frame.scene === 'bureau') g.drawImage(desk, 0, 0);
       else if (frame.scene === 'ecran') g.drawImage(desk, 110, 60, 110, 82, 0, 0, cv.width, cv.height); // zoom sur l'écran du portable
+      else if (frame.scene === 'monde' || frame.scene === 'boss') cineWorld(g, cv, frame, t);
+      else if (frame.scene === 'titre') { g.fillStyle = '#0b0618'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = frame.col; g.globalAlpha = Math.min(1, t * 2); g.fillRect(40, cv.height / 2 - 2, cv.width - 80, 4); g.globalAlpha = 1; }
       else if (frame.scene === 'visage') { const face = LR.Pixel.toCanvas(LR.Hero.portrait(frame.face)); g.fillStyle = '#0b0618'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(face, 80, 20, 160, 180); }
       if (frame.glitch && !E.reduced) for (let k = 0; k < 6; k++) { const y = Math.floor(Math.random() * cv.height), h = 4 + Math.random() * 14; g.drawImage(cv, 0, y, cv.width, h, (Math.random() - 0.5) * 30, y, cv.width, h); g.fillStyle = k % 2 ? 'rgba(255,46,76,0.25)' : 'rgba(77,255,184,0.2)'; g.fillRect(0, y, cv.width, 2); }
     };
@@ -1428,12 +1441,24 @@
     $('cine').onclick = () => next();
     draw(); next();
   }
+  // Décor d'un monde (et son boss) dans la cinématique : le décor du BATTLE réduit au format du cadre.
+  function cineWorld(g, cv, frame, t) {
+    const w = LR.Worlds && LR.Worlds.list().find(o => o.id === frame.world), art = w && w.level.art;
+    g.fillStyle = '#0b0618'; g.fillRect(0, 0, cv.width, cv.height);
+    if (art && art.backdrop) { try { art.backdrop(g, t * 20, t * 6, t, { VW: cv.width, VH: cv.height, GY: cv.height * 0.86, low: true }); } catch (e) { /* décor indisponible : fond uni */ } }
+    if (frame.scene === 'boss' && LR.AventureBossArt) {
+      const img = LR.Pixel.toCanvas(LR.AventureBossArt[frame.boss](Math.floor(t * 2) % 2 ? 'idle1' : 'idle0', 0)), k = Math.min(1, t / 1.2), sc = 1.4;
+      const col = (D.byId(D.BOSSES, frame.boss) || {}).col || '#ffffff', gr = g.createRadialGradient(cv.width / 2, cv.height * 0.62, 4, cv.width / 2, cv.height * 0.62, 110);
+      gr.addColorStop(0, col + '88'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.globalAlpha = k; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, cv.width / 2 - (img.width * sc) / 2, cv.height * 0.9 - img.height * sc + (1 - k) * 20, img.width * sc, img.height * sc); g.globalAlpha = 1;
+    }
+  }
   // Fin d'un niveau d'Aventure : réussite (récompense de première victoire, éclats ramassés) ou nouvel essai.
   function finishAdventure() {
     state = 'over';
     const id = lastOpts.adventure, W = Bt.get();
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on'); C.release(); C.visible(false); UI.bossBar(null);
-    $('advGoal').hidden = true; $('dlg').classList.remove('on'); E.music.hot = false; E.music.boss = false;
+    $('advGoal').hidden = true; $('dlg').classList.remove('on'); advDlg = null; E.music.hot = false; E.music.boss = false;
     save.coins += W.coins;
     if (victory) {
       const reward = AV.complete(save, id);

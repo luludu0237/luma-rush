@@ -3,6 +3,124 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Chapitre 2 : la forêt qui compile|Chapter 2: the compiling forest
+Chapitre 3 : le cœur en fusion|Chapter 3: the molten core
+Chapitre 4 : le dernier commit|Chapter 4: the last commit
+Cinématique : la Forêt des Murmures|Cutscene: the Whispering Forest
+Le portail du Mac s’ouvre sur une forêt de code.|The Mac's portal opens onto a forest of code.
+Le terminal de la clairière|The clearing terminal
+Reste dans la lumière du terminal jusqu’à 100 % de compilation.|Stay in the terminal's light until it is 100% compiled.
+Les graines de code|The code seeds
+Ramasse 4 graines dans les racines, puis rejoins le portail.|Collect 4 seeds among the roots, then reach the portal.
+L’Élagueuse|The Pruner
+La machine qui abat la forêt. Boss exclusif.|The machine cutting down the forest. Exclusive boss.
+Cinématique : le Volcan|Cutscene: the Volcano
+La terre se fend. Le monde recompile à toute vitesse.|The ground splits. The world recompiles at full speed.
+La coulée|The lava flow
+Atteins la sortie avant que la lave ne recouvre tout.|Reach the exit before the lava covers everything.
+La Forge du Fork|The Fork's Forge
+Détruis les 3 tourelles qui gardent la Forge.|Destroy the 3 turrets guarding the Forge.
+Le Compilateur|The Compiler
+La fournaise du cratère. Boss exclusif.|The crater's furnace. Exclusive boss.
+Cinématique : la Banquise|Cutscene: the Ice Floe
+Le dernier serveur du monde, gelé.|The world's last server, frozen.
+Les antennes gelées|The frozen antennas
+Réactive les 3 antennes pour ouvrir la route du Manoir.|Reactivate the 3 antennas to open the road to the Manor.
+Le hall du Fork|The Fork's hall
+Survis à 3 vagues de ses serviteurs.|Survive 3 waves of his servants.
+Le Fork|The Fork
+L’autre version de ton code. Boss final.|The other version of your code. Final boss.
+Épilogue : le dernier commit|Epilogue: the last commit
+Le retour au bureau.|Back to the desk.
+Le portail du Mac s’ouvre sur une forêt. Les arbres murmurent des lignes de code.|The Mac's portal opens onto a forest. The trees whisper lines of code.
+Ces arbres… ce sont mes fichiers ?|These trees… are they my files?
+Au loin, une machine abat la forêt, arbre après arbre.|In the distance, a machine cuts down the forest, tree after tree.
+Derrière la forêt, la terre se fend. Le Volcan recompile le monde à toute vitesse.|Beyond the forest, the ground splits. The Volcano recompiles the world at full speed.
+Chaque fragment me rapproche de chez moi. Je continue.|Every fragment brings me closer to home. I keep going.
+Au cœur du cratère, une fournaise transforme le code en armes.|At the heart of the crater, a furnace turns code into weapons.
+La Banquise : le dernier serveur du monde, gelé pour ne plus rien perdre.|The Ice Floe: the world's last server, frozen so nothing else is lost.
+Le Fork… une copie de mon jeu qui a continué sans moi.|The Fork… a copy of my game that carried on without me.
+Dans le Manoir, il attend. Il a ta voix, et tes vieux bugs.|He waits in the Manor. He has your voice, and your old bugs.
+Le Fork s’efface. Les fragments se rassemblent en un seul fichier.|The Fork fades. The fragments come together into a single file.
+git merge fork : « Fusion réussie. »|git merge fork: "Merge successful."
+3 h 13. Tu es de retour devant ton bureau. Une minute seulement a passé.|3:13 a.m. You are back at your desk. Only a minute has passed.
+Bon. Cette fois, je fais une sauvegarde.|Right. This time, I'm making a backup.
+Fin de l’Aventure. Merci d’avoir joué !|The end of the Adventure. Thanks for playing!
+Ce terminal compile la forêt : sans lui, elle disparaît.|This terminal compiles the forest: without it, the forest disappears.
+Alors je le protège. Combien de temps ?|Then I'll protect it. For how long?
+Reste dans sa lumière jusqu’à 100 %. Les ronces vont tout faire pour t’en chasser.|Stay in its light until 100%. The brambles will do anything to push you out.
+La moitié ! Tiens bon, ça compile !|Halfway! Hold on, it's compiling!
+Compilation réussie. La forêt respire.|Compilation successful. The forest breathes.
+Le portail s’ouvre à l’est. Vite !|The portal opens to the east. Quick!
+Quatre graines de code sont tombées dans les racines. Ce sont des morceaux de ton programme.|Four code seeds fell among the roots. They are pieces of your program.
+Je les ramasse, et on trouve qui coupe les arbres.|I'll pick them up, and we find out who's cutting the trees.
+Une graine ! Attention, ça grouille autour.|A seed! Careful, it's swarming around here.
+Les quatre graines ! J’entends une scie au bout du chemin…|All four seeds! I can hear a saw at the end of the path…
+Tu es encore là, version 1 ? Mon Élagueuse va nettoyer ta forêt.|Still here, version 1? My Pruner will clean up your forest.
+Qui parle ? Montre-toi !|Who's talking? Show yourself!
+Cette voix vient du code. Détruis la machine d’abord !|That voice comes from the code. Destroy the machine first!
+La machine est à terre. Qui était cette voix ?|The machine is down. Whose voice was that?
+Elle a signé « le Fork ». Une copie de ton jeu… Elle s’est enfuie vers le Volcan.|It signed "the Fork". A copy of your game… It fled toward the Volcano.
+Le Volcan recompile tout : la lave monte !|The Volcano is recompiling everything: the lava is rising!
+Rejoins la sortie avant la fin du compte à rebours.|Reach the exit before the countdown ends.
+Ouf… juste à temps.|Phew… just in time.
+Mes tourelles gardent la Forge. Tu ne passeras pas, version 1.|My turrets guard the Forge. You shall not pass, version 1.
+Trois tourelles. Détruis-les toutes pour couper son énergie.|Three turrets. Destroy them all to cut off his power.
+Une de moins !|One down!
+La Forge est éteinte. Mais quelque chose de très chaud se réveille au cœur du cratère…|The Forge is out. But something very hot is waking up at the heart of the crater…
+C’est un four… géant ?|Is that a… giant oven?
+Le Compilateur transforme ton vieux code en armes. Bon courage.|The Compiler turns your old code into weapons. Good luck.
+Vise la grille ! Et surveille le ciel : des braises vont tomber.|Aim for the grate! And watch the sky: embers are about to fall.
+Il refroidit…|It's cooling down…
+Un fragment de plus ! Le Fork s’est réfugié au Manoir, derrière la Banquise.|One more fragment! The Fork took refuge in the Manor, beyond the Ice Floe.
+Trois antennes gelées. Réactive-les pour ouvrir la route du Manoir.|Three frozen antennas. Reactivate them to open the road to the Manor.
+Je reste à côté de chacune jusqu’à ce qu’elle s’allume, c’est ça ?|I stay next to each one until it lights up, right?
+Exactement. Et le froid ne va pas t’aider.|Exactly. And the cold won't help you.
+Antenne active !|Antenna online!
+Le signal passe ! La porte du Manoir est ouverte.|The signal is through! The Manor's door is open.
+Bienvenue chez moi. Ici, chaque ombre est une copie de toi.|Welcome to my home. Here, every shadow is a copy of you.
+Trois vagues de ses serviteurs. Tiens bon !|Three waves of his servants. Hold on!
+Encore debout ? Alors voici la suite.|Still standing? Then here's what comes next.
+Plus personne. Il ne reste que lui.|Nobody left. Only he remains.
+J’ai écrit ouvrirLaFaille(). Je voulais un monde sans toi pour me corriger.|I wrote ouvrirLaFaille(). I wanted a world without you to correct me.
+Tu es mon code. Et un code, ça se corrige.|You are my code. And code can be fixed.
+Tous les fragments brillent en toi. Vas-y !|All the fragments shine within you. Go!
+Si tu me supprimes… tu supprimes une partie de ton jeu.|If you delete me… you delete part of your game.
+Je ne te supprime pas. Je te fusionne.|I'm not deleting you. I'm merging you.
+Le monde se stabilise… Tu peux rentrer chez toi.|The world is stabilizing… You can go home.
+CLAIRIÈRE DU TERMINAL|TERMINAL CLEARING
+LES RACINES|THE ROOTS
+LA COUPE RASE|THE CLEAR-CUT
+LA COULÉE|THE LAVA FLOW
+LA FORGE DU FORK|THE FORK'S FORGE
+LE CŒUR DU CRATÈRE|THE CRATER'S HEART
+LES ANTENNES GELÉES|THE FROZEN ANTENNAS
+LE HALL DU FORK|THE FORK'S HALL
+LA SALLE DU MERGE|THE MERGE ROOM
+Boss : l’Élagueuse|Boss: the Pruner
+Boss : le Compilateur|Boss: the Compiler
+Boss final : le Fork|Final boss: the Fork
+Le portail est fermé : compile d’abord le terminal|The portal is closed: compile the terminal first
+REGARDER|WATCH
+Aventure terminée : merci d’avoir joué ! Chaque mission peut être rejouée.|Adventure complete: thanks for playing! Every mission can be replayed.
+Progression sauvegardée après chaque mission réussie.|Progress is saved after every successful mission.
+L’ÉLAGUEUSE|THE PRUNER
+Machine du Fork|The Fork's machine
+Elle coupe tout ce qui pousse dans la Forêt : chaque arbre est une ligne de ton code.|It cuts down everything that grows in the Forest: every tree is a line of your code.
+LE COMPILATEUR|THE COMPILER
+Fournaise du Fork|The Fork's furnace
+Il transforme le code du Volcan en armes. Chaque erreur de compilation le rend plus chaud.|It turns the Volcano's code into weapons. Every compile error makes it hotter.
+LE FORK|THE FORK
+L’autre version de ton code|The other version of your code
+Une copie de Luma Rush qui a continué sans toi. C’est lui qui a écrit ouvrirLaFaille().|A copy of Luma Rush that carried on without you. He is the one who wrote ouvrirLaFaille().
+L’ÉLAGUEUSE CHARGE|THE PRUNER CHARGES
+Saute par-dessus|Jump over it
+ERREUR DE COMPILATION|COMPILE ERROR
+Esquive les fenêtres|Dodge the windows
+LE FORK PLONGE|THE FORK DIVES
+Écarte-toi|Get out of the way
+MERGE FORCÉ|FORCED MERGE
+Des copies sortent du Fork|Copies pour out of the Fork
 Classement de tous les joueurs qui ont accepté d’y apparaître. Les scores sont vérifiés par le serveur, mais le jeu tourne sur l’appareil : ce classement n’est|Ranking of every player who agreed to appear. Scores are checked by the server, but the game runs on the device: this ranking is
 pas garanti|not guaranteed
 contre la triche, et peut être modéré.|against cheating, and may be moderated.
@@ -1423,6 +1541,9 @@ Niveau|Level
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^Mission : compilation (\d+) %$/, 'Mission: compiling $1%'], [/^Mission : graines (\d+) \/ 4$/, 'Mission: seeds $1 / 4'], [/^Le portail est fermé : graines (\d+) \/ 4$/, 'The portal is closed: seeds $1 / 4'],
+  [/^Mission : sortie dans (\d+) s$/, 'Mission: exit in $1 s'], [/^Mission : tourelles (\d+) \/ 3$/, 'Mission: turrets $1 / 3'], [/^Le portail est fermé : tourelles (\d+) \/ 3$/, 'The portal is closed: turrets $1 / 3'],
+  [/^Mission : antennes (\d+) \/ 3$/, 'Mission: antennas $1 / 3'], [/^Le portail est fermé : antennes (\d+) \/ 3$/, 'The portal is closed: antennas $1 / 3'], [/^Mission : vague (\d+) \/ 3$/, 'Mission: wave $1 / 3'],
   // Les formes précises passent avant les formes générales.
   [/^(\d+) joueurs? classés?$/, '$1 ranked player(s)'], [/^Ta position : (\d+)e · (.+)$/, 'Your position: #$1 · $2'],
   [/^REVENIR DANS LA SALLE (\w{5})$/, 'BACK TO ROOM $1', [1]], [/^(.+) a rejoint la partie$/, '$1 joined the game', [1]], [/^Il peut revenir avec le code (\w{5})$/, 'They can come back with code $1', [1]],

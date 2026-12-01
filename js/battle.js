@@ -501,7 +501,7 @@
     Status.onSourceGone(PL.fx, e);
     W.kills++; P.stat('kills');
     if (e.elite || e.mini) hitStop(0.06);
-    if (e.elite) { P.stat('elites'); E.floatText('ÉLITE !', e.x, cy - 30, GOLD, 18); if (Math.random() < 0.12) P.reward({ loot: 'rare' }, `elite:${P.game.id}:${W.kills}`, 'Élite vaincue'); }
+    if (e.elite) { P.stat('elites'); E.floatText('ÉLITE !', e.x, cy - 30, GOLD, 18); if (Math.random() < 0.12) P.reward({ loot: 'rare' }, `elite:${gameId()}:${W.kills}`, 'Élite vaincue'); }
     if (e.type === 'goldbat') { E.sfx('rare'); E.floatText('JACKPOT !', e.x, cy - 30, GOLD, 20); }
     if (G.boost.leech && W.kills % 20 === 0 && PL.hp < PL.maxHp && heal(1)) E.floatText('+1 PV', PL.x, E.GY - PL.alt - 70, '#ff3e8a', 16);
     E.sfx('smash');
@@ -771,6 +771,8 @@
     LR.UI.bossBar(W.boss);
   }
   function bossCtx() { return { mode: 'battle', px: PL.x, pa: PL.alt + 22, speed: 0, summon: (type, x) => spawnEnemy(type === 'droneLo' ? 'drone' : type, { x: x + rand(-40, 40) }) }; }
+  // Aventure et coop ne comptent pas de partie (P.game vide) : identifiant propre à cette partie pour ne jamais payer deux fois.
+  const gameId = () => (P.game && !P.game.ended && !W.director && PLS.length < 2 ? P.game.id : (W.gid = W.gid || 'hors-' + Date.now().toString(36)));
   function bossDefeated() {
     const b = W.boss, s = save();
     E.sfx('boom'); E.shake(16, 0.8); E.flash = 0.7;
@@ -781,7 +783,7 @@
     if (!W.bossHit) s.flags.bossNoHit = true;
     if (W.secret) { s.flags.room = true; s.stats.secrets++; }
     P.stat('bosses');
-    P.reward(bundle, `boss:${P.game.id}:b${W.bossCount}`, 'Boss vaincu : ' + b.def.name);
+    P.reward(bundle, `boss:${gameId()}:b${W.bossCount}`, 'Boss vaincu : ' + b.def.name);
     W.score += 8000; W.bossCount++; W.bossWonT = 2; PL.victoryT = 1.8; hitStop(0.14);
     for (const e of W.enemies) if (!e.dead) killEnemy(e);
     E.music.boss = false;

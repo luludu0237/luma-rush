@@ -32,12 +32,13 @@ const clear = g => { for (const e of g.W.enemies) e.dead = true; };
 
 test('progression : prologue ouvert, chaque niveau ouvert par le précédent, récompense de première victoire une seule fois', () => {
   const s = L.freshSave();
-  assert.deepEqual(AV.ORDER.map(id => AV.unlocked(s, id)), [true, false, false, false]);
+  assert.deepEqual(AV.ORDER.map(id => AV.unlocked(s, id)), AV.ORDER.map((id, i) => i === 0));
   assert.equal(AV.next(s), 'prologue');
   assert.equal(AV.complete(s, 'prologue'), null, 'le prologue ne rapporte rien');
   assert.ok(AV.unlocked(s, 'ville') && !AV.unlocked(s, 'serveur'));
   assert.deepEqual(AV.complete(s, 'ville'), AV.REWARDS.ville); assert.equal(AV.complete(s, 'ville'), null, 'une seule fois');
-  AV.complete(s, 'serveur'); AV.complete(s, 'mac'); assert.equal(AV.next(s), null);
+  AV.complete(s, 'serveur'); AV.complete(s, 'mac'); assert.equal(AV.next(s), 'acte2', 'le chapitre 2 suit le Mac');
+  for (const id of AV.ORDER) AV.complete(s, id); assert.equal(AV.next(s), null);
   assert.equal(AV.REWARDS.mac.loot, 'legendary');
 });
 
@@ -93,7 +94,7 @@ test('cartes de l’Aventure : jouables sur tous les écrans', () => {
 
 test('traductions : histoire, dialogues et missions ont une version anglaise', () => {
   const T = read('js/lang-en.js'), has = s => T.includes('\n' + s + '|');
-  const all = [AV.TITLE, AV.CHAPTER, ...Object.values(AV.LEVELS).flatMap(l => [l.name, l.desc]), ...AV.PROLOGUE.map(f => f.text).filter(t => t !== '…'),
+  const all = [AV.TITLE, AV.CHAPTER, ...AV.CHAPTERS.map(c => c.title), ...Object.values(AV.LEVELS).flatMap(l => [l.name, l.desc]), ...Object.values(AV.CINES).flat().map(f => f.text).filter(t => t !== '…'),
     ...Object.values(AV.DIALOGS).flatMap(d => d.map(x => x[1])), ...Object.values(AV.MAPS).map(m => m.name)];
   assert.deepEqual(all.filter(s => !has(s)), []);
 });

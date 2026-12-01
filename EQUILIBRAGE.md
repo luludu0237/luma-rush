@@ -55,3 +55,9 @@ luma      mortar      14.8   18.6    7.4    6.6   1.26                 22.1    8
 ```
 
 Garde-fou permanent : `tests/equilibrage.test.js` (chaque personnage et chaque arme finit les vagues 1 à 10, banc reproductible).
+
+## Phase finale (01/12/2026)
+- **Aucun réglage validé n'a été modifié** (personnages, armes, mondes) : aucun problème nouveau n'a été démontré.
+- Boss exclusifs de l'Aventure (hors BATTLE, jamais tirés au sort) : Élagueuse 1 500 PV, Compilateur 1 900 PV, Fork 2 600 PV (Mac : 1 100). Progression voulue d'un chapitre à l'autre ; chaque attaque est annoncée (onde à sauter, bande haute ou basse libre, colonnes avec trous). **Non mesurés au banc** (le robot ne joue pas l'Aventure) : à vérifier en jeu réel.
+- Missions : terminal 20 s dans la zone, antennes 4 s chacune, coulée 75 s (le front de lave avance à environ 35 unités/s, un joueur court à plus de 200), renforts plafonnés (4 à 6 ennemis à la fois).
+- Coop : l'allié a ses propres statistiques (personnage, améliorations) ; les ennemis visent le joueur vivant le plus proche ; aucun multiplicateur de difficulté à deux pour l'instant (à régler après un essai réel à deux).
