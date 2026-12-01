@@ -17,7 +17,7 @@ const $ = id => `document.getElementById('${id}')`;
   const a = await launch(), b = await launch(); let standalone = true;
   try {
     // Les fichiers privés ne sont jamais servis par ce serveur.
-    for (const p of ['tools/salle.js', 'supabase/README.md', '.git/config', 'tests/chrome.js']) assert.equal((await fetch(site + p)).status, 404, p);
+    for (const p of ['tools/salle.js', 'supabase/README.md', '.git/config', 'tests/chrome.js', 'PLAN-4.0.md', 'TEST-IPHONE.md']) assert.equal((await fetch(site + p)).status, 404, p);
     const setup = async (c, name) => {
       await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
       await c.send('Emulation.setTouchEmulationEnabled', { enabled: true });

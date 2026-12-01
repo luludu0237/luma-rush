@@ -3,6 +3,10 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Boss et mondes redessinés|Bosses and worlds redrawn
+Sept boss entièrement redessinés, chacun avec ses poses et sa propre mort ; les autres reçoivent leurs effets signature. Les quatre mondes gagnent des plans de décor : volcan en éruption, aurore boréale, galerie hantée…|Seven bosses fully redrawn, each with its own poses and its own death; the others get their signature effects. The four worlds gain new scenery layers: an erupting volcano, northern lights, a haunted gallery…
+Aperçu des skins|Skin preview
+En boutique et en collection, ▶ APERÇU montre le skin porté et animé ; les légendaires et mythiques ont une apparition spéciale.|In the shop and collection, ▶ PREVIEW shows the skin worn and animated; legendary and mythic skins get a special entrance.
 FERMER|CLOSE
 Aperçu du skin|Skin preview
 ▶ APERÇU|▶ PREVIEW

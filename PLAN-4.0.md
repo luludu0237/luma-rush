@@ -387,3 +387,12 @@ Points de restauration : étiquettes `sauvegarde-avant-refonte` (avant la 4.2) e
 - **Équilibrage :** Canon à givre 9 → 10 dégâts (le plus faible aux vagues 31-40 : 96 s par vague contre 87 s pour le Blaster ; après : 90 s). Rien d'autre.
 - **Tests sans son :** tous les scénarios Chrome tournent avec `--mute-audio` ; le son du jeu n'est pas touché.
 - **Non fait :** refonte des dessins des boss un par un, refonte des décors des cartes, vrai iPhone.
+
+## Mise à jour 4.3 (01/12) — finitions artistiques et derniers tests
+Point de restauration : étiquette `sauvegarde-avant-4.3` (= commit `9f84f60`, gardé avec `sauvegarde-avant-refonte`). Commits par lot : `18f81d2` (décors), `d5682e2` (boss), `378ef0c` (skins et coop).
+- **Décors (`js/decor.js`, points d'accroche dans `js/worlds/*-art.js`) :** Forêt (collines, rayons de lune, champignons lumineux sourds pour ne pas ressembler aux champignons-rebonds, brume, feuilles) ; Caldeira (volcan en éruption au loin, panache, lac de lave, cristaux d'obsidienne, chaleur, cendres) ; Banquise (aurore boréale en rubans animés à la place de la bande pixelisée, citadelle gelée, sapins enneigés, reflets, rafales) ; Manoir (pleine lune et nuages, galerie de portraits aux yeux luisants, candélabres, tapis, toiles, poussière). Sol et collisions inchangés ; parties animées coupées en économie / effets minimum.
+- **Boss (`js/boss-art.js`) :** redessinés entièrement (poses d'annonce, de coup, de dégâts, de phase, mort propre) : Sentinelle Oméga, Roi-Os, Nuée nocturne, Colosse magma (devenu un noyau flottant, distinct du Colosse de lave), Prisme éclipse, Le Néant, Roi des ombres. Effets signature et mort propre pour les 7 autres (Gardien des racines, Colosse de lave, Titan du givre, Mac, Élagueuse, Compilateur, Fork), dont le dessin pixel existant est gardé. Tailles, attaques, collisions et statistiques inchangées.
+- **Skins :** bouton APERÇU (boutique, collection, personnalisation) : skin porté et animé sur un socle, apparition spéciale des légendaires et mythiques, navigation entre skins.
+- **Coop :** nouveau scénario Chrome — déconnexion de l'ami pendant le choix du bonus, retour, mêmes propositions, un bonus chacun.
+- **Téléphone :** liste de vérification `TEST-IPHONE.md` (à faire par toi : les tests automatiques n'ont pas de vrai iPhone).
+- Le serveur local ne sert plus les fichiers `.md` (notes du projet) sur le Wi-Fi.

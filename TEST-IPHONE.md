@@ -1,0 +1,39 @@
+# Luma Rush 4.3 — vérifications sur un vrai iPhone (10 à 15 minutes)
+
+Ce que les tests automatiques ne peuvent pas faire : un vrai écran tactile, Safari iOS, l'icône de l'écran d'accueil,
+deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d'écran aide beaucoup).
+
+## 0. Préparer
+- Sur le Mac : `node tools/salle.js --wifi` (dans le dossier du jeu). Il affiche l'adresse Wi-Fi, par exemple `http://192.168.1.50:8790/`.
+- L'iPhone et le Mac sont sur le même Wi-Fi.
+
+## 1. Dans Safari
+- [ ] Le jeu s'ouvre à l'adresse affichée, sans écran noir ni message d'erreur.
+- [ ] Menu en portrait : rien n'est coupé sur les bords, pas de bande étrange en bas, le menu défile bien.
+- [ ] Menu en paysage : même chose.
+- [ ] BATTLE MODE : la première fois, le tutoriel s'affiche ; PASSER fonctionne.
+- [ ] En jeu : joystick, SAUT, ESQUIVE, ⚔ répondent tout de suite ; aucune touche « collée ».
+- [ ] Les tirs de chaque arme se distinguent (essaie au moins 3 armes) ; le jeu reste fluide pendant une explosion.
+- [ ] Un boss (vague 5 ou 10) : bandes de cinéma et nom du boss, sans bloquer le jeu ; sa mort en explosions.
+- [ ] Réglages → Effets visuels « Minimum » : le jeu est plus léger ; remets « Complets » ensuite.
+- [ ] RUN avec « Glisser le doigt » (Réglages) : haut = saut, bas = glissade, d'une main.
+- [ ] Boutique → SKINS → ▶ APERÇU : le personnage s'anime ; ‹ › change de skin ; FERMER revient.
+
+## 2. Installé sur l'écran d'accueil
+- [ ] Safari → Partager → « Sur l'écran d'accueil ». Ouvre le jeu depuis l'icône.
+- [ ] Plein écran, pas de barre de Safari ; l'encoche et la barre du bas ne cachent aucun bouton.
+- [ ] BATTLE MODE → « COOP À DEUX » est présent et trouve la salle (« Crée une salle, ou entre le code de ton ami »).
+- [ ] Ta progression est la même que dans Safari ? Sur iPhone, l'icône a SA propre sauvegarde : si besoin,
+      Réglages → « Copier mon code de sauvegarde » dans Safari, puis « Restaurer avec un code » dans l'icône.
+
+## 3. Coop sur deux appareils (iPhone + un autre téléphone ou le Mac)
+- [ ] Appareil A : BATTLE MODE → COOP À DEUX → CRÉER UNE SALLE. Appareil B : entre le code → REJOINDRE.
+- [ ] Chacun change son personnage dans MON ÉQUIPEMENT ; l'autre voit le changement.
+- [ ] LANCER reste grisé tant que les deux ne sont pas PRÊT.
+- [ ] En partie : les deux personnages bougent sans à-coups, les ennemis sont les mêmes.
+- [ ] Fin de vague : les deux voient les 3 mêmes bonus, chacun choisit le sien.
+- [ ] Un joueur meurt : message chez les deux, il revient à la vague suivante.
+- [ ] Verrouille l'écran de B pendant 10 s puis rouvre : B revient dans la partie (REVENIR DANS LA SALLE si besoin).
+
+## Si quelque chose ne va pas
+Note : l'appareil, Safari ou l'icône, portrait ou paysage, ce que tu as touché et ce qui s'est passé.

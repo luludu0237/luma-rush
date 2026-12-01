@@ -15,7 +15,7 @@ function serveFile(req, res) {
   let rel; try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { rel = '/'; }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(ROOT, rel));
-  if (!file.startsWith(ROOT + path.sep) || rel.includes('/.') || PRIVATE.some(p => rel === p || rel.startsWith(p + '/'))) { res.writeHead(404); return res.end(); }
+  if (!file.startsWith(ROOT + path.sep) || rel.includes('/.') || /\.md$/i.test(rel) || PRIVATE.some(p => rel === p || rel.startsWith(p + '/'))) { res.writeHead(404); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' });

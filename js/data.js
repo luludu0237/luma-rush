@@ -2,15 +2,17 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '4.2.0';
+  const VERSION = '4.3.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.2-graphismes';
+  const NEWS_ID = '4.3-finitions';
   const NEWS_GROUPS = ['Nouveautés', 'Armes et équipement', 'Jeu et combats', 'Corrections', 'Visuel et interface'];
   const NEWS = [
+    { g: 0, icon: 'rpg:57', title: 'Boss et mondes redessinés', text: 'Sept boss entièrement redessinés, chacun avec ses poses et sa propre mort ; les autres reçoivent leurs effets signature. Les quatre mondes gagnent des plans de décor : volcan en éruption, aurore boréale, galerie hantée…' },
+    { g: 1, icon: 'rpg:50', title: 'Aperçu des skins', text: 'En boutique et en collection, ▶ APERÇU montre le skin porté et animé ; les légendaires et mythiques ont une apparition spéciale.' },
     { g: 0, icon: 'gun:4,0', title: 'Graphismes : armes, boss et skins', text: 'Chaque arme a son modèle, ses tirs, ses impacts et évolue avec la maîtrise. Les boss entrent en scène et meurent en explosions. Les skins deviennent de vraies tenues (démon, samouraï, mage, chevalier maudit…).' },
     { g: 0, icon: 'rpg:33', title: 'COOP à deux', text: 'Dans le BATTLE MODE, bouton COOP À DEUX : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Chacun choisit son bonus entre les vagues.' },
     { g: 0, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
