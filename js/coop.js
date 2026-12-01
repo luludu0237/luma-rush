@@ -11,7 +11,7 @@
   // ───────────── Salon : état pur, testable sans réseau ─────────────
   // Profil montré à l'autre : rien de personnel au-delà du pseudo déjà public dans le jeu.
   // Capacités utiles à l'hôte pour faire jouer l'allié (calculées sur l'appareil de l'ami, avec ses reliques et maîtrises).
-  Co.STATS = { hp: [1, 12], dmg: [0.5, 3], melee: [0.5, 3], speed: [0.5, 2], rate: [0.5, 3], weaponDmg: [0.5, 3], chainBonus: [0, 3], slowBonus: [0, 3], splashK: [0.5, 3], stunBonus: [0, 2], mineBonus: [0, 3], airJumps: [1, 2], dashCd: [0.3, 2], dblBoost: [1, 2] };
+  Co.STATS = { firewall: [0, 15], rollback: [0, 1], hp: [1, 12], dmg: [0.5, 3], melee: [0.5, 3], speed: [0.5, 2], rate: [0.5, 3], weaponDmg: [0.5, 3], chainBonus: [0, 3], slowBonus: [0, 3], splashK: [0.5, 3], stunBonus: [0, 2], mineBonus: [0, 3], airJumps: [1, 2], dashCd: [0.3, 2], dblBoost: [1, 2] };
   Co.profile = (save, D) => {
     const m = D ? D.mods(save, save.char, save.relics, save.weapon) : {};
     return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon,

@@ -119,6 +119,9 @@
     $('ssNext').onclick = () => { i = (i + 1) % list.length; set(); };
     set(); cancelAnimationFrame(ssRaf); ssRaf = requestAnimationFrame(loop); overlay('skinShow', true);
   }
+  // Arme dans les menus : le dessin du jeu lui-même (js/vfx.js), avec la maîtrise du joueur, pour qu'elle soit identique au combat.
+  const wlvOf = id => Math.max(0, Math.min(3, (save.wlv || {})[id] || 0));
+  const weaponArt = (w, size) => (LR.VFX ? LR.VFX.weaponEl(w.id, size, wlvOf(w.id)) : E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, size));
   const refuse = c => { E.sfx('nope'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); };
   const coinsNow = () => document.querySelectorAll('.coinsNow').forEach(e => { e.textContent = fmt(save.coins); });
   function tabs(host, list, cur, onPick) {
@@ -217,7 +220,7 @@
     $('prepWeaponNote').textContent = ch.attack === 'melee' ? `${ch.name} combat en mêlée : l’arme n’est pas utilisée` : '';
     for (const w of D.WEAPONS.filter(w => save.weapons.includes(w.id))) {
       const b = el('button', 'chip' + (save.weapon === w.id ? ' on' : ''));
-      b.append(E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 28), el('span', null, w.name), el('small', null, `${w.dmg} dég.`));
+      b.append(weaponArt(w, 30), el('span', null, w.name), el('small', null, `${w.dmg} dég.`));
       b.onclick = () => { save.weapon = w.id; P.persist(); E.sfx('click'); RENDER.prep(); };
       wb.append(b);
     }
@@ -290,7 +293,7 @@
       const s = status('weapon', w), lv = (save.wlv || {})[w.id] || 0, mp = s.owned ? D.priceOf(save, 'mastery', w.id) : null;
       const perk = `${w.pellets ? w.pellets + '×' : ''}${w.dmg} dégâts · ${(1 / w.rate).toFixed(1)} tirs/s${w.pierce && !w.boomer && !w.quake ? ' · perforant' : ''}${w.splash ? ' · zone' : ''}${synergyHint(w.id)}`;
       // Arme possédée : la carte sert à acheter sa maîtrise (+8 % de dégâts de l'arme par niveau).
-      grid.append(card({ art: E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 64), name: w.name, rarity: w.rarity, desc: w.desc, perk: s.owned ? `${perk} · maîtrise +${Math.round(lv * D.MASTERY.step * 100)} %` : perk,
+      grid.append(card({ art: weaponArt(w, 72), name: w.name, rarity: w.rarity, desc: w.desc, perk: s.owned ? `${perk} · maîtrise +${Math.round(lv * D.MASTERY.step * 100)} %` : perk,
         levels: s.owned ? [lv, D.MASTERY.max] : null,
         cls: s.owned ? (mp != null && save.coins >= mp ? 'buyable' : 'eq') : s.price != null && save.coins >= s.price ? 'buyable' : '',
         status: s.owned ? (mp == null ? 'MAÎTRISE MAX' : 'MAÎTRISE') : s.text || 'ACHETER', priceLabel: s.owned ? 'MAÎTRISE' : null, price: s.owned ? mp : s.text ? null : s.price,
@@ -520,7 +523,7 @@
     if (r.kind === 'char') { const c = D.byId(D.CHARACTERS, r.id); return { art: charCanvas(c.id, null, 140, { st: 'victory', t: 0.2 }), name: c.name, rarity: c.rarity, desc: 'Nouveau personnage ! ' + c.perk.text }; }
     if (r.kind === 'theme') { const t = D.byId(D.THEMES, r.id); return { art: themeCard(t, true).querySelector('.art').firstChild, name: 'Thème : ' + t.name, rarity: 'epic', desc: t.desc }; }
     if (r.kind === 'skill') { const s = D.byId(D.SKILLS, r.id); return { art: E.iconEl(s.icon, 110, '#3ef2ff'), name: 'Compétence : ' + s.name, rarity: 'rare', desc: s.desc }; }
-    if (r.kind === 'weapon') { const w = D.byId(D.WEAPONS, r.id); return { art: E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 120), name: w.name, rarity: w.rarity, desc: w.desc }; }
+    if (r.kind === 'weapon') { const w = D.byId(D.WEAPONS, r.id); return { art: weaponArt(w, 120), name: w.name, rarity: w.rarity, desc: w.desc }; }
     if (r.kind === 'levelup') return { art: E.wingEl(Math.floor((r.level - 1) / 10), 130), name: 'NIVEAU ' + r.level, rarity: 'legendary', desc: (D.levelReward(r.level).note || 'Nouvelle récompense de palier !') };
     if (r.kind === 'coins') return { art: E.iconEl('rpg:40', 110), name: `+${fmt(r.amount)} éclats`, rarity: r.rarity || 'common', desc: r.dupe ? 'Déjà possédé : compensation en éclats.' : 'Éclats ajoutés au portefeuille.' };
     return null;
@@ -615,6 +618,7 @@
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && (save.runControls === 'tap' || save.runControls === 'swipe'); // saut toujours complet : pas de petits sauts imposés
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI, LR.Worlds) : lastOpts);
+    if (G.mods && G.mods.rollback && !(lastOpts && lastOpts.mirror)) UI.toast(m === 'run' ? 'ROLLBACK prêt : tu reviendras une fois' : 'PARE-FEU et ROLLBACK prêts : un coup bloqué toutes les 15 s, une seconde vie', '♻'); // Luckenson : annoncé dès le départ
     Bt.partner = null; if (coopGame) coop.playing = true;
     $('advGoal').hidden = !adv; $('advGoal').textContent = '';
     if (resume) (m === 'run' ? Run : Bt).restore(resume);
@@ -1151,10 +1155,10 @@
     const txt = (s, x, y, c = '#4dffb8', size = 18) => { g.fillStyle = c; g.font = `900 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(s, x, y); };
     const arrow = (x0, x1, y) => { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.lineTo(x1 - 10 * Math.sign(x1 - x0), y - 8); g.moveTo(x1, y); g.lineTo(x1 - 10 * Math.sign(x1 - x0), y + 8); g.stroke(); };
     if (kind === 'move') { ch(save.char, 280 + Math.sin(t * 2) * 60, 'run', Math.cos(t * 2) > 0 ? 1 : -1); arrow(160, 90, GY - 120); arrow(400, 470, GY - 120); txt('SAUT · ESQUIVE', 280, 34, '#ffd34d'); }
-    else if (kind === 'attack') { ch(save.char, 150, 'attack'); const w = D.byId(D.WEAPONS, save.weapon); if (w) E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 182, GY - 30, 28); for (let k = 0; k < 3; k++) { g.fillStyle = '#ffd34d'; g.fillRect(210 + ((t * 300 + k * 70) % 210), GY - 34, 14, 4); } foe('ronceux', 'walk0', 450); }
+    else if (kind === 'attack') { ch(save.char, 150, 'attack'); const w = D.byId(D.WEAPONS, save.weapon); if (w && LR.VFX) LR.VFX.drawWeaponIcon(g, w.id, 186, GY - 30, 34, wlvOf(w.id), t); for (let k = 0; k < 3; k++) { g.fillStyle = '#ffd34d'; g.fillRect(210 + ((t * 300 + k * 70) % 210), GY - 34, 14, 4); } foe('ronceux', 'walk0', 450); }
     else if (kind === 'waves') { txt('VAGUE 3', W / 2, 40, '#ff3e8a', 26); ch(save.char, 120, 'idle'); foe('ronceux', 'walk0', 330); foe('loupmousse', 'run0', 410); foe('sporeur', 'wind', 490); }
     else if (kind === 'boosts') { ['+20 % DÉGÂTS', '+1 PV', 'CADENCE'].forEach((s, i) => { const x = 100 + i * 180, y = 40; g.fillStyle = i === 1 ? 'rgba(77,255,184,.25)' : 'rgba(255,255,255,.08)'; g.fillRect(x - 70, y, 140, 140); g.strokeStyle = i === 1 ? '#4dffb8' : 'rgba(255,255,255,.3)'; g.lineWidth = 2; g.strokeRect(x - 70, y, 140, 140); txt(s, x, y + 78, '#fff', 15); }); }
-    else if (kind === 'gear') { D.WEAPONS.slice(0, 5).forEach((w, i) => E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 90 + i * 95, 70, 44)); ['v:cryo', 'v:vortex', 'rpg:25'].forEach((s, i) => E.drawIcon(g, s, 185 + i * 95, 160, 40, '#9fe6ff')); }
+    else if (kind === 'gear') { D.WEAPONS.slice(0, 5).forEach((w, i) => LR.VFX.drawWeaponIcon(g, w.id, 90 + i * 95, 70, 56, 0, t)); ['v:cryo', 'v:vortex', 'rpg:25'].forEach((s, i) => E.drawIcon(g, s, 185 + i * 95, 160, 40, '#9fe6ff')); }
     else if (kind === 'boss') { if (LR.ForetArt) LR.ForetArt.draw(g, 'gardien', 'idle0', 400, GY, { scale: 2.4, flip: true }); g.fillStyle = 'rgba(255,46,76,' + (0.25 + 0.2 * Math.sin(t * 8)) + ')'; g.fillRect(200, GY - 6, 120, 6); ch(save.char, 110, 'idle'); txt('ATTAQUE ANNONCÉE', 260, 34, '#ff2e4c'); }
     else { ch(save.char, 180, 'victory'); ch('nova', 270, 'idle', -1); txt('COOP · AVENTURE', 400, 70, '#ffd34d', 20); }
   }
@@ -1383,7 +1387,7 @@
       if (!p) { card.append(el('b', null, 'En attente d’un ami…'), el('small', null, 'Donne-lui le code ci-dessus')); host.append(card); continue; }
       const ch = D.byId(D.CHARACTERS, p.char), w = D.byId(D.WEAPONS, p.weapon);
       const st = p.stats || {}, gear = el('small', 'coop-gear');
-      if (w && !(ch && ch.attack === 'melee')) gear.append(E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 20));
+      if (w && !(ch && ch.attack === 'melee')) gear.append(LR.VFX ? LR.VFX.weaponEl(w.id, 22, p.wlv || 0) : E.iconEl(`gun:${w.icon[0]},${w.icon[1]}`, 20));
       gear.append(document.createTextNode(`${ch && ch.attack === 'melee' ? 'Mêlée' : w ? w.name : '?'} · ${p.relics} relique${p.relics > 1 ? 's' : ''}`));
       card.append(charCanvas(ch ? ch.id : 'luma', null, 56, { st: 'idle' }), el('b', null, (me ? 'Toi : ' : '') + p.name),
         el('small', null, `${ch ? ch.name : '?'} · niveau ${p.level}`), gear,

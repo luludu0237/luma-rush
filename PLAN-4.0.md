@@ -396,3 +396,9 @@ Point de restauration : étiquette `sauvegarde-avant-4.3` (= commit `9f84f60`, g
 - **Coop :** nouveau scénario Chrome — déconnexion de l'ami pendant le choix du bonus, retour, mêmes propositions, un bonus chacun.
 - **Téléphone :** liste de vérification `TEST-IPHONE.md` (à faire par toi : les tests automatiques n'ont pas de vrai iPhone).
 - Le serveur local ne sert plus les fichiers `.md` (notes du projet) sur le Wi-Fi.
+
+## Mise à jour 4.4 (01/12) — glissade, armes, Luckenson
+Point de restauration : étiquette `sauvegarde-avant-4.4`.
+- **Glissade :** posture couchée de Luma (corps en arrière, pieds en avant, écharpe et antenne tirées par la vitesse, visière plissée), transition d'entrée et de sortie lissée (BATTLE et RUN), poussière et lignes de vitesse ; Luckenson se penche et s'abaisse (dessin validé non retouché, seulement transformé). Zones de collision inchangées.
+- **Armes :** les 15 modèles refaits (pièces ombrées, reflets, détails propres : évents, chambres du barillet, bandes de danger, bobines, cristal…), poignées sombres à liseré d'énergie. **Le même dessin sert dans tous les menus** (préparation, boutique, révélation, coop, tutoriel), maîtrise comprise : plus d'icône différente du combat. Statistiques inchangées.
+- **Luckenson :** inspiré de la solidité de Bastion sans la copier : 6 PV, vitesse 1,05, dégâts +12 % (au lieu de +15 %), recharge −10 %, PARE-FEU (bloque un coup, se recharge en 15 s, anneau vert visible), ROLLBACK (une seconde vie par partie : temps suspendu, anneaux, code qui jaillit, onde qui repousse et blesse, tirs effacés, 60 % des PV, 3 s d'invulnérabilité ; bannière). Annoncé au départ. Marche en BATTLE, en RUN (Rollback) et en coop (profil borné). Banc : le moins de morts en vagues 1-10, au niveau de Nova en 31-40, derrière Kael.

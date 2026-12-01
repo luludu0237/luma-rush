@@ -407,10 +407,11 @@
   // Luckenson (débloqué en finissant l'Aventure) : le dessin validé du héros, sans aucune retouche.
   function drawHeroChar(g, x, y, pose, pal, a) {
     const st = pose.st, t = pose.t || 0;
-    const name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'run' || st === 'slide' ? 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(t * 2) % 2);
+    const name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(t * 2) % 2);
     const img = LR.Pixel.image('heros:' + name, () => LR.Hero.body(name));
     g.save(); g.globalAlpha *= a; glowAt(g, pal.glow, x, y - 30, 40, 0.4);
-    LR.Pixel.draw(g, img, x, y + 3, 1.15, { flip: (pose.facing || 1) < 0, rot: st === 'dead' ? -1.4 * Math.min(1, t * 3) * (pose.facing || 1) : 0, sx: 1 + (pose.squash || 0) * 0.1, sy: 1 - (pose.squash || 0) * 0.1 });
+    const sk = st === 'slide' ? Math.min(1, pose.slideK == null ? 1 : pose.slideK) : 0, f = pose.facing || 1; // glissade : buste penché en arrière, plus bas
+    LR.Pixel.draw(g, img, x - f * 6 * sk, y + 3, 1.15, { flip: f < 0, rot: st === 'dead' ? -1.4 * Math.min(1, t * 3) * f : -0.36 * sk * f, sx: 1 + (pose.squash || 0) * 0.1 + 0.1 * sk, sy: 1 - (pose.squash || 0) * 0.1 - 0.3 * sk });
     g.restore();
   }
   E.drawChar = function (g, charId, x, y, pose, pal) {
@@ -499,12 +500,22 @@
   const VEC = {
     luma(g, p, pal) {
       if (p.st === 'slide') {
-        g.strokeStyle = pal.body2; g.lineWidth = 2; g.beginPath(); g.moveTo(-12, -22); g.quadraticCurveTo(-22, -28, -32, -25 + Math.sin(p.runT) * 1.5); g.stroke();
-        glowAt(g, pal.glow, -32, -25, 8, 0.9); g.fillStyle = '#fff'; g.beginPath(); g.arc(-32, -25, 2.5, 0, Math.PI * 2); g.fill();
-        rr(g, -23, -24, 46, 22, 11); g.fillStyle = grad(g, -24, -2, pal.body, pal.body2); g.fill();
+        // 4.4 : vraie glissade. Corps couché en arrière, pieds en avant, écharpe et antenne tirées vers l'arrière par la vitesse,
+        // visière plissée par l'effort. k (0→1) : entrée progressive dans la posture. Tout reste sous ~24 unités de haut.
+        const k = Math.min(1, p.slideK == null ? 1 : p.slideK), t = p.t || 0, fl = Math.sin(t * 40) * 1.2;
+        g.save(); g.translate(0, -2 * (1 - k)); g.rotate(-0.12 * k);
+        g.lineCap = 'round'; g.strokeStyle = pal.glow; g.globalAlpha *= 0.85; g.lineWidth = 3.4; g.beginPath(); g.moveTo(-10, -18); g.bezierCurveTo(-22, -20 + fl, -32, -16 - fl, -46, -19 + fl * 2); g.stroke();
+        g.strokeStyle = pal.body2; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-10, -16); g.bezierCurveTo(-20, -15 - fl, -30, -12 + fl, -40, -13); g.stroke(); g.globalAlpha /= 0.85;
+        g.strokeStyle = pal.body2; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, -20); g.quadraticCurveTo(-24, -26, -34, -23 + Math.sin(t * 20) * 1.5); g.stroke(); // antenne couchée
+        glowAt(g, pal.glow, -34, -23, 8, 0.9); g.fillStyle = '#fff'; g.beginPath(); g.arc(-34, -23, 2.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = pal.body2; rr(g, 10, -8, 13, 6, 3); g.fill(); rr(g, 14, -5, 12, 5, 2.5); g.fill(); // jambes tendues devant
+        rr(g, -22, -24, 40, 21, 10.5); g.fillStyle = grad(g, -24, -3, pal.body, pal.body2); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(-12, -19, 6, 2.5, -0.2, 0, Math.PI * 2); g.fill();
-        rr(g, 5, -21, 17, 10, 5); g.fillStyle = pal.visor; g.fill();
-        g.fillStyle = pal.eye; rr(g, 11, -18.5, 2.6, 5, 1.3); g.fill(); rr(g, 16, -18.5, 2.6, 5, 1.3); g.fill();
+        g.fillStyle = pal.glow; rr(g, -14, -15, 6, 9, 3); g.fill(); // écharpe nouée
+        glowAt(g, pal.glow, -2, -10, 8, 0.8); g.fillStyle = '#fff'; g.beginPath(); g.arc(-2, -10, 2.2, 0, Math.PI * 2); g.fill(); // cœur lumen
+        rr(g, 4, -21, 15, 10, 5); g.fillStyle = pal.visor; g.fill();
+        g.fillStyle = pal.eye; rr(g, 9, -17.5, 3, 2.6, 1.2); g.fill(); rr(g, 14, -17.5, 3, 2.6, 1.2); g.fill(); // yeux plissés
+        g.restore();
         return;
       }
       bodyT(g, p);

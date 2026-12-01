@@ -33,25 +33,138 @@
   V.level = () => (E.opts.fx === 'min' ? 0 : E.opts.fx === 'reduced' || (E.low && E.low()) ? 1 : 2);
   const n = k => (V.level() === 2 ? k : V.level() === 1 ? Math.ceil(k / 2) : Math.min(k, 2));
 
-  // ───────────── Modèles des armes (vectoriels, canon vers la droite, poignée près de l'origine) ─────────────
-  const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const box = (g, x, y, w, h, fill, r = 1.5) => { rr(g, x, y, w, h, r); g.fillStyle = fill; g.fill(); g.stroke(); };
+  // ───────────── Modèles des armes (4.4 : ombrés, détaillés ; canon vers la droite, poignée près de l'origine) ─────────────
+  // Le même dessin sert en jeu ET dans tous les menus (V.weaponEl) : l'arme choisie est exactement celle qu'on voit au combat.
+  const rr = (g, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const hex = c => { const v = parseInt(c.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const mix = (c, to, k) => { const a = hex(c), b = to === 'w' ? [255, 255, 255] : [0, 0, 0]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; };
+  // Pièce ombrée : dégradé clair en haut / sombre en bas, contour, reflet sur l'arête haute.
+  const box = (g, x, y, w, h, fill, r = 1.5) => {
+    rr(g, x, y, w, h, r); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, mix(fill, 'w', 0.32)); gr.addColorStop(0.55, fill); gr.addColorStop(1, mix(fill, 'k', 0.45));
+    g.fillStyle = gr; g.fill(); g.stroke();
+    if (w > 4 && h > 3) { g.save(); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x + Math.min(r, 2) + 0.5, y + 0.9); g.lineTo(x + w - Math.min(r, 2) - 0.5, y + 0.9); g.stroke(); g.restore(); }
+  };
+  const lines = (g, col, pts, w = 0.8) => { g.save(); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (const [x0, y0, x1, y1] of pts) { g.moveTo(x0, y0); g.lineTo(x1, y1); } g.stroke(); g.restore(); };
+  const lamp = (g, col, x, y, r) => { g.save(); g.globalCompositeOperation = 'lighter'; E.glowAt(g, col, x, y, r * 3, 0.9); g.restore(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r * 0.55, 0, TAU); g.fill(); };
+  const grip = (g, p, x, y, h = 7, tilt = -2) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4.5, y); g.lineTo(x + 4.5 + tilt, y + h); g.lineTo(x + tilt, y + h); g.closePath(); const base = mix(p.d, 'k', 0.25), gr = g.createLinearGradient(x, 0, x + 4.5, 0); gr.addColorStop(0, mix(base.startsWith('rgb') ? p.d : p.d, 'w', 0.12)); gr.addColorStop(1, mix(p.d, 'k', 0.5)); g.fillStyle = gr; g.fill(); g.stroke(); lines(g, 'rgba(0,0,0,0.4)', [[x + 1, y + 2, x + 3.5, y + 2], [x + 0.8, y + 4, x + 3.3, y + 4]], 0.6); lines(g, p.c, [[x + 4.2, y + 0.8, x + 4.2 + tilt * 0.5, y + h * 0.6]], 0.7); }; // poignée sombre, liseré d'énergie
+  const guard = (g, x, y) => { g.save(); g.lineWidth = 0.9; g.beginPath(); g.arc(x + 3, y + 1.5, 2.4, 0, Math.PI); g.stroke(); g.restore(); };
   const MODELS = {
-    blaster(g, p, t) { box(g, -6, -4, 14, 7, p.d, 3); box(g, 7, -2.5, 8, 4, p.l, 1.5); box(g, -5, 2, 4, 6, p.d); g.fillStyle = p.c; g.beginPath(); g.arc(1, -0.5, 2.2 + Math.sin(t * 8) * 0.4, 0, TAU); g.fill(); },
-    smg(g, p) { box(g, -7, -4, 15, 6, p.d); box(g, 8, -2.5, 6, 3, p.l, 1); box(g, -2, 2, 3.5, 8, p.d); box(g, -6, 2, 3.5, 5, p.d); g.fillStyle = p.c; g.fillRect(-5, -2.5, 10, 1.6); },
-    revolver(g, p) { box(g, -4, -4, 20, 4.5, p.l, 1); g.fillStyle = p.d; g.beginPath(); g.arc(-1, -1, 4, 0, TAU); g.fill(); g.stroke(); box(g, -7, 0, 5, 8, p.a, 2); g.fillStyle = p.c; g.fillRect(-4, -4.6, 18, 1); },
-    shotgun(g, p) { box(g, -14, -2, 9, 5, p.a, 2); box(g, -6, -4, 24, 3, p.d, 1); box(g, -6, -1, 24, 3, p.d, 1); box(g, 2, 1.5, 9, 3, p.a, 1.5); g.fillStyle = p.c; g.fillRect(16, -4, 2, 6); },
-    laser(g, p) { box(g, -6, -4, 18, 6, p.d, 3); box(g, -4, 2, 4, 6, p.a); g.fillStyle = p.c; g.beginPath(); g.arc(12, -1, 2.4, 0, TAU); g.fill(); g.fillStyle = p.a; g.beginPath(); g.moveTo(0, -4); g.lineTo(4, -8); g.lineTo(8, -4); g.closePath(); g.fill(); },
-    railgun(g, p, t) { box(g, -10, -3, 10, 7, p.d, 2); box(g, 0, -5, 22, 2.5, p.d, 1); box(g, 0, 1.5, 22, 2.5, p.d, 1); for (let i = 0; i < 4; i++) { g.fillStyle = (Math.floor(t * 6) + i) % 4 === 0 ? p.a : p.c; g.fillRect(3 + i * 5, -2.3, 2.5, 3.6); } box(g, -8, 4, 4, 6, p.d); },
-    rocket(g, p) { box(g, -14, -5, 30, 9, p.d, 3); g.fillStyle = p.a; g.beginPath(); g.moveTo(16, -4); g.lineTo(22, -0.5); g.lineTo(16, 3); g.closePath(); g.fill(); g.stroke(); box(g, -4, 4, 4, 6, p.d); g.fillStyle = p.l; g.fillRect(-10, -3, 3, 5); g.fillRect(-4, -3, 3, 5); },
-    frost(g, p, t) { box(g, -8, -5, 14, 10, p.d, 4); box(g, 6, -2.5, 6, 5, p.l, 1.5); box(g, -5, 4, 4, 6, p.d); g.save(); g.translate(14, 0); g.rotate(t * 2); g.strokeStyle = p.c; g.beginPath(); for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3; g.moveTo(-Math.cos(a) * 4, -Math.sin(a) * 4); g.lineTo(Math.cos(a) * 4, Math.sin(a) * 4); } g.stroke(); g.restore(); },
-    voltarc(g, p, t) { box(g, -8, -3, 12, 7, p.d, 2); box(g, -6, 3, 4, 6, p.d); for (let i = 0; i < 3; i++) box(g, 4 + i * 3, -5 + i, 2.5, 10 - i * 2, p.a, 1); g.strokeStyle = p.c; g.beginPath(); g.moveTo(13, -4); g.lineTo(16 + Math.sin(t * 30) * 2, -1); g.lineTo(14, 1); g.lineTo(18, 3); g.stroke(); },
-    disc(g, p, t) { box(g, -8, -2, 18, 5, p.d, 2); box(g, -5, 3, 4, 6, p.d); g.save(); g.translate(4, -5); g.rotate(t * 6); g.fillStyle = p.c; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.fillStyle = p.d; g.beginPath(); g.arc(0, 0, 1.8, 0, TAU); g.fill(); g.restore(); },
-    mines(g, p, t) { box(g, -9, -5, 16, 9, p.d, 2); box(g, 7, -3, 5, 5, p.l, 1); box(g, -6, 4, 4, 6, p.d); g.fillStyle = Math.sin(t * 8) > 0 ? p.c : p.a; g.beginPath(); g.arc(-1, -0.5, 2.6, 0, TAU); g.fill(); },
-    charge(g, p, t, k) { box(g, -10, -5, 16, 10, p.d, 4); box(g, 6, -3, 10, 6, p.l, 2); box(g, -7, 4, 4, 6, p.d); g.fillStyle = p.c; g.globalAlpha *= 0.5 + 0.5 * (k || 0); g.beginPath(); g.arc(-2, 0, 3 + 2 * (k || 0) + Math.sin(t * 12) * 0.5, 0, TAU); g.fill(); },
-    quake(g, p) { box(g, -8, -1.5, 22, 3, p.a, 1); box(g, 12, -8, 9, 16, p.d, 2); g.fillStyle = p.c; g.fillRect(14, -6, 5, 2); g.fillRect(14, 4, 5, 2); },
-    prism(g, p, t) { box(g, -8, -3, 12, 6, p.d, 2); box(g, -6, 3, 4, 6, p.d); g.save(); g.translate(9, 0); g.rotate(Math.sin(t * 3) * 0.3); g.fillStyle = p.l; g.beginPath(); g.moveTo(-4, -6); g.lineTo(6, 0); g.lineTo(-4, 6); g.closePath(); g.fill(); g.stroke(); g.fillStyle = p.c; g.globalAlpha *= 0.7; g.beginPath(); g.moveTo(-2, -3); g.lineTo(3, 0); g.lineTo(-2, 3); g.fill(); g.restore(); },
-    mortar(g, p) { box(g, -10, -2, 14, 8, p.d, 2); g.save(); g.rotate(-0.5); box(g, 0, -6, 16, 9, p.d, 3); g.fillStyle = p.c; g.fillRect(12, -5, 3, 7); g.restore(); box(g, -6, 5, 4, 5, p.a); },
+    // Blaster néon : carénage arrondi, bobine d'énergie, évents sur le canon, aileron arrière.
+    blaster(g, p, t) {
+      grip(g, p, -6, 2.5, 7); guard(g, -2, 2.5);
+      box(g, -9, -4.5, 3, 4, p.d, 1); box(g, -7, -5, 16, 8, p.d, 3.5); box(g, 8, -3, 9, 5, p.l, 1.5); box(g, 16, -2, 2.5, 3, p.d, 0.8);
+      lines(g, 'rgba(0,0,0,0.45)', [[10.5, -2, 10.5, 1.5], [12.5, -2, 12.5, 1.5], [14.5, -2, 14.5, 1.5]]);
+      g.fillStyle = mix(p.d, 'k', 0.4); rr(g, -3, -3.5, 9, 5, 2.5); g.fill(); lamp(g, p.c, 1.5, -1, 2 + Math.sin(t * 8) * 0.3); lines(g, p.c, [[-2, 2, 6, 2]], 1);
+    },
+    // Mitraillette pulse : boîtier anguleux, chargeur courbe, garde-main percé, viseur.
+    smg(g, p) {
+      grip(g, p, -5, 2, 7); guard(g, -1, 2);
+      g.beginPath(); g.moveTo(1.5, 2); g.quadraticCurveTo(3, 8, 1, 11); g.lineTo(4.5, 11); g.quadraticCurveTo(6.5, 7, 5, 2); g.closePath(); g.fillStyle = mix(p.d, 'w', 0.1); g.fill(); g.stroke();
+      box(g, -12, -2.5, 5, 3.5, p.d, 1); box(g, -8, -4.5, 16, 7, p.d, 1.2); box(g, 8, -3, 8, 4.5, mix(p.d, 'w', 0.15), 1); box(g, 15, -2, 3.5, 2.5, p.l, 0.6);
+      for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(10 + i * 2, -0.8, 0.6, 0, TAU); g.fill(); }
+      box(g, -3, -7, 6, 2.5, p.d, 0.8); g.fillStyle = p.c; g.fillRect(-6, -2.8, 12, 1.4); lamp(g, p.c, 1, -6, 0.9);
+    },
+    // Revolver lourd : canon octogonal avec guidon, barillet à chambres, chien, crosse en bois et bagues dorées.
+    revolver(g, p, t) {
+      g.beginPath(); g.moveTo(-6, 0.5); g.quadraticCurveTo(-9, 5, -8, 9); g.lineTo(-3, 9); g.quadraticCurveTo(-3, 4, -1, 1); g.closePath(); const gw = g.createLinearGradient(-9, 0, -1, 0); gw.addColorStop(0, '#a8743e'); gw.addColorStop(1, '#5a3412'); g.fillStyle = gw; g.fill(); g.stroke(); lines(g, 'rgba(0,0,0,0.35)', [[-7, 3, -3.5, 3], [-7.5, 5.5, -4, 5.5]], 0.6);
+      guard(g, -2, 1); box(g, -4, -4.5, 9, 6, mix(p.l, 'k', 0.25), 1.5);
+      box(g, 4, -3.8, 15, 3.6, p.l, 0.8); box(g, 18, -5, 1.5, 1.6, p.l, 0.3);
+      g.fillStyle = mix(p.l, 'k', 0.45); g.beginPath(); g.arc(0.5, -1.5, 3.4, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#1a1208'; for (const [cx, cy] of [[0.5, -3.4], [-1.3, -0.4], [2.3, -0.4]]) { g.beginPath(); g.arc(cx, cy, 0.8, 0, TAU); g.fill(); }
+      box(g, -6, -6.5, 3, 2.5, mix(p.l, 'k', 0.35), 0.6); g.fillStyle = p.c; g.fillRect(4, -4.1, 1.2, 4.2); g.fillRect(16, -4.1, 1.2, 4.2);
+    },
+    // Fusil à dispersion : double canon, pompe striée, crosse en bois veinée, cartouches de rechange.
+    shotgun(g, p) {
+      g.beginPath(); g.moveTo(-17, -2); g.lineTo(-7, -3); g.lineTo(-6, 2.5); g.lineTo(-16, 4); g.closePath(); const gw = g.createLinearGradient(0, -3, 0, 4); gw.addColorStop(0, '#b07a44'); gw.addColorStop(1, '#5a3412'); g.fillStyle = gw; g.fill(); g.stroke(); lines(g, 'rgba(0,0,0,0.3)', [[-15, -0.5, -9, -1.5], [-14, 1.8, -8, 1]], 0.6);
+      grip(g, p, -6, 2, 6, -1.5); guard(g, -3, 2);
+      box(g, -7, -4.5, 10, 6.5, mix(p.d, 'w', 0.15), 1.2);
+      box(g, 3, -4.5, 17, 2.8, p.d, 0.8); box(g, 3, -1.4, 17, 2.8, p.d, 0.8);
+      box(g, 6, 1.4, 9, 3.4, '#8a5a2a', 1.2); lines(g, 'rgba(0,0,0,0.4)', [[8, 1.6, 8, 4.6], [10, 1.6, 10, 4.6], [12, 1.6, 12, 4.6]], 0.6);
+      for (let i = 0; i < 3; i++) { g.fillStyle = '#ff9f1c'; g.fillRect(-5 + i * 2.6, -6.3, 2, 2); g.fillStyle = '#d8b040'; g.fillRect(-5 + i * 2.6, -6.3, 2, 0.6); }
+      g.fillStyle = p.c; g.fillRect(19, -4.5, 1.2, 6.3);
+    },
+    // Pistolet laser : coque blanche profilée, ailerons, lentille rouge cerclée, ligne d'énergie latérale.
+    laser(g, p, t) {
+      grip(g, p, -5, 2, 7); guard(g, -1, 2);
+      g.beginPath(); g.moveTo(-8, -1); g.lineTo(-4, -5.5); g.lineTo(12, -5); g.quadraticCurveTo(16, -3, 16, 0); g.quadraticCurveTo(15, 2.5, 11, 2.5); g.lineTo(-7, 2.5); g.closePath();
+      const gr = g.createLinearGradient(0, -5.5, 0, 2.5); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, p.d); gr.addColorStop(1, mix(p.d, 'k', 0.35)); g.fillStyle = gr; g.fill(); g.stroke();
+      g.fillStyle = p.a; g.beginPath(); g.moveTo(-1, -5.3); g.lineTo(3, -9); g.lineTo(6, -5.1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#1a1a24'; g.beginPath(); g.arc(16.5, -1.2, 2.6, 0, TAU); g.fill(); g.stroke(); lamp(g, p.c, 16.5, -1.2, 1.8);
+      g.strokeStyle = p.c; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-5, 0.5); g.lineTo(12, 0.5); g.stroke(); g.strokeStyle = '#07080c';
+    },
+    // Railgun : batterie arrière avec jauge, deux rails parallèles, bobines qui s'allument en cascade.
+    railgun(g, p, t) {
+      grip(g, p, -8, 3, 7); box(g, -16, -3, 6, 6, p.d, 1.5);
+      box(g, -11, -4.5, 11, 9, p.d, 2); g.fillStyle = '#05060c'; g.fillRect(-9, -2.5, 6, 2); g.fillStyle = p.c; g.fillRect(-9, -2.5, 6 * (0.5 + 0.5 * Math.sin(t * 3)), 2);
+      box(g, 0, -6, 24, 2.6, mix(p.d, 'w', 0.15), 0.8); box(g, 0, 2.2, 24, 2.6, mix(p.d, 'w', 0.15), 0.8);
+      for (let i = 0; i < 5; i++) { const on = (Math.floor(t * 8) + i) % 5 === 0; g.fillStyle = on ? p.a : p.c; rr(g, 2 + i * 4.4, -3.6, 2.6, 6, 1); g.fill(); g.stroke(); if (on) lamp(g, p.a, 3.3 + i * 4.4, -0.6, 1.2); }
+      box(g, 23, -6.5, 2, 11.6, p.d, 0.6);
+    },
+    // Lance-roquettes : tube kaki à bandes de danger, ogive rouge visible, viseur, évent arrière.
+    rocket(g, p) {
+      box(g, -16, -5.5, 32, 10, p.d, 4);
+      g.save(); rr(g, -16, -5.5, 32, 10, 4); g.clip(); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ffd34d' : '#1a1a10'; g.beginPath(); g.moveTo(-14 + i * 2.6, -5.5); g.lineTo(-11.6 + i * 2.6, -5.5); g.lineTo(-13.6 + i * 2.6, 4.5); g.lineTo(-16 + i * 2.6, 4.5); g.closePath(); g.fill(); } g.restore();
+      g.fillStyle = p.a; g.beginPath(); g.moveTo(16, -4); g.quadraticCurveTo(24, -0.5, 16, 3); g.closePath(); g.fill(); g.stroke();
+      box(g, -2, -9, 7, 3, mix(p.d, 'k', 0.3), 0.8); g.fillStyle = p.c; g.beginPath(); g.arc(4, -7.5, 0.9, 0, TAU); g.fill();
+      grip(g, p, -4, 4.5, 6); g.fillStyle = '#05060a'; g.beginPath(); g.ellipse(-16, -0.5, 1.4, 4.4, 0, 0, TAU); g.fill();
+    },
+    // Canon à givre : réservoir à hublot de glace, tuyau, buse cristalline, brume froide.
+    frost(g, p, t) {
+      grip(g, p, -5, 4, 6); box(g, -10, -6, 15, 11, p.d, 5);
+      g.fillStyle = '#0c1a28'; g.beginPath(); g.arc(-3, -0.5, 3.4, 0, TAU); g.fill(); g.stroke(); g.fillStyle = p.c; g.globalAlpha *= 0.6 + 0.3 * Math.sin(t * 3); g.beginPath(); g.arc(-3, -0.5, 2.4, 0, TAU); g.fill(); g.globalAlpha = 1;
+      box(g, 5, -3, 7, 5, p.l, 1.5); box(g, 11, -2, 3, 3, p.d, 0.8);
+      g.save(); g.translate(16, -0.5); g.rotate(t * 2); g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3; g.moveTo(-Math.cos(a) * 3.6, -Math.sin(a) * 3.6); g.lineTo(Math.cos(a) * 3.6, Math.sin(a) * 3.6); } g.stroke(); g.restore();
+      if (V.level() > 0) { g.fillStyle = 'rgba(220,250,255,0.35)'; g.beginPath(); g.arc(19 + ((t * 8) % 6), -2 - ((t * 5) % 3), 1.6, 0, TAU); g.fill(); }
+    },
+    // Arc voltaïque : batterie à bandes, trois bobines de Tesla, arc électrique vivant.
+    voltarc(g, p, t) {
+      grip(g, p, -6, 3, 6); box(g, -11, -4, 12, 8, p.d, 2); lines(g, p.c, [[-9, -2, -2, -2], [-9, 1, -2, 1]], 0.9);
+      for (let i = 0; i < 3; i++) { box(g, 2 + i * 3.6, -6 + i * 1.2, 2.6, 12 - i * 2.4, p.a, 1); }
+      g.strokeStyle = p.c; g.lineWidth = 1.2; g.beginPath(); g.moveTo(11, -4); g.lineTo(14 + Math.sin(t * 40) * 1.5, -2); g.lineTo(12.5, 0); g.lineTo(17, 1.5 + Math.cos(t * 33)); g.stroke(); g.strokeStyle = '#07080c';
+      lamp(g, p.c, 17, 1.5, 1.2);
+    },
+    // Disque boomerang : rail de lancement, disque à dents qui tourne sur le dessus.
+    disc(g, p, t) {
+      grip(g, p, -5, 3, 6); box(g, -10, -1.5, 22, 4.5, p.d, 1.5); box(g, 10, -1, 6, 3.5, mix(p.d, 'w', 0.2), 1);
+      g.save(); g.translate(3, -6); g.rotate(t * 6); g.fillStyle = p.c; g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * TAU) / 16, r = i % 2 ? 6.4 : 5.2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = mix(p.c, 'w', 0.5); g.beginPath(); g.arc(0, 0, 3.2, 0, TAU); g.fill(); g.fillStyle = p.d; g.beginPath(); g.arc(0, 0, 1.4, 0, TAU); g.fill(); g.restore();
+    },
+    // Semeur de mines : tambour où l'on voit les mines, tube de largage, voyant d'armement.
+    mines(g, p, t) {
+      grip(g, p, -6, 4, 6); box(g, -11, -6, 14, 10, p.d, 3);
+      for (let i = 0; i < 3; i++) { g.fillStyle = '#1a0a12'; g.beginPath(); g.arc(-7.5 + i * 4, -1, 1.7, 0, TAU); g.fill(); g.fillStyle = (Math.floor(t * 4) + i) % 3 === 0 ? p.c : mix(p.c, 'k', 0.5); g.beginPath(); g.arc(-7.5 + i * 4, -1, 0.8, 0, TAU); g.fill(); }
+      box(g, 3, -4, 11, 6, mix(p.d, 'w', 0.15), 1.5); box(g, 13, -4.8, 2.5, 7.6, p.l, 0.8); lamp(g, Math.sin(t * 8) > 0 ? p.c : p.a, -4, -7.5, 0.9);
+    },
+    // Canon à charge : chambre d'énergie qui s'emplit avec la charge, ailettes de refroidissement, bouche large.
+    charge(g, p, t, k) {
+      grip(g, p, -7, 4, 6); box(g, -12, -6, 17, 11.5, p.d, 4.5);
+      for (let i = 0; i < 3; i++) box(g, -10 + i * 3, -8.5, 1.8, 2.6, mix(p.d, 'w', 0.2), 0.5);
+      g.fillStyle = '#05101a'; g.beginPath(); g.arc(-3.5, -0.2, 3.8, 0, TAU); g.fill(); g.stroke(); lamp(g, p.c, -3.5, -0.2, 1.4 + 2.2 * (k || 0) + Math.sin(t * 12) * 0.3);
+      box(g, 5, -4, 11, 7, p.l, 2.5); box(g, 15, -5, 3.5, 9, p.d, 1.5); g.fillStyle = mix(p.c, 'k', 0.3); g.fillRect(16, -2.5, 1.5, 4);
+    },
+    // Marteau sismique : manche gainé, piston, tête massive avec cœur rougeoyant et plaques de choc.
+    quake(g, p, t) {
+      box(g, -12, -1.6, 26, 3.2, p.a, 1); lines(g, 'rgba(0,0,0,0.4)', [[-10, -1.6, -11, 1.6], [-7, -1.6, -8, 1.6], [-4, -1.6, -5, 1.6]], 0.7);
+      box(g, 9, -4, 4, 8, mix(p.d, 'w', 0.2), 1); box(g, 13, -10, 11, 20, p.d, 2.5);
+      box(g, 12, -10.5, 13, 3, mix(p.d, 'w', 0.25), 1); box(g, 12, 7.5, 13, 3, mix(p.d, 'w', 0.25), 1);
+      lamp(g, p.c, 18.5, 0, 1.6 + Math.sin(t * 5) * 0.3); lines(g, p.c, [[15, -4, 22, -4], [15, 4, 22, 4]], 0.9);
+    },
+    // Rayon prisme : boîtier sombre, cristal taillé qui oscille et diffracte un arc-en-ciel.
+    prism(g, p, t) {
+      grip(g, p, -6, 3, 6); box(g, -10, -4, 14, 7.5, p.d, 2); lines(g, p.c, [[-8, -1, 2, -1]], 0.9);
+      box(g, 3, -2.5, 4, 5, mix(p.d, 'w', 0.2), 1);
+      g.save(); g.translate(11, -0.3); g.rotate(Math.sin(t * 3) * 0.25);
+      g.beginPath(); g.moveTo(-4, -7); g.lineTo(7, 0); g.lineTo(-4, 7); g.closePath(); const gr = g.createLinearGradient(-4, -7, 7, 7); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#e8d8ff'); gr.addColorStop(1, '#a8f0ff'); g.fillStyle = gr; g.fill(); g.stroke();
+      for (let i = 0; i < 3; i++) { g.strokeStyle = `hsla(${(i * 110 + t * 200) % 360},100%,65%,0.9)`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-2, -3 + i * 3); g.lineTo(5, 0); g.stroke(); }
+      g.restore();
+    },
+    // Mortier à gravité : plaque de base, tube incliné à bagues, viseur gradué.
+    mortar(g, p) {
+      box(g, -12, 4, 18, 3.5, mix(p.d, 'w', 0.15), 1); grip(g, p, -4, 2, 5, -1);
+      box(g, -10, -2, 12, 7, p.d, 2);
+      g.save(); g.translate(-2, 0); g.rotate(-0.55); box(g, 0, -5, 19, 9, p.d, 3); for (const x of [5, 11]) box(g, x, -5.8, 2, 10.6, p.a, 0.6); g.fillStyle = '#0a0612'; g.beginPath(); g.ellipse(19, -0.5, 1.6, 4, 0, 0, TAU); g.fill(); g.fillStyle = p.c; g.fillRect(14, -4.4, 3, 7.8); g.restore();
+      lines(g, p.a, [[-9, -5, -9, -9], [-9, -9, -5, -9]], 1);
+    },
   };
   // lv : maîtrise 0 à 3. k : charge en cours (canon à charge). size : largeur visée en unités du jeu.
   V.drawWeapon = function (g, id, size, lv = 0, t = 0, k = 0) {
@@ -63,6 +176,13 @@
       const x = -8 + ((t * 30) % 26); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#fff6c0'; g.beginPath(); g.arc(x, -1, 1.6, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
     }
     g.restore();
+  };
+
+  // Icône de menu : EXACTEMENT le modèle dessiné en jeu (même fonction), centré dans un petit canvas.
+  V.drawWeaponIcon = function (g, id, x, y, size, lv = 0, t = 0.4) { g.save(); g.translate(x - size * 0.12, y); V.drawWeapon(g, id, size * 0.82, lv, t, 0.6); g.restore(); };
+  V.weaponEl = function (id, size, lv = 0) {
+    const c = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round(size * dpr); c.style.width = c.style.height = size + 'px'; c.className = 'pxi wpn';
+    const g = c.getContext('2d'); g.scale(dpr, dpr); V.drawWeaponIcon(g, id, size / 2, size / 2, size, lv); c.setAttribute('aria-hidden', 'true'); return c;
   };
 
   // ───────────── Projectiles ─────────────
@@ -134,6 +254,13 @@
     E.emit(x, y, n(Math.min(12, 4 + Math.round(w / 8))), { c: col, sp: 220, life: 0.5, size: 6, g: 200 });
   };
 
+  // ───────────── Glissade (4.4) : poussière au sol et fines lignes de vitesse derrière le joueur ─────────────
+  V.slideFx = function (x, y, facing, ground, dt, run) {
+    if (V.level() === 0) return;
+    if (ground && Math.random() < dt * (V.level() === 2 ? 70 : 35)) E.emit(x - facing * 10, y - 2, 1, { c: run ? '#cfd6ff' : '#d8dcff', sp: 90, life: 0.4, size: 6, ang: facing > 0 ? Math.PI + 0.3 : -0.3, spread: 0.4, g: -40 });
+    if (Math.random() < dt * 40) E.emit(x - facing * 24, y - 10 - Math.random() * 22, 1, { c: '#ffffff', sp: 420, life: 0.16, size: 6, ang: facing > 0 ? Math.PI : 0, spread: 0.05, kind: 1 });
+  };
+
   // ───────────── Compétences : lancement et présence à l'écran ─────────────
   const SKILL_COL = { jetpack: '#ffb13e', shield: '#7df9ff', hyper: '#ff9f1c', laser: '#ff3e6c', bomb: '#ff9f1c', magnet: '#c77dff', drone: '#3ef2ff', cryo: '#9fe6ff', vortex: '#b44dff' };
   V.skillCast = function (id, x, y, facing) {
@@ -160,6 +287,23 @@
   V.shieldPop = (x, y) => { E.emit(x, y, 1, { c: '#7df9ff', life: 0.3, size: 50, kind: 2 }); E.emit(x, y, n(10), { c: '#bff9ff', sp: 200, life: 0.35, size: 5, kind: 1 }); };
   // Hypervitesse : images rémanentes derrière le joueur (couleur de la compétence).
   V.hyperTrail = (g, x, y, facing, t) => { for (let i = 1; i <= 3; i++) { g.globalAlpha = 0.25 / i; E.glowAt(g, '#ff9f1c', x - facing * i * 14, y, 26 - i * 4, 1); } g.globalAlpha = 1; if (V.level() > 0 && Math.random() < 0.4) E.emit(x - facing * 10, y + (Math.random() - 0.5) * 30, 1, { c: '#ffd34d', sp: 300, life: 0.2, size: 7, ang: facing > 0 ? Math.PI : 0, spread: 0.1, kind: 1 }); };
+
+  // ───────────── Luckenson : pare-feu et Rollback ─────────────
+  // Pare-feu : fin anneau de code vert ; il se remplit pendant la recharge et brille quand il est prêt.
+  V.drawFirewall = function (g, x, y, k, t) {
+    const ready = k >= 1, r = 30; g.save(); g.lineWidth = ready ? 2 : 1.4; g.strokeStyle = ready ? 'rgba(77,255,184,0.75)' : 'rgba(77,255,184,0.3)';
+    g.setLineDash([4, 3]); g.lineDashOffset = -t * 20; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, k)); g.stroke(); g.setLineDash([]);
+    if (ready && V.level() > 0) { g.globalCompositeOperation = 'lighter'; E.glowAt(g, '#4dffb8', x, y, 40, 0.18 + 0.06 * Math.sin(t * 4)); }
+    g.restore();
+  };
+  V.firewallPop = (x, y) => { E.emit(x, y, 1, { c: '#4dffb8', life: 0.35, size: 54, kind: 2 }); E.emit(x, y, n(12), { c: '#b8ffe0', sp: 260, life: 0.4, size: 5, kind: 1 }); for (let i = 0; i < 4; i++) E.floatText('01'[i % 2], x + (Math.random() - 0.5) * 50, y - 20 - Math.random() * 20, '#4dffb8', 11); };
+  // Rollback : anneaux successifs, colonne de lumière, éclats de code qui convergent puis explosent.
+  V.rollback = function (x, y) {
+    for (let i = 0; i < 4; i++) E.emit(x, y, 1, { c: i % 2 ? '#ffffff' : '#4dffb8', life: 0.4 + i * 0.18, size: 60 + i * 70, kind: 2 });
+    E.emit(x, y, n(40), { c: '#4dffb8', sp: 520, life: 0.8, size: 7, kind: 1 });
+    E.emit(x, y - 40, n(16), { c: '#ffffff', sp: 160, life: 1, size: 9, ang: -Math.PI / 2, spread: 0.25, g: -200 });
+    for (let i = 0; i < 10; i++) E.floatText(['{', '}', ';', '0', '1', '</>'][i % 6], x + Math.cos(i) * 70, y + Math.sin(i * 1.7) * 50, '#4dffb8', 14);
+  };
 
   // ───────────── Mise en scène des boss ─────────────
   // Entrée (2,2 s, la partie continue) : bandes de cinéma fines, voile à la couleur du boss, carte de nom ;

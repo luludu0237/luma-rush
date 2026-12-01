@@ -3,6 +3,17 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Armes redessinées|Weapons redrawn
+Les 15 armes ont un dessin plus détaillé, identique dans les menus et au combat. Esquive et glissade : le personnage se couche vraiment.|All 15 weapons have more detailed art, identical in menus and in combat. Dodge and slide: the character really drops low.
+Luckenson, le créateur|Luckenson, the creator
+Pare-feu qui bloque un coup toutes les 15 s et ROLLBACK : une seconde vie spectaculaire, une fois par partie.|A firewall that blocks one hit every 15 s and ROLLBACK: a spectacular second life, once per game.
+Le créateur de Luma Rush, revenu de la faille avec tous ses fragments. Il connaît le code du jeu : il en profite.|The creator of Luma Rush, back from the rift with all his fragments. He knows the game's code, and he uses it.
+Créateur : dégâts +12 %, recharge −10 % · PARE-FEU : bloque un coup toutes les 15 s · ROLLBACK : revient une fois par partie|Creator: damage +12%, cooldowns −10% · FIREWALL: blocks one hit every 15 s · ROLLBACK: comes back once per game
+PARE-FEU|FIREWALL
+ROLLBACK !|ROLLBACK!
+ROLLBACK prêt : tu reviendras une fois|ROLLBACK ready: you will come back once
+PARE-FEU et ROLLBACK prêts : un coup bloqué toutes les 15 s, une seconde vie|FIREWALL and ROLLBACK ready: one hit blocked every 15 s, a second life
+Luckenson restaure sa dernière sauvegarde|Luckenson restores his last save
 Boss et mondes redessinés|Bosses and worlds redrawn
 Sept boss entièrement redessinés, chacun avec ses poses et sa propre mort ; les autres reçoivent leurs effets signature. Les quatre mondes gagnent des plans de décor : volcan en éruption, aurore boréale, galerie hantée…|Seven bosses fully redrawn, each with its own poses and its own death; the others get their signature effects. The four worlds gain new scenery layers: an erupting volcano, northern lights, a haunted gallery…
 Aperçu des skins|Skin preview
@@ -1638,6 +1649,7 @@ Niveau|Level
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^(.+) restaure sa dernière sauvegarde$/, '$1 restores their last save', [1]],
   [/^En attente du choix de (.+)…$/, 'Waiting for $1 to choose…', [1]],
   [/^(.+) est mort\. Il réapparaîtra à la fin de cette vague\.$/, '$1 died. They will respawn at the end of this wave.', [1]], [/^Nouveau personnage : (.+) ! Choisis-le dans PERSONNAGES\.$/, 'New character: $1! Pick them in CHARACTERS.', [1]],
   [/^Code copié \((\d+) caractères\)\. Colle-le dans tes notes, ou sur l’autre appareil avec « Restaurer avec un code »\.$/, 'Code copied ($1 characters). Paste it in your notes, or on the other device with "Restore with a code".'],

@@ -465,6 +465,7 @@
       r.power.shield = false; r.grace = 1; r.usedShieldPower = true; if (o) smash(o);
       E.sfx('shield'); E.flash = 0.35; E.floatText('BOUCLIER BRISÉ', E.PX + 30, E.GY - PL.alt - 84, POW.shield.color, 16); return;
     }
+    if (G.mods.rollback && !R.rollbackUsed) { R.rollbackUsed = true; revive(o, 'ROLLBACK !'); R.grace = 3; if (LR.VFX) LR.VFX.rollback(E.PX, E.GY - PL.alt - 24); LR.UI.banner('ROLLBACK !', 'Luckenson restaure sa dernière sauvegarde', '#4dffb8'); return; } // seconde vie de Luckenson
     if (G.trySecond()) { revive(o, 'SECONDE CHANCE !'); return; }
     if (r.easy && D.useLife(save(), r.livesUsed)) { // vie achetée : enregistrée tout de suite, recharger la page ne la rend pas
       r.livesUsed++; P.persist(); E.sfx('rare');
@@ -752,7 +753,9 @@
       g.globalCompositeOperation = 'source-over';
     }
     const st = PL.dead ? 'dead' : PL.victoryT > 0 && PL.onGround ? 'victory' : PL.sliding ? 'slide' : PL.jet > 0 ? 'jump' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : 'run';
-    const pose = { st, crouch: st === 'slide', t: E.clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, blink: PL.blink > 0, ant: PL.ant, spin: PL.spin, alpha: 1, facing: 1 };
+    PL.slideK = (PL.slideK || 0) + ((PL.sliding ? 1 : 0) - (PL.slideK || 0)) * 0.35; // transition douce vers la posture de glissade
+    if (PL.sliding && PL.onGround && LR.VFX && !PL.dead) LR.VFX.slideFx(E.PX, E.GY - PL.alt, 1, true, 1 / 60, true);
+    const pose = { st, slideK: PL.slideK, crouch: st === 'slide', t: E.clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, blink: PL.blink > 0, ant: PL.ant, spin: PL.spin, alpha: 1, facing: 1 };
     if (R.power.hyper > 0) for (let i = 3; i >= 1; i--) { pose.alpha = 0.36 / i; E.drawChar(g, charId(), PX - i * 16, y, pose, pal); }
     pose.alpha = R.grace > 0 && Math.floor(E.clock * 18) % 2 ? 0.35 : 1;
     E.drawChar(g, charId(), PX, y, pose, pal);

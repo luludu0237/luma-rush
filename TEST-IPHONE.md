@@ -1,4 +1,4 @@
-# Luma Rush 4.3 — vérifications sur un vrai iPhone (10 à 15 minutes)
+# Luma Rush 4.4 — vérifications sur un vrai iPhone (15 minutes environ)
 
 Ce que les tests automatiques ne peuvent pas faire : un vrai écran tactile, Safari iOS, l'icône de l'écran d'accueil,
 deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d'écran aide beaucoup).
@@ -34,6 +34,15 @@ deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d
 - [ ] Fin de vague : les deux voient les 3 mêmes bonus, chacun choisit le sien.
 - [ ] Un joueur meurt : message chez les deux, il revient à la vague suivante.
 - [ ] Verrouille l'écran de B pendant 10 s puis rouvre : B revient dans la partie (REVENIR DANS LA SALLE si besoin).
+
+## 4. Nouveautés 4.4
+- [ ] BATTLE MODE → Arme : chaque arme du menu a exactement le même dessin que dans la main du personnage en combat.
+- [ ] ESQUIVE en BATTLE et glissade en RUN : le personnage se couche vraiment, sans saccade ; la poussière ne ralentit pas le jeu.
+- [ ] Luckenson (débloqué en finissant l'Aventure, ou avec ton code de test) : message « PARE-FEU et ROLLBACK prêts » au départ.
+- [ ] Prendre un coup : « PARE-FEU », pas de PV perdu ; l'anneau vert se recharge en 15 s.
+- [ ] Tomber à 0 PV : écran « ROLLBACK ! », Luckenson revient ; la mort suivante termine vraiment la partie.
+- [ ] Même chose en RUN : la première chute déclenche le ROLLBACK.
+- [ ] En coop avec Luckenson chez l'ami : son pare-feu et son Rollback marchent aussi.
 
 ## Si quelque chose ne va pas
 Note : l'appareil, Safari ou l'icône, portrait ou paysage, ce que tu as touché et ce qui s'est passé.

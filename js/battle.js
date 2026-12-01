@@ -164,6 +164,7 @@
   function updatePlayer(dt) {
     const fx = Status.mods(PL.fx);
     const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed;
+    if (PL.fwT > 0) PL.fwT -= dt; // pare-feu qui se recharge
     PL.inv -= dt; PL.dashCd -= dt; PL.atkCd -= dt; PL.drop -= dt; if (PL.hurtT > 0) PL.hurtT -= dt; if (PL.victoryT > 0) PL.victoryT -= dt;
     if (PL.comboT > 0 && (PL.comboT -= dt) <= 0) PL.combo = 0;
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -174,6 +175,9 @@
     if (dir && PL.atkT <= 0 && !(PL.aimT > 0)) PL.facing = Math.sign(dir);
     if (PL.coyote > 0) PL.coyote -= dt;
     if (PL.dashT > 0) { PL.dashT -= dt; PL.vx = PL.facing * 900; }
+    // Glissade (4.4) : entrée rapide, sortie plus douce (le dessin suit ; la zone de collision ne change pas), poussière et traînée.
+    PL.slideK = (PL.slideK || 0) + ((PL.dashT > 0 ? 1 : 0) - (PL.slideK || 0)) * Math.min(1, dt * (PL.dashT > 0 ? 34 : 11));
+    if (PL.dashT > 0 && LR.VFX) LR.VFX.slideFx(PL.x, E.GY - PL.alt, PL.facing, PL.onGround, dt);
     else {
       // Sol glissant ou commandes perturbées : le joueur répond moins vite, sans jamais être inversé.
       const grip = fx.grip * (PL.onGround && PL.alt === 0 && slickAt(PL.x) ? 0.18 : 1), acc = (PL.onGround ? 2600 : 1500) * grip; PL.vx += clamp(dir * sp - PL.vx, -acc * dt, acc * dt); }
@@ -684,10 +688,24 @@
     for (const e of W.enemies) { e.elite = false; e.hp = e.maxHp; }
   };
 
+  // Rollback : Luckenson « restaure sa dernière sauvegarde ». Temps suspendu, écran qui se recompile, onde de choc qui
+  // repousse et blesse les ennemis proches, tirs effacés, 60 % des PV et 3 s d'invulnérabilité. Une seule fois par partie.
+  function rollback() {
+    PL.rollbackUsed = true; PL.hp = Math.max(2, Math.ceil(PL.maxHp * 0.6)); PL.inv = 3; PL.hurtT = 0; PL.fx = Status.create();
+    const x = PL.x, a = PL.alt + 24, dmg = 60 * dmgMul();
+    for (const e of W.enemies) if (!e.dead && Math.hypot(e.x - x, e.alt - a) < 240) { hurtEnemy(e, dmg, Math.sign(e.x - x) || 1); e.x += Math.sign(e.x - x || 1) * 90; e.stunT = Math.max(e.stunT || 0, 1); }
+    if (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - x) < 280) hitBoss(dmg);
+    B.hz.length = 0; hitStop(0.35); E.flash = 1; E.shake(16, 0.6); E.sfx('rare');
+    if (LR.VFX) LR.VFX.rollback(x, E.GY - a);
+    LR.UI.banner('ROLLBACK !', (PL.name || 'Luckenson') + ' restaure sa dernière sauvegarde', '#4dffb8');
+  }
+  Bt.rollback = () => rollback();
   // ───────────── Dégâts au joueur ─────────────
   function hurtPlayer(n, effect, source) {
     if (PL.dead || PL.inv > 0 || W.hyper > 0 || PL.dashT > 0) return;
     if (W.shield > 0) { E.sfx('shield'); E.emit(PL.x, E.GY - PL.alt - 24, 12, { c: '#7df9ff', sp: 200, life: 0.4, size: 8 }); PL.inv = 0.4; return; }
+    // Pare-feu (Luckenson) : un coup bloqué, puis il se recharge.
+    if (G.mods.firewall && !(PL.fwT > 0)) { PL.fwT = G.mods.firewall; PL.inv = 0.6; E.sfx('shield'); E.floatText('PARE-FEU', PL.x, E.GY - PL.alt - 70, '#4dffb8', 16); if (LR.VFX) LR.VFX.firewallPop(PL.x, E.GY - PL.alt - 24); return; }
     if (W.boss) W.bossHit = true;
     n += D.damageBonus(W.wave); // les ennemis frappent plus fort à partir des vagues 15 puis 29
     W.waveHit = true; W.streakT = 0; W.streak = 0;
@@ -696,6 +714,7 @@
     if (effect && PL.hp > 0) Bt.affect(effect, source);
     PL.vx = -PL.facing * 260; if (PL.onGround) { PL.vy = 300; PL.onGround = false; PL.plat = null; }
     if (PL.hp <= 0) {
+      if (G.mods.rollback && !PL.rollbackUsed) { rollback(); return; } // seconde vie de Luckenson (aussi en coop)
       if (!PL.ally && G.trySecond()) { PL.hp = Math.max(2, Math.ceil(PL.maxHp / 2)); PL.inv = 2.2; E.flash = 0.8; E.floatText('SECONDE CHANCE !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 20); B.hz.length = 0; return; }
       PL.hp = 0; die();
     }
@@ -1342,10 +1361,11 @@
   };
   Bt.heroGrip = heroGrip;
   function drawHero(g, pose, y, clock) {
-    const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'run' || st === 'slide' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(clock * 2) % 2);
+    const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(clock * 2) % 2);
     const P = LR.Pixel, img = P.image('heros:' + name, () => LR.Hero.body(name));
     g.save(); g.globalAlpha *= pose.alpha == null ? 1 : pose.alpha;
-    P.draw(g, img, PL.x, y + 3, 1.15, { flip: PL.facing < 0, sx: 1 + (pose.squash || 0) * 0.1, sy: 1 - (pose.squash || 0) * 0.1 });
+    const sk = st === 'slide' ? Math.min(1, pose.slideK || 1) : 0; // glissade du héros : buste penché en arrière, plus bas
+    P.draw(g, img, PL.x - PL.facing * 6 * sk, y + 3, 1.15, { flip: PL.facing < 0, rot: -0.36 * sk * PL.facing, sx: 1 + (pose.squash || 0) * 0.1 + 0.1 * sk, sy: 1 - (pose.squash || 0) * 0.1 - 0.3 * sk });
     g.restore();
   }
   // Coop : le partenaire, tel que son appareil l'envoie (position, regard, pose), avec son pseudo.
@@ -1365,8 +1385,8 @@
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
-    const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.dashT > 0 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
-    const pose = { st, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
+    const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.dashT > 0 || (PL.slideK || 0) > 0.45 ? 'slide' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
+    const pose = { st, slideK: PL.slideK || 0, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
     // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
     const hero = W.director && W.director.hero && LR.Hero;
     if (hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
@@ -1381,6 +1401,7 @@
     }
     const cy = y - 24;
     if (W.shield > 0) { if (LR.VFX) LR.VFX.drawShield(g, PL.x, cy, W.shield, clock); else { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); } }
+    if (G.mods.firewall && LR.VFX) LR.VFX.drawFirewall(g, PL.x, cy, PL.fwT > 0 ? 1 - PL.fwT / G.mods.firewall : 1, clock);
     if (W.hyper > 0) { glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5); if (LR.VFX) LR.VFX.hyperTrail(g, PL.x, cy, PL.facing, clock); }
     if (PL.jet > 0) glowAt(g, HZ2, PL.x - PL.facing * 6, y + 4, 18, 0.9);
     if (W.drone > 0 || G.mods.permaDrone) {

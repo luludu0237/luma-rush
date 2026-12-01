@@ -2,15 +2,17 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '4.3.0';
+  const VERSION = '4.4.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.3-finitions';
+  const NEWS_ID = '4.4-armes-luckenson';
   const NEWS_GROUPS = ['Nouveautés', 'Armes et équipement', 'Jeu et combats', 'Corrections', 'Visuel et interface'];
   const NEWS = [
+    { g: 0, icon: 'gun:3,2', title: 'Armes redessinées', text: 'Les 15 armes ont un dessin plus détaillé, identique dans les menus et au combat. Esquive et glissade : le personnage se couche vraiment.' },
+    { g: 0, icon: 'rpg:25', title: 'Luckenson, le créateur', text: 'Pare-feu qui bloque un coup toutes les 15 s et ROLLBACK : une seconde vie spectaculaire, une fois par partie.' },
     { g: 0, icon: 'rpg:57', title: 'Boss et mondes redessinés', text: 'Sept boss entièrement redessinés, chacun avec ses poses et sa propre mort ; les autres reçoivent leurs effets signature. Les quatre mondes gagnent des plans de décor : volcan en éruption, aurore boréale, galerie hantée…' },
     { g: 1, icon: 'rpg:50', title: 'Aperçu des skins', text: 'En boutique et en collection, ▶ APERÇU montre le skin porté et animé ; les légendaires et mythiques ont une apparition spéciale.' },
     { g: 0, icon: 'gun:4,0', title: 'Graphismes : armes, boss et skins', text: 'Chaque arme a son modèle, ses tirs, ses impacts et évolue avec la maîtrise. Les boss entrent en scène et meurent en explosions. Les skins deviennent de vraies tenues (démon, samouraï, mage, chevalier maudit…).' },
@@ -178,7 +180,9 @@
       col: { body: '#e9f2ff', body2: '#7c8cff', glow: '#bcd0ff' } },
     // Récompense de l'Aventure : le héros du « Dernier Commit », jouable partout une fois l'Aventure terminée.
     { id: 'luckenson', name: 'Luckenson', rarity: 'mythic', kind: 'hero', price: null, req: { adventure: 'fork' }, attack: 'ranged', hp: 6, speed: 1.05,
-      desc: 'Le créateur de Luma Rush, revenu de la faille avec tous ses fragments.', perk: { id: 'debug', val: 0.15, text: 'Créateur : dégâts +15 %, recharge des compétences −10 %' },
+      // 4.4 : inspiré de la solidité de Bastion sans la copier — pas de PV en plus ni de lenteur, mais un pare-feu qui se recharge
+      // et une seconde vie (« Rollback ») une fois par partie. Dégâts +12 % (au lieu de +15 %) pour compenser.
+      desc: 'Le créateur de Luma Rush, revenu de la faille avec tous ses fragments. Il connaît le code du jeu : il en profite.', perk: { id: 'createur', val: 0.12, text: 'Créateur : dégâts +12 %, recharge −10 % · PARE-FEU : bloque un coup toutes les 15 s · ROLLBACK : revient une fois par partie' },
       col: { body: '#2b2b33', body2: '#e8e8ee', glow: '#4dffb8' } },
   ];
 
@@ -571,13 +575,15 @@
     const out = {
       ch, affinity,
       hp: ch.hp + m.hp + (is('tank') ? 2 : 0) + (is('blade') ? 1 : 0),
-      dmg: 1 + m.dmg / 100 + (is('power') || is('debug') ? p.val : 0),
+      dmg: 1 + m.dmg / 100 + (is('power') || is('createur') ? p.val : 0),
       melee: is('blade') ? 1 + p.val : 1,
       speed: ch.speed * (1 + m.speed / 100),
       rate: is('retro') ? 1 + p.val : 1,
       coins: 1 + 0.05 * up('coins') + m.coins / 100,
       xp: 1 + m.xp / 100,
-      cdMult: (1 - 0.05 * up('cd')) * (1 - m.cd / 100) * (is('cd') ? 1 - p.val : 1) * (is('debug') ? 0.9 : 1),
+      cdMult: (1 - 0.05 * up('cd')) * (1 - m.cd / 100) * (is('cd') ? 1 - p.val : 1) * (is('createur') ? 0.9 : 1),
+      firewall: is('createur') ? 15 : 0, // secondes entre deux coups bloqués (BATTLE)
+      rollback: is('createur') ? 1 : 0, // seconde vie, une fois par partie
       shieldDur: (1 + m.shield / 100) * (is('tank') ? 1 + p.val : 1),
       laser: (1 + 0.2 * up('laser')) * (is('power') ? 1 + p.val : 1),
       magnetR: 240 + 40 * up('magnet'),
