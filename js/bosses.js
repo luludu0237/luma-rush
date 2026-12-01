@@ -138,6 +138,9 @@
     if (spec.minPhase) MIN_PHASE[id] = spec.minPhase;
     if (spec.track) TRACK[id] = spec.track;
   };
+  // 4.3 : remplacer seulement le dessin d'un boss (js/boss-art.js) ; taille, attaques et collisions ne changent pas.
+  B.setDraw = (id, fn) => { if (typeof fn === 'function') DRAW[id] = fn; };
+  B.getDraw = id => DRAW[id];
   B.create = function (def, mode, scale, aggr = 1) {
     const hp = Math.round((mode === 'run' ? def.runHp : def.hp) * scale);
     return { def, id: def.id, mode, scale, aggr, next: null, last: -1, windup: 0, hp, maxHp: hp, x: E.VW + 160, alt: FLY[def.id] ? 160 : 0, vx: 0, va: 0, t: 0, phase: 0, atkT: 2.2,
