@@ -161,6 +161,9 @@
   function updatePlayer(dt) {
     const fx = Status.mods(PL.fx);
     const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed;
+    // Glissade : entrée et sortie progressives (le dessin suit, la zone de collision ne change pas) ; poussière au sol.
+    PL.slideK = (PL.slideK || 0) + ((PL.dashT > 0 ? 1 : 0) - (PL.slideK || 0)) * Math.min(1, dt * 22);
+    if (PL.dashT > 0 && PL.onGround && Math.random() < dt * 45) E.emit(PL.x - PL.facing * 12, E.GY - PL.alt - 3, 1, { c: '#d8dcff', sp: 60, life: 0.35, size: 5, g: -60 });
     PL.inv -= dt; PL.dashCd -= dt; PL.atkCd -= dt; PL.drop -= dt; if (PL.hurtT > 0) PL.hurtT -= dt; if (PL.victoryT > 0) PL.victoryT -= dt;
     if (PL.comboT > 0 && (PL.comboT -= dt) <= 0) PL.combo = 0;
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -269,7 +272,8 @@
       const w = W.weapon, m = G.mods; PL.atkT = 0.12; PL.atkCd = w.rate / rateK;
       if (w.mine) { layMine(w, m); return; }
       // Marteau sismique : onde au sol, sauf si la cible la plus proche vole : tir direct, sans étourdir.
-      const aimA = aimAngle(), air = w.quake && aimA > 0.35, n = w.pellets || 1, aim = w.quake && !air ? 0 : aimA, k = w.charge ? PL.chg || 0 : 0;
+      const aimA = aimAngle(); PL.aim = aimA; // les bras suivent la visée
+      const air = w.quake && aimA > 0.35, n = w.pellets || 1, aim = w.quake && !air ? 0 : aimA, k = w.charge ? PL.chg || 0 : 0;
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
         const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
@@ -1281,17 +1285,11 @@
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
-    const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.dashT > 0 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
-    const pose = { st, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
+    const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.atkT > 0 && !(PL.slideK > 0.5) ? 'attack' : PL.victoryT > 0 ? 'victory' : PL.slideK > 0.08 ? 'slide' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
+    const pose = { st, slideK: PL.slideK || 0, weapon: melee() || (W.director && W.director.hero) ? null : W.weapon, aim: PL.aim || 0, recoil: PL.recoil || 0, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
     // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
     if (W.director && W.director.hero && LR.Hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
-    // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
-    if (!melee() && !PL.dead && st !== 'slide') {
-      const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0;
-      g.save(); g.translate(PL.x + PL.facing * (15 - kick), y - 20); g.scale(PL.facing, 1); g.rotate(-kick * 0.03);
-      if (w.col) glowAt(g, w.col, 0, 0, 14, 0.6);
-      E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, 22); g.restore();
-    }
+    // L'arme est tenue par les bras du personnage (E.drawChar : prise selon l'arme, visée, recul).
     const cy = y - 24;
     if (W.shield > 0) { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); }
     if (W.hyper > 0) glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5);

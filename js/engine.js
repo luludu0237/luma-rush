@@ -400,16 +400,94 @@
   E.drawChar = function (g, charId, x, y, pose, pal) {
     const ch = D.byId(D.CHARACTERS, charId) || D.CHARACTERS[0];
     const a = (pose.alpha == null ? 1 : pose.alpha) * (pal.ghost ? 0.62 : 1);
-    if (!pal.stick && ch.kind === 'sprite' && IMG[SPR[ch.sprite].a.idle[0]]) return drawSpriteChar(g, ch, x, y, pose, pal, a);
-    const fn = pal.stick ? stickman : VEC[ch.kind === 'sprite' ? 'luma' : charId] || VEC.luma;
+    if (!pal.stick && ch.kind === 'sprite' && IMG[SPR[ch.sprite].a.idle[0]]) {
+      drawSpriteChar(g, ch, x, y, pose, pal, a);
+      if (pose.weapon && pose.st !== 'slide') { g.save(); g.translate(x, y); if ((pose.facing || 1) < 0) g.scale(-1, 1); g.globalAlpha *= a; drawArms(g, 'sprite', pose, pal, true); g.restore(); }
+      return;
+    }
+    const fn = pal.stick ? stickman : VEC[ch.kind === 'sprite' ? 'luma' : charId] || VEC.luma, rigId = pal.stick ? 'stick' : RIG[charId] ? charId : 'luma';
     g.save(); g.translate(x, y);
     if ((pose.facing || 1) < 0) g.scale(-1, 1);
     g.globalAlpha *= a;
-    glowAt(g, pal.glow, 0, pose.st === 'slide' ? -12 : -26, 40, 0.5);
+    // Glissade : le personnage s'abaisse et se penche en arrière, jambes en avant, au lieu d'une forme plate.
+    // slideK (0 → 1) donne des transitions douces entre course, glissade et retour debout.
+    const k = pose.st === 'slide' && !pal.stick ? (pose.slideK == null ? 1 : pose.slideK) : 0;
+    glowAt(g, pal.glow, 0, -26 + k * 12, 40, 0.5);
     if (pose.flash) { g.globalAlpha *= 0.55 + 0.45 * Math.sin(pose.t * 60); }
-    fn(g, pose, pal);
+    let body = pose;
+    // Penché de 0,8 rad et aplati de 36 % : le haut du buste reste sous 24 unités, comme la zone de collision du RUN.
+    if (k > 0) { g.translate(-6 * k, 0); g.rotate(-0.8 * k); g.scale(1 + 0.08 * k, 1 - 0.36 * k); body = Object.assign({}, pose, { st: 'slideBody' }); }
+    if (pose.weapon && pose.st !== 'dead') drawArms(g, rigId, body, pal, false); // bras arrière, derrière le corps
+    fn(g, body, pal);
+    if (pose.weapon) drawArms(g, rigId, body, pal, true); // bras avant et arme, devant
     g.restore();
   };
+  // ───────────── Bras et arme en main (personnages à distance) ─────────────
+  // Épaule avant et arrière (pieds en 0,0, regard vers la droite), épaisseur et couleur du bras, et avant du buste
+  // (l'arme ne passe jamais derrière lui). Chaque personnage garde sa silhouette : seuls des bras s'ajoutent.
+  const RIG = {
+    luma: { f: [9, -31], b: [-8, -31], w: 5, col: 'body2', front: 15 }, pixel: { f: [13, -32], b: [-13, -32], w: 6, col: 'body2', front: 15, square: true },
+    bastion: { f: [16, -36], b: [-16, -36], w: 7, col: 'body2', front: 16 }, volt: { f: [15, -24], b: [-14, -24], w: 4, col: 'body2', front: 18 },
+    nova: { f: [6, -37], b: [-6, -37], w: 4, col: 'body', front: 9 }, spectre: { f: [13, -19], b: [-13, -19], w: 4, col: 'body', front: 15, ghost: true },
+    kael: { f: [9, -32], b: [-9, -32], w: 5, col: 'body2', front: 12 }, stick: { f: [1, -29], b: [1, -29], w: 3.4, col: 'body', front: 4, line: true },
+    sprite: { f: [6, -26], b: [-4, -26], w: 4, col: 'body2', front: 10 },
+  };
+  // Familles de prise : à une main (bras tendu), à deux mains (crosse contre le buste, main avant sous le canon),
+  // sur l'épaule (lourdes), lancer (le disque dans la main).
+  const GRIP = { blaster: 'one', revolver: 'one', laser: 'one', prism: 'one', frost: 'one', voltarc: 'one', smg: 'two', shotgun: 'two', railgun: 'two', charge: 'two', quake: 'two', rocket: 'shoulder', mortar: 'shoulder', mines: 'shoulder', disc: 'throw' };
+  E.GRIP = GRIP; E.RIG = RIG;
+  // Position de l'arme et des mains pour une pose : calcul pur (testé), le dessin suit.
+  E.armPose = function (rigId, pose) {
+    const r = RIG[rigId] || RIG.luma, w = pose.weapon, kind = (w && GRIP[w.id]) || 'one', st = pose.st, t = pose.t || 0;
+    let aim = pose.aim || 0;
+    if (st === 'idle') aim = -0.12 + Math.sin(t * 3) * 0.03;
+    else if (st === 'run') aim = -0.05 + Math.sin(pose.runT || 0) * 0.07;
+    else if (st === 'jump' || st === 'fall') aim = 0.28;
+    else if (st === 'hurt') aim = 0.7;
+    else if (st === 'victory') aim = 1.15;
+    else if (st === 'slideBody') aim = 0.08;
+    aim = Math.max(-1.4, Math.min(1.25, aim));
+    const kick = Math.max(0, pose.recoil || 0) * (kind === 'shoulder' ? 6 : 9), c = Math.cos(-aim), s = Math.sin(-aim);
+    const along = (o, d, u = 0) => [o[0] + c * d - s * u, o[1] + s * d + c * u]; // d le long du canon, u perpendiculaire
+    const sh = r.f;
+    // Arme : à une main au bout du bras ; à deux mains contre le buste ; lourde posée sur l'épaule.
+    const reach = kind === 'one' ? 15 : kind === 'two' ? 9 : kind === 'throw' ? 13 : 2;
+    const base = kind === 'shoulder' ? [sh[0] - 2, sh[1] - 5] : sh;
+    const gun = along(base, reach - kick + (kind === 'shoulder' ? 4 : 6), kind === 'shoulder' ? 0 : 1);
+    const handF = kind === 'two' ? along(gun, 6, 3) : kind === 'shoulder' ? along(gun, 3, 5) : along(gun, -3, 2);
+    const handB = kind === 'two' ? along(gun, -6, 3) : kind === 'shoulder' ? along(gun, -6, 4) : null;
+    // Jamais derrière le buste : l'arme reste devant l'avant du corps.
+    const push = Math.max(0, r.front + 4 - gun[0]);
+    const shift = p => (p ? [p[0] + push, p[1]] : p);
+    return { kind, aim, gun: shift(gun), handF: shift(handF), handB: shift(handB), shF: sh, shB: r.b, w: r.w };
+  };
+  // Bras en deux segments (coude calculé, plié vers le bas), main au bout.
+  function limb(g, a, b, len, width, col, line) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, half = Math.max(len / 2, d / 2 + 0.01);
+    const h = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2))), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const ex = mx + (dy / d) * h * (dx >= 0 ? -1 : 1) * 0, ey = my + Math.abs((dx / d) * h); // coude toujours sous la ligne épaule-main
+    g.strokeStyle = col; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(ex, ey); g.lineTo(b[0], b[1]); g.stroke();
+    if (!line) { g.fillStyle = col; g.beginPath(); g.arc(b[0], b[1], width * 0.62, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(b[0] - 0.6, b[1] - 0.8, width * 0.28, 0, Math.PI * 2); g.fill(); }
+  }
+  function drawArms(g, rigId, pose, pal, front) {
+    const P = E.armPose(rigId, pose), r = RIG[rigId] || RIG.luma, col = r.ghost ? rgba(pal[r.col], 0.75) : pal[r.col], len = 19;
+    if (pose.st === 'dead') { // l'arme tombe à côté
+      if (!front) return;
+      g.save(); g.translate(16, -4); g.rotate(0.35); E.drawIcon(g, `gun:${pose.weapon.icon[0]},${pose.weapon.icon[1]}`, 0, 0, 22); g.restore(); return;
+    }
+    if (!front) { // bras arrière : soutient l'arme (deux mains, épaule) ou se balance
+      if (P.handB) limb(g, P.shB, P.handB, len + 6, r.w * 0.9, col, r.line);
+      else { const sw = pose.st === 'run' ? Math.sin(pose.runT || 0) * 6 : 0; limb(g, P.shB, [P.shB[0] - 4 - sw, P.shB[1] + 14], len, r.w * 0.9, col, r.line); }
+      return;
+    }
+    // Arme orientée selon la visée, avec son recul ; puis le bras avant qui la tient.
+    const w = pose.weapon, sz = P.kind === 'shoulder' ? 26 : P.kind === 'two' ? 24 : 20;
+    g.save(); g.translate(P.gun[0], P.gun[1]); g.rotate(-P.aim);
+    if (w.col) glowAt(g, w.col, 4, 0, 12, 0.5);
+    E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, sz); g.restore();
+    limb(g, P.shF, P.handF, len, r.w, col, r.line);
+  }
   function drawSpriteChar(g, ch, x, y, pose, pal, alpha) {
     const id = ch.sprite, s = SPR[id], st = pose.st, t = pose.t || 0, o = { facing: pose.facing || 1, tint: pal.tint, alpha, flash: pose.flash ? '#ff3e6c' : null, scale: id === 'bat' ? 1.8 : 1, tintMode: pal.tintMode };
     glowAt(g, pal.glow, x, y - (st === 'slide' ? 12 : 26), 38, 0.4);
