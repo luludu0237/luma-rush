@@ -20,8 +20,7 @@
     }
     const r = P.rng(31);
     for (let i = 0; i < (w * h) / 600; i++) g.set(r() * w, r() * h * 0.5, r() < 0.3 ? '#ffffff' : '#9fc6e8');
-    // aurore boréale
-    for (let x = 0; x < w; x++) { const y = h * 0.18 + Math.sin(x * 0.05) * h * 0.05; for (let k = 0; k < 6; k++) if ((x + k) % 3) g.set(x, y + k, k < 3 ? '#3fe0a8' : '#2a8f86'); }
+    // aurore boréale : dessinée en rubans animés par js/decor.js (4.3)
     return g;
   }
   function peaks(h) {
@@ -55,14 +54,20 @@
     g.imageSmoothingEnabled = false;
     g.drawImage(layer(`ciel:${w}x${h}`, () => sky(w, h)), 0, 0, w * K, h * K);
     const place = (img, par) => tile(g, img, cam * par + drift * par * 0.15, GY - img.height * K + K, VW);
+    const deco = k => { const d = window.LR.Decor && window.LR.Decor.glace; if (d && d[k]) d[k](g, cam, clock, view, { place, layer, K, tile }); }; // 4.3 : plans de décor en plus (js/decor.js)
+    deco('sky');
     place(layer(`pics:${h}`, () => peaks(Math.min(h, 130))), 0.12);
+    deco('far');
     place(layer(`aiguilles:${h}`, () => spires(Math.min(h, 60))), 0.4);
+    deco('mid');
     const ground = layer('sol', soil);
     tile(g, ground, cam, GY, VW);
     if (VH + 20 > GY + ground.height * K) { g.fillStyle = '#1a2230'; g.fillRect(-20, GY + ground.height * K - 1, VW + 40, VH + 20 - GY - ground.height * K + 2); }
+    deco('ground');
   };
   // Devant le jeu : neige qui tombe en biais (rien en mode économie).
   A.front = function (g, cam, clock, view) {
+    { const d = window.LR.Decor && window.LR.Decor.glace; if (d && d.front) d.front(g, cam, clock, view); }
     if (view.low) return;
     const { VW, GY } = view;
     g.fillStyle = 'rgba(240,248,255,0.8)';

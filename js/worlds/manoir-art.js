@@ -56,14 +56,20 @@
     g.imageSmoothingEnabled = false;
     g.drawImage(layer(`ciel:${w}x${h}`, () => sky(w, h)), 0, 0, w * K, h * K);
     const place = (img, par) => tile(g, img, cam * par + drift * par * 0.15, GY - img.height * K + K, VW);
+    const deco = k => { const d = window.LR.Decor && window.LR.Decor.manoir; if (d && d[k]) d[k](g, cam, clock, view, { place, layer, K, tile }); }; // 4.3 : plans de décor en plus (js/decor.js)
+    deco('sky');
     place(layer(`manoir:${h}`, () => mansion(Math.min(h, 120))), 0.15);
+    deco('far');
     place(layer(`colonnes:${h}`, () => columns(Math.min(h, 90))), 0.45);
+    deco('mid');
     const ground = layer('sol', soil);
     tile(g, ground, cam, GY, VW);
     if (VH + 20 > GY + ground.height * K) { g.fillStyle = '#100816'; g.fillRect(-20, GY + ground.height * K - 1, VW + 40, VH + 20 - GY - ground.height * K + 2); }
+    deco('ground');
   };
   // Devant : quelques chauves-souris de poussière et un voile violet qui respire (rien en mode économie).
   A.front = function (g, cam, clock, view) {
+    { const d = window.LR.Decor && window.LR.Decor.manoir; if (d && d.front) d.front(g, cam, clock, view); }
     if (view.low) return;
     const { VW, GY } = view;
     g.fillStyle = `rgba(90,40,140,${(0.05 + 0.03 * Math.sin(clock * 0.8)).toFixed(3)})`; g.fillRect(0, 0, VW, GY);

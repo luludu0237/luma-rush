@@ -104,17 +104,23 @@
     g.imageSmoothingEnabled = false;
     g.drawImage(layer(`ciel:${w}x${h}`, () => sky(w, h)), 0, 0, w * K, h * K);
     const place = (img, par) => tile(g, img, cam * par + drift * par * 0.15, GY - img.height * K + K, VW);
+    const deco = k => { const d = window.LR.Decor && window.LR.Decor.foret; if (d && d[k]) d[k](g, cam, clock, view, { place, layer, K, tile }); }; // 4.3 : plans de décor en plus (js/decor.js)
+    deco('sky');
     place(layer(`loin:${h}`, () => farTrees(h)), 0.12);
+    deco('far');
     place(layer(`troncs:${h}`, () => trunks(h)), 0.35);
     place(layer('buissons', () => bushes(34)), 0.62);
+    deco('mid');
     // Sol : aligné sur le niveau (il défile exactement avec la caméra).
     const ground = layer('sol', soil);
     tile(g, ground, cam, GY, VW);
     if (VH + 20 > GY + ground.height * K) { g.fillStyle = '#170e0a'; g.fillRect(-20, GY + ground.height * K - 1, VW + 40, VH + 20 - GY - ground.height * K + 2); }
+    deco('ground');
     tile(g, layer('herbes', tufts), cam, GY - 5 * K, VW);
   };
   // Devant le jeu : feuillage haut et lucioles.
   A.front = function (g, cam, clock, view) {
+    { const d = window.LR.Decor && window.LR.Decor.foret; if (d && d.front) d.front(g, cam, clock, view); }
     const { VW, GY } = view;
     g.imageSmoothingEnabled = false;
     tile(g, layer('voute', canopy), cam * 1.15, 0, VW);
