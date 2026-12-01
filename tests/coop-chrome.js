@@ -93,13 +93,17 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil
     await a.run("for (const p of LR.Battle.players()) { p.hp = 0; p.dead = true; } return 1;");
     await a.run("LR.Battle.as(LR.Battle.player(), () => {}); LR.UI.onDeath(); return 1;");
     await a.until(`${$('coop')}.classList.contains('on') && /vague/.test(${$('coopStatus')}.textContent)`, 'fin chez Alice', 15000);
-    await b.until(`${$('coop')}.classList.contains('on') && /\\+77 éclats/.test(${$('coopStatus')}.textContent)`, 'fin chez Bruno', 15000);
-    assert.equal(await b.run('return LR.P.save.coins;'), coinsB + 77, 'éclats de l’équipe versés à Bruno');
-    step('fin de partie commune : les deux reviennent au salon, chacun reçoit les 77 éclats de l’équipe');
+    // Le montant final peut dépasser 77 : des éclats au sol se ramassent encore pendant l'animation de défaite.
+    const pot = Number(/\+(\d+) éclats/.exec(await a.run(`return ${$('coopStatus')}.textContent;`))[1]);
+    assert.ok(pot >= 77, 'éclats de l’équipe : ' + pot);
+    try { await b.until(`${$('coop')}.classList.contains('on') && /\\+${pot} éclats/.test(${$('coopStatus')}.textContent)`, 'fin chez Bruno', 15000); } catch (e) { console.log('DIAG Bruno', JSON.stringify(await b.run(`return { st: LR.UI.state(), coop: ${$('coop')}.classList.contains('on'), txt: ${$('coopStatus')}.textContent, mirror: LR.Battle.mirror, ban: (document.querySelector('#banner') || {}).textContent };`)), 'Alice', JSON.stringify(await a.run(`return { txt: ${$('coopStatus')}.textContent };`))); throw e; }
+    assert.equal(await b.run('return LR.P.save.coins;'), coinsB + pot, 'éclats de l’équipe versés à Bruno');
+    step(`fin de partie commune : les deux reviennent au salon, chacun reçoit les ${pot} éclats de l’équipe`);
 
     // L'hôte ferme la salle : l'ami est prévenu.
     await a.run(`${$('coopBack')}.click(); return 1;`);
     await b.until(`/fermé la salle|expiré|quitté/.test(${$('coopStatus')}.textContent)`, 'fermeture signalée', 15000);
+    for (let i = 0; i < 50 && room.rooms.size; i++) await sleep(100); // la demande de fermeture peut arriver juste après le message à Bruno
     assert.equal(room.rooms.size, 0, 'salle supprimée du serveur');
     step('Alice ferme la salle : supprimée du serveur, Bruno est prévenu');
     assert.deepEqual(a.errors, []); assert.deepEqual(b.errors, []);

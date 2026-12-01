@@ -1240,6 +1240,8 @@
     }
     $('coopReady').textContent = l.ready.me ? 'PAS PRÊT' : 'PRÊT';
     $('coopGo').hidden = !l.host; $('coopGo').disabled = !Co.canStart(l);
+    // Un message important (fin de partie) reste affiché jusqu'à la prochaine action du joueur.
+    if (coop.note) { coopSay(coop.note); return; }
     coopSay(!l.connected ? (l.peer ? 'Connexion directe en cours…' : 'Salle ouverte. En attente de ton ami.') : !l.host ? (Co.canStart(Object.assign({}, l, { host: true })) ? 'En attente du lancement par l’hôte.' : 'Touchez tous les deux PRÊT.') : Co.canStart(l) ? 'Tout le monde est prêt : lance la partie !' : 'Touchez tous les deux PRÊT.');
   }
   function coopLink(isHost) { coop.link = Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState, LR.CONFIG.coopIce || []); }
@@ -1315,7 +1317,7 @@
     else if (what && !coop.playing) renderCoop();
   }
   function coopLaunch() { // compte à rebours commun, puis la vraie partie (vagues, ennemis et boss partagés)
-    coop.lobby.started = true; let n = 3; coopSay('Départ dans 3…');
+    coop.note = ''; coop.lobby.started = true; let n = 3; coopSay('Départ dans 3…');
     const tick = () => {
       n--; if (n > 0) { coopSay(`Départ dans ${n}…`); E.sfx('click'); setTimeout(tick, 700); return; }
       const host = coop.lobby.host;
@@ -1338,7 +1340,7 @@
     if (coop.lobby) Object.assign(coop.lobby, { started: false, ready: { me: false, peer: false } }); // salon prêt pour une revanche
     state = 'over'; $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); C.release(); C.visible(false); UI.bossBar(null);
     E.music.hot = false; E.music.boss = false; Bt.mirror = false; Bt.netHost(false);
-    lastOpts = {}; show('coop'); renderCoop(); coopSay(`Partie terminée à la vague ${wave} · +${coins} éclats pour chacun`);
+    lastOpts = {}; coop.note = `Partie terminée à la vague ${wave} · +${coins} éclats pour chacun`; show('coop'); renderCoop(); coopSay(coop.note);
   }
   function coopEnd(why) { const W = Bt.get(); coopFinish(W ? W.coins : 0, W ? W.wave : 0); coopLeave(why); }
   function coopLeave(why, closeRoom) {
@@ -1348,7 +1350,7 @@
     if (closeRoom || !coop.playing) store(RETOUR, null);
     if (coop.playing) { const W = Bt.get(); coopFinish(W ? W.coins : 0, W ? W.wave : 0); }
     Object.assign(coop, { room: null, link: null, lobby: null, ally: null, playing: false }); Bt.partner = null; Bt.mirror = false; Bt.netHost(false);
-    lastOpts = {}; show('coop'); renderCoop(); if (why) coopSay(why);
+    lastOpts = {}; show('coop'); renderCoop(); if (why) coopSay(why); else if (coop.note) coopSay(coop.note);
   }
   // Sans salle configurée (jeu publié tel quel), le bouton reste caché : la coop n'y fonctionnerait pas.
   const coopConfigured = () => { if (new URLSearchParams(location.search).get('salle')) return true; try { return !!localStorage.getItem('luma-coop-salle'); } catch (e) { return false; } };
@@ -1356,7 +1358,7 @@
   $('coopBtn').onclick = () => { go('coop'); renderCoop(); };
   $('coopCreate').onclick = () => coopOpen(false);
   $('coopJoin').onclick = () => coopOpen(true);
-  $('coopReady').onclick = () => { const l = coop.lobby; if (!l) return; l.ready.me = !l.ready.me; coop.link.send({ t: 'pret', v: l.ready.me }); E.sfx('click'); renderCoop(); };
+  $('coopReady').onclick = () => { const l = coop.lobby; if (!l) return; coop.note = ''; l.ready.me = !l.ready.me; coop.link.send({ t: 'pret', v: l.ready.me }); E.sfx('click'); renderCoop(); };
   $('coopGo').onclick = () => { if (!coop.lobby || !Co.canStart(coop.lobby)) return; coop.link.send({ t: 'lancer' }); coopLaunch(); };
   $('coopBack').onclick = () => { if (coop.room) coopLeave('', true); go('hub'); };
   $('coopBackIn').onclick = () => coopReturn();
