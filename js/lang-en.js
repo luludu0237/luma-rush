@@ -3,6 +3,27 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Créez une salle, partagez le code, puis jouez ensemble : mêmes vagues, mêmes ennemis, mêmes boss. Un joueur à terre se relève si l’autre reste près de lui, ou à la fin de la vague.|Create a room, share the code, then play together: same waves, same enemies, same bosses. A downed player gets back up if the other stays close, or at the end of the wave.
+Mêmes vagues, mêmes boss · salle et code|Same waves, same bosses · room and code
+REVENIR DANS LA SALLE|BACK TO THE ROOM
+Cette place n’est plus à toi : rejoins avec le code.|This seat is no longer yours: join with the code.
+Retour dans la salle…|Returning to the room…
+Cette salle n’existe plus.|This room no longer exists.
+Retour impossible.|Unable to return.
+L’hôte a fermé la salle.|The host closed the room.
+DE RETOUR|BACK
+AMI DÉCONNECTÉ|FRIEND DISCONNECTED
+CONNEXION PERDUE|CONNECTION LOST
+Tentative de reconnexion…|Trying to reconnect…
+AMI PARTI|FRIEND LEFT
+La partie continue|The game goes on
+L’hôte a quitté : partie terminée.|The host left: game over.
+Connexion perdue : partie terminée.|Connection lost: game over.
+À TERRE ! RÉANIME-LE|DOWN! REVIVE THEM
+RÉANIMÉ !|REVIVED!
+DE RETOUR !|BACK UP!
+À TERRE|DOWN
+Toi|You
 Records par personnage|Records by character
 Mondes du BATTLE|BATTLE worlds
 Dernières parties|Latest games
@@ -1385,6 +1406,8 @@ Niveau|Level
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
   // Les formes précises passent avant les formes générales.
+  [/^REVENIR DANS LA SALLE (\w{5})$/, 'BACK TO ROOM $1', [1]], [/^(.+) a rejoint la partie$/, '$1 joined the game', [1]], [/^Il peut revenir avec le code (\w{5})$/, 'They can come back with code $1', [1]],
+  [/^Partie terminée à la vague (\d+) · \+(\d+) éclats pour chacun$/, 'Game over at wave $1 · +$2 shards each'], [/^COOP · VAGUE (\d+)( · avec (.+))?$/, 'CO-OP · WAVE $1$2'], [/^ · avec (.+)$/, ' · with $1', [1]],
   [/^Vagues (\d+)-(\d+) · (\d+)\/10( · boss battu ✓)?$/, 'Waves $1-$2 · $3/10$4'], [/^ · boss battu ✓$/, ' · boss beaten ✓'], [/^vague (\d+)$/, 'wave $1'], [/^([\d\s\u00a0\u202f]+) pts$/, '$1 pts', [1]],
   [/^COOP · TERRAIN D’ESSAI · avec (.+)$/, 'CO-OP · TEST GROUND · with $1', [1]],
   [/^Départ dans (\d+)…$/, 'Starting in $1…'], [/^Toi : (.+)$/, 'You: $1', [1]], [/^(.+) · (.+) · (\d+) reliques? · niveau (\d+)$/, '$1 · $2 · $3 relic(s) · level $4'],

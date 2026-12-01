@@ -25,6 +25,12 @@ t('salle : code lisible de 5 caractères, deux joueurs au plus, messages achemin
     const spy = Object.assign(Co.room(s.base, fetch), { code: host.code, id: 'h', key: 'faux' });
     await assert.rejects(spy.poll(), e => e.code === 'interdit');
     await assert.rejects(spy.send('offre', {}), e => e.code === 'interdit');
+    // Retour : l'ami revient avec sa clé, l'hôte est prévenu (nouvelle liaison) ; fermeture : seul l'hôte, la salle disparaît.
+    await Co.room(s.base, fetch).rejoin(host.code, guest.id, guest.key);
+    assert.deepEqual((await host.poll()).messages, [{ from: 'i', type: 'arrivee' }]);
+    await assert.rejects(Co.room(s.base, fetch).rejoin(host.code, 'i', 'faux'), e => e.code === 'interdit');
+    await guest.close(); assert.ok(s.rooms.has(host.code), 'l’invité ne ferme pas la salle');
+    await host.close(); assert.ok(!s.rooms.has(host.code), 'fermée par l’hôte');
   } finally { s.server.close(); }
 });
 
@@ -42,7 +48,10 @@ t('salle : une boîte pleine refuse (anti-abus) ; une salle inactive expire', as
 t('salon : profils bornés, lancement seulement par l’hôte quand les deux sont connectés et prêts', () => {
   const save = L.freshSave(); save.profile = { name: 'Testeur' }; save.relics = ['i3', null];
   const me = Co.profile(save, L);
-  assert.deepEqual(me, { name: 'Testeur', char: 'luma', weapon: 'blaster', relics: 1, level: 1 });
+  assert.deepEqual(Object.assign({}, me, { stats: undefined }), { name: 'Testeur', char: 'luma', weapon: 'blaster', relics: 1, level: 1, stats: undefined });
+  assert.equal(me.stats.hp, L.mods(save, 'luma', save.relics, 'blaster').hp, 'capacités calculées avec les reliques');
+  const cheat = Co.cleanProfile({ name: 'X', stats: { hp: 1000, dmg: 50, speed: -3, inconnu: 9, rate: 'vite' } });
+  assert.deepEqual(cheat.stats, { hp: 12, dmg: 3, speed: 0.5 }, 'capacités bornées, inconnues et invalides ignorées');
   const evil = Co.cleanProfile({ name: '<img src=x>'.repeat(5), char: 'x'.repeat(99), relics: 50, level: -4 });
   assert.ok(!evil.name.includes('<') && evil.name.length <= 16 && evil.char.length <= 20 && evil.relics === 2 && evil.level === 1, JSON.stringify(evil));
   const host = Co.lobby(true, me), guest = Co.lobby(false, me);

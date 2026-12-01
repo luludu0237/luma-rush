@@ -1,5 +1,6 @@
-// Coop à deux dans DEUX Chrome distincts (deux processus, deux profils) : salle locale, code, salon, PRÊT, lancement,
-// liaison directe WebRTC, déplacements vus de part et d'autre, départ d'un joueur. Lancer : node tests/coop-chrome.js
+// Coop à deux dans DEUX Chrome distincts (deux processus, deux profils), en vraie partie : salle locale, code, salon, PRÊT,
+// lancement, mêmes ennemis des deux côtés, tirs de l'ami qui blessent chez l'hôte, mort et réanimation, page de l'ami
+// rechargée puis retour dans la partie, fin commune avec partage des éclats. Lancer : node tests/coop-chrome.js
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
@@ -8,8 +9,7 @@ const { createServer } = require('../tools/salle.js');
 if (!available()) { console.log('Non exécuté : Google Chrome absent.'); process.exit(2); }
 const step = s => console.log('  ✓ ' + s), SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-coop-'));
 const $ = id => `document.getElementById('${id}')`;
-// Sur un même appareil, Chrome masque les adresses locales derrière des noms mDNS : on les laisse visibles pour l'essai.
-const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns'];
+const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil : adresses locales visibles pour l'essai
 
 (async () => {
   const room = createServer(); await new Promise(ok => room.server.listen(0, '127.0.0.1', ok));
@@ -17,55 +17,91 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns'];
   const site = await serve(path.join(__dirname, '..')), a = await launch(false, RTC), b = await launch(false, RTC);
   const url = site.url + '?salle=' + encodeURIComponent(salle);
   try {
-    const setup = async (c, name, char) => {
+    const setup = async (c, name, char, weapon) => {
       await c.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
+      await c.send('Emulation.setTouchEmulationEnabled', { enabled: true }); // deux téléphones
       await c.go(url);
       await c.until(`${$('onboard')}.classList.contains('on')`, 'pseudo ' + name);
       await c.run(`${$('obName')}.value = '${name}'; ${$('obOk')}.click(); return 1;`);
       await c.until(`!${$('tuto')}.hidden`, 'tutoriel'); await c.run(`${$('tutoSkip')}.click(); while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); return 1;`);
-      await c.run(`const s = LR.P.save; s.chars = LR.D.CHARACTERS.map(x => x.id); s.char = '${char}'; LR.P.persist(); ${$('coopBtn')}.click(); return 1;`);
+      await c.run(`const s = LR.P.save; s.chars = LR.D.CHARACTERS.map(x => x.id); s.weapons = LR.D.WEAPONS.map(x => x.id); s.char = '${char}'; s.weapon = '${weapon}'; LR.P.persist(); ${$('coopBtn')}.click(); return 1;`);
       await c.until(`${$('coop')}.classList.contains('on')`, 'écran coop');
     };
-    await setup(a, 'Alice', 'luma'); await setup(b, 'Bruno', 'nova');
-
+    await setup(a, 'Alice', 'luma', 'blaster'); await setup(b, 'Bruno', 'nova', 'smg');
     await a.run(`${$('coopCreate')}.click(); return 1;`);
     await a.until(`${$('coopCodeShow')}.textContent.length === 5`, 'code de salle');
     const code = await a.run(`return ${$('coopCodeShow')}.textContent;`);
-    await b.run(`${$('coopCode')}.value = '${code.toLowerCase()}'; ${$('coopJoin')}.click(); return 1;`);
-    const linked = c => c.until(`document.querySelectorAll('.coop-card b').length === 2 && /Connexion|attente du lancement|PRÊT/.test(${$('coopStatus')}.textContent) && !/Connexion directe/.test(${$('coopStatus')}.textContent)`, 'liaison directe', 20000);
+    await b.run(`${$('coopCode')}.value = '${code}'; ${$('coopJoin')}.click(); return 1;`);
+    const linked = c => c.until(`document.querySelectorAll('.coop-card b').length === 2 && !/Connexion directe|Salle ouverte/.test(${$('coopStatus')}.textContent)`, 'liaison directe', 20000);
     await linked(a); await linked(b);
-    const names = await a.run(`return [...document.querySelectorAll('.coop-card b')].map(x => x.textContent);`);
-    assert.deepEqual(names, ['Toi : Alice', 'Bruno'], JSON.stringify(names));
-    assert.ok((await a.run(`return document.querySelectorAll('.coop-card small')[1].textContent;`)).startsWith('Nova'), 'personnage de l’ami');
-    step(`salle ${code} créée par Alice, rejointe par Bruno (code en minuscules) ; liaison directe WebRTC ouverte ; profils échangés`);
-
-    assert.equal(await a.run(`return ${$('coopGo')}.disabled;`), true, 'pas de lancement sans PRÊT');
-    await a.run(`${$('coopReady')}.click(); return 1;`); await sleep(300);
-    assert.equal(await a.run(`return ${$('coopGo')}.disabled;`), true, 'l’ami n’est pas prêt');
-    await b.run(`${$('coopReady')}.click(); return 1;`);
+    await a.run(`${$('coopReady')}.click(); return 1;`); await b.run(`${$('coopReady')}.click(); return 1;`);
     await a.until(`!${$('coopGo')}.disabled`, 'tout le monde prêt');
-    assert.equal(await b.run(`return ${$('coopGo')}.hidden;`), true, 'seul l’hôte lance');
-    await a.shot(path.join(SHOTS, 'coop-salon.png'));
     await a.run(`${$('coopGo')}.click(); return 1;`);
-    await a.until("LR.UI.state() === 'play'", 'partie Alice', 10000); await b.until("LR.UI.state() === 'play'", 'partie Bruno', 10000);
-    step('PRÊT des deux côtés, LANCER réservé à l’hôte, compte à rebours commun, partie lancée sur les deux appareils');
+    await a.until("LR.UI.state() === 'play'", 'partie Alice', 10000); await b.until("LR.UI.state() === 'play' && LR.Battle.mirror", 'partie Bruno', 10000);
+    step(`salle ${code}, salon, PRÊT, lancement : Alice héberge la partie, Bruno l’affiche (aucune simulation chez lui)`);
 
-    // Alice se déplace : Bruno la voit bouger, et inversement.
-    await a.until('LR.Battle.partner && LR.Battle.partner.seen != null', 'Bruno vu par Alice', 8000);
-    const before = await b.run('return LR.Battle.partner.x;');
-    await a.run('LR.Battle.setStick(1, 0); return 1;'); await sleep(900); await a.run('LR.Battle.setStick(0, 0); return 1;'); await sleep(400);
-    const ax = await a.run('return Math.round(LR.Battle.player().x);'), seen = await b.run('return Math.round(LR.Battle.partner.x);');
-    assert.ok(seen > before + 80 && Math.abs(seen - ax) <= 25, `Alice à ${ax}, vue par Bruno à ${seen} (avant ${Math.round(before)})`);
-    await b.run('LR.Battle.setStick(-1, 0); return 1;'); await sleep(700); await b.run('LR.Battle.setStick(0, 0); return 1;'); await sleep(400);
-    const bx = await b.run('return Math.round(LR.Battle.player().x);'), seenB = await a.run('return Math.round(LR.Battle.partner.x);');
-    assert.ok(Math.abs(seenB - bx) <= 25, `Bruno à ${bx}, vu par Alice à ${seenB}`);
-    await a.shot(path.join(SHOTS, 'coop-jeu.png'));
-    step(`positions en direct : Alice ${ax} vue à ${seen} chez Bruno ; Bruno ${bx} vu à ${seenB} chez Alice (écart ≤ 25 px)`);
+    // Les deux joueurs protégés pour la mesure (on vérifie la synchronisation, pas la survie).
+    await a.run("window.__god = setInterval(() => { for (const p of LR.Battle.players()) { if (!p.dead && !window.__mortal) { p.inv = 5; p.hp = p.maxHp; } } }, 100); return 1;");
+    await a.until("LR.Battle.get().enemies.filter(e => !e.dead).length >= 2", 'ennemis de la vague 1', 20000);
+    await sleep(600);
+    const ids = await a.run("return LR.Battle.get().enemies.map(e => e.id).sort().join();"), seen = await b.run("return LR.Battle.get().enemies.map(e => e.id).sort().join();");
+    const common = ids.split(',').filter(x => seen.split(',').includes(x)).length;
+    assert.ok(common >= ids.split(',').length - 1, `ennemis communs : hôte ${ids} / ami ${seen}`);
+    assert.equal(await b.run('return LR.Battle.players().length;'), 2);
+    step(`mêmes ennemis des deux côtés (${common} en commun), deux joueurs visibles chez chacun`);
 
-    // Bruno quitte la partie : Alice est prévenue et revient au salon.
-    await b.run(`${$('pauseBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('quitBtn')}.click(); if (${$('confirm')}.classList.contains('on')) ${$('cfYes')}.click(); return 1;`);
-    await a.until(`${$('coop')}.classList.contains('on') && /quitté|déconnecté/.test(${$('coopStatus')}.textContent)`, 'départ signalé à Alice', 15000);
-    step('départ de Bruno : Alice est prévenue et revient à l’écran coop');
+    // L'ami se déplace et tire : son personnage bouge chez l'hôte et blesse les ennemis partagés.
+    const ax0 = await a.run('return LR.Battle.players()[1].x;');
+    await b.run('LR.Battle.setStick(-1, 0); return 1;'); await sleep(700); // vers la gauche : la souche de la Forêt est à droite await b.run('LR.Battle.setStick(0, 0); return 1;'); await sleep(300);
+    const ax1 = await a.run('return LR.Battle.players()[1].x;'), bx = await b.run('return LR.Battle.player().x;');
+    assert.ok(ax1 < ax0 - 60 && Math.abs(bx - ax1) < 40, `Bruno chez l’hôte ${Math.round(ax0)} → ${Math.round(ax1)}, chez lui ${Math.round(bx)}`);
+    // Alice s'écarte et ne tire pas : les dégâts viennent de Bruno.
+    await a.run("const P = LR.Battle.player(); P.x = 40; LR.Battle.releaseAttack(); window.__dmg0 = LR.Battle.get().enemies.reduce((s, e) => s + (e.maxHp - Math.max(0, e.hp)), 0) + LR.Battle.get().kills * 1000; return 1;");
+    await a.run("const W = LR.Battle.get(), q = LR.Battle.players()[1]; for (const e of W.enemies) if (!e.dead) { e.x = q.x + 120; e.alt = 0; } return 1;");
+    await b.run('LR.Battle.pressAttack(); return 1;'); await sleep(1500); await b.run('LR.Battle.releaseAttack(); return 1;');
+    const dmg = await a.run("return LR.Battle.get().enemies.reduce((s, e) => s + (e.maxHp - Math.max(0, e.hp)), 0) + LR.Battle.get().kills * 1000 - window.__dmg0;");
+    assert.ok(dmg > 0, 'dégâts de Bruno chez l’hôte : ' + dmg);
+    await a.shot(path.join(SHOTS, 'coop-hote.png')); await b.shot(path.join(SHOTS, 'coop-ami.png'));
+    step(`Bruno bouge (${Math.round(ax0)} → ${Math.round(ax1)}) et tire : ${Math.round(dmg)} points de dégâts infligés chez l’hôte`);
+
+    // Mort et réanimation : Bruno tombe, la partie continue ; Alice reste près de lui et le relève.
+    await a.run("const q = LR.Battle.players()[1]; LR.Battle.as(q, () => { q.inv = 0; q.hp = 0; }); q.dead = true; q.deadT = 0; q.reviveT = 0; LR.Battle.get().queue.push('scarab'); return 1;");
+    await b.until('LR.Battle.player().dead', 'Bruno se voit à terre', 5000);
+    assert.equal(await a.run('return LR.UI.state();'), 'play', 'la partie continue');
+    await a.run('const q = LR.Battle.players()[1], P = LR.Battle.player(); P.x = q.x; P.alt = q.alt; return 1;');
+    await a.until('!LR.Battle.players()[1].dead', 'réanimation', 5000);
+    await b.until('!LR.Battle.player().dead', 'Bruno se voit relevé', 5000);
+    step('Bruno à terre sans fin de partie ; Alice reste près de lui 1,5 s : relevé, vu des deux côtés');
+
+    // Bruno recharge sa page : Alice continue seule, puis Bruno revient dans la même partie.
+    await b.reload();
+    await a.until(`LR.Battle.players()[1].away === true`, 'Alice voit le départ', 15000);
+    await b.until(`${$('hub')}.classList.contains('on') || ${$('news')}.classList.contains('on')`, 'menu de Bruno', 15000);
+    await b.run(`if (${$('news')}.classList.contains('on')) ${$('newsOk')}.click(); ${$('coopBtn')}.click(); return 1;`);
+    await b.until(`!${$('coopBackIn')}.hidden`, 'bouton REVENIR');
+    await b.run(`${$('coopBackIn')}.click(); return 1;`);
+    await b.until("LR.UI.state() === 'play' && LR.Battle.mirror && LR.Battle.players().length === 2", 'Bruno de retour en jeu', 25000);
+    await a.until('LR.Battle.players()[1].away === false', 'Alice voit le retour', 10000);
+    step('page de Bruno rechargée : Alice continue seule, puis Bruno revient dans la même partie avec REVENIR DANS LA SALLE');
+
+    // Fin commune : tout le monde à terre ; chacun reçoit les éclats de l'équipe.
+    const coinsB = await b.run('return LR.P.save.coins;');
+    await a.run("window.__mortal = true; LR.Battle.get().coins = 77; for (const p of LR.Battle.players()) LR.Battle.as(p, () => { p.inv = 0; p.hp = 1; }); const W = LR.Battle.get(); W.queue.push('scarab'); for (const p of LR.Battle.players()) W.bullets; return 1;");
+    // Si la vague vient de se terminer, l'hôte choisit d'abord le bonus de l'équipe.
+    await a.run("if (document.getElementById('boost').classList.contains('on')) document.querySelector('#boostList button').click(); return 1;");
+    await a.until("LR.UI.state() === 'play'", 'retour en jeu', 10000);
+    await a.run("for (const p of LR.Battle.players()) { p.hp = 0; p.dead = true; } return 1;");
+    await a.run("LR.Battle.as(LR.Battle.player(), () => {}); LR.UI.onDeath(); return 1;");
+    await a.until(`${$('coop')}.classList.contains('on') && /vague/.test(${$('coopStatus')}.textContent)`, 'fin chez Alice', 15000);
+    await b.until(`${$('coop')}.classList.contains('on') && /\\+77 éclats/.test(${$('coopStatus')}.textContent)`, 'fin chez Bruno', 15000);
+    assert.equal(await b.run('return LR.P.save.coins;'), coinsB + 77, 'éclats de l’équipe versés à Bruno');
+    step('fin de partie commune : les deux reviennent au salon, chacun reçoit les 77 éclats de l’équipe');
+
+    // L'hôte ferme la salle : l'ami est prévenu.
+    await a.run(`${$('coopBack')}.click(); return 1;`);
+    await b.until(`/fermé la salle|expiré|quitté/.test(${$('coopStatus')}.textContent)`, 'fermeture signalée', 15000);
+    assert.equal(room.rooms.size, 0, 'salle supprimée du serveur');
+    step('Alice ferme la salle : supprimée du serveur, Bruno est prévenu');
     assert.deepEqual(a.errors, []); assert.deepEqual(b.errors, []);
     console.log(`Coop à deux Chrome : SUCCÈS · captures dans ${SHOTS}`);
   } finally { await a.close(); await b.close(); site.close(); room.server.close(); }

@@ -24,7 +24,9 @@
   const levelW = () => arena().width;
   const camX = () => (W && W.cam ? W.cam.x : 0);
   const midView = () => camX() + E.VW / 2;
-  const onScreen = (x, margin = 40) => x > camX() - margin && x < camX() + E.VW + margin;
+  // « À l'écran » : dans la vue de l'hôte, ou, en coop, dans celle de l'allié (sa caméra est centrée sur lui chez l'ami).
+  // Sans cela, ses tirs disparaîtraient et sa visée ignorerait les ennemis dès qu'il sort du champ de l'hôte.
+  const onScreen = (x, margin = 40) => (x > camX() - margin && x < camX() + E.VW + margin) || (PLS.length > 1 && PLS.some(p => p.ally && !p.away && Math.abs(x - p.x) < E.VW * 0.6 + margin));
   const blockAt = (x, pad) => arena().blocks.find(b => Math.abs(x - b.x) < b.w / 2 + pad);
   // Bords de l'arène : on reste hors de l'encoche et des coins arrondis du téléphone.
   const inArena = (x, margin) => clamp(x, E.safeL + margin, levelW() - E.safeR - margin);
@@ -220,7 +222,8 @@
   const crit = () => (Math.random() < G.boost.crit ? 2 : 1);
   // Visée assistée (commandes tactiles) : si personne n'est devant, le héros se retourne vers l'ennemi visible derrière lui.
   // On peut donc s'éloigner d'un ennemi tout en le visant. Au clavier, rien ne change.
-  const assisted = () => E.touchMode === 'battle' && !(save().opts && save().opts.assist === false);
+  // Visée assistée : réglage de l'appareil du joueur (pour l'allié de la coop, celui de l'appareil de l'ami).
+  const assisted = () => (PL && PL.ally ? !!PL.assist : E.touchMode === 'battle' && !(save().opts && save().opts.assist === false));
   function assistFacing() {
     if (!assisted()) return;
     const reach = melee() ? 120 : 460;
@@ -911,12 +914,12 @@
   }
   // Commandes de l'ami, côté ami : ce qui part vers l'hôte.
   const netOut = { jp: 0, dp: 0, jh: false, dn: false };
-  Bt.netInput = () => ({ t: 'in', ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down });
+  Bt.netInput = () => ({ t: 'in', as: E.touchMode === 'battle' && !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down });
   // Côté hôte : les commandes reçues pilotent le personnage de l'allié (appuis comptés : un saut n'est jamais perdu).
   Bt.applyAllyInput = function (ally, m) {
     if (!ally || !m) return;
     const n = v => (Number.isFinite(+v) ? Math.max(-1, Math.min(1, +v)) : 0), last = ally.netLast || { jp: 0, dp: 0, jh: false, dn: false };
-    Object.assign(ally.input, { ax: n(m.ax), ay: n(m.ay), left: !!m.l, right: !!m.r, attack: !!m.at });
+    Object.assign(ally.input, { ax: n(m.ax), ay: n(m.ay), left: !!m.l, right: !!m.r, attack: !!m.at }); ally.assist = !!m.as;
     as(ally, () => {
       if (m.at) PL.atkBuf = Math.max(PL.atkBuf || 0, 0.05);
       if (+m.jp > last.jp) Bt.pressJump(); else if (!m.jh && last.jh) Bt.releaseJump();

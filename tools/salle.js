@@ -40,6 +40,15 @@ function createServer() {
         room.box.h.push({ from: 'i', type: 'arrivee' });
         return send(res, 200, { id: p.id, key: p.key });
       }
+      if (req.method === 'POST' && parts[2] === 'retour') { // reconnexion avec sa clé : l'autre joueur relance la liaison directe
+        const me = member(room, msg.id, msg.key); if (!me) return send(res, 403, { error: 'interdit' });
+        room.box[me.id] = []; room.box[me.id === 'h' ? 'i' : 'h'].push({ from: me.id, type: 'arrivee' });
+        return send(res, 200, { ok: true });
+      }
+      if (req.method === 'POST' && parts[2] === 'fermer') { // seul l'hôte ferme la salle
+        const me = member(room, msg.id, msg.key); if (!me || me.id !== 'h') return send(res, 403, { error: 'interdit' });
+        rooms.delete(String(parts[1]).toUpperCase()); return send(res, 200, { ok: true });
+      }
       if (req.method === 'POST' && parts[2] === 'message') { // à l'autre joueur
         const me = member(room, msg.id, msg.key); if (!me) return send(res, 403, { error: 'interdit' });
         const to = me.id === 'h' ? 'i' : 'h';

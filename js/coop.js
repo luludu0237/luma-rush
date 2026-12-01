@@ -1,6 +1,6 @@
 // Luma Rush — coop à deux, couche réseau (prototype). Une salle (code), un salon (profils, PRÊT), puis une liaison
 // directe WebRTC entre les deux appareils : chacun voit l'autre bouger en temps réel. Le serveur de salle ne sert qu'à se trouver.
-// Pas encore fait : le combat partagé (ennemis simulés par l'hôte), la réanimation, la reprise après déconnexion.
+// Combat partagé : l'hôte simule la partie (js/battle.js), l'ami affiche l'état reçu et envoie ses commandes.
 (function (root) {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
@@ -10,15 +10,21 @@
 
   // ───────────── Salon : état pur, testable sans réseau ─────────────
   // Profil montré à l'autre : rien de personnel au-delà du pseudo déjà public dans le jeu.
-  Co.profile = (save, D) => ({
-    name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon,
-    relics: (save.relics || []).filter(Boolean).length, level: D ? D.levelInfo(save.xp).level : 1,
-  });
+  // Capacités utiles à l'hôte pour faire jouer l'allié (calculées sur l'appareil de l'ami, avec ses reliques et maîtrises).
+  Co.STATS = { hp: [1, 12], dmg: [0.5, 3], melee: [0.5, 3], speed: [0.5, 2], rate: [0.5, 3], weaponDmg: [0.5, 3], chainBonus: [0, 3], slowBonus: [0, 3], splashK: [0.5, 3], stunBonus: [0, 2], mineBonus: [0, 3], airJumps: [1, 2], dashCd: [0.3, 2], dblBoost: [1, 2] };
+  Co.profile = (save, D) => {
+    const m = D ? D.mods(save, save.char, save.relics, save.weapon) : {};
+    return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon,
+      relics: (save.relics || []).filter(Boolean).length, level: D ? D.levelInfo(save.xp).level : 1,
+      stats: Object.fromEntries(Object.keys(Co.STATS).map(k => [k, m[k]]).filter(([, v]) => Number.isFinite(v))) };
+  };
   // Profil reçu : on ne garde que des champs attendus, bornés (l'autre appareil n'est pas digne de confiance).
   Co.cleanProfile = p => ({
     name: String((p && p.name) || 'Coursier').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 16) || 'Coursier',
     char: String((p && p.char) || 'luma').slice(0, 20), weapon: String((p && p.weapon) || 'blaster').slice(0, 20),
     relics: Math.max(0, Math.min(2, Math.floor(+(p && p.relics)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),
+    // Capacités bornées : un appareil modifié ne peut pas se donner 1 000 PV.
+    stats: Object.fromEntries(Object.entries(Co.STATS).map(([k, [lo, hi]]) => [k, +((p && p.stats) || {})[k]]).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Math.max(Co.STATS[k][0], Math.min(Co.STATS[k][1], v))])),
   });
   Co.lobby = (host, me) => ({ host, me, peer: null, ready: { me: false, peer: false }, connected: false, started: false });
   Co.canStart = l => !!(l.host && l.connected && l.peer && l.ready.me && l.ready.peer && !l.started);
@@ -50,17 +56,24 @@
     r.join = async c => { const cc = String(c || '').trim().toUpperCase(); if (!Co.CODE.test(cc)) throw Object.assign(new Error('code'), { code: 'code_invalide' }); const d = await call(`/salle/${cc}/rejoindre`); Object.assign(r, { code: cc, id: d.id, key: d.key }); return r; };
     r.send = (type, data) => call(`/salle/${r.code}/message`, { id: r.id, key: r.key, type, data });
     r.poll = () => call(`/salle/${r.code}/boite`, { id: r.id, key: r.key });
+    r.rejoin = (c, id, key) => { Object.assign(r, { code: c, id, key }); return call(`/salle/${c}/retour`, { id, key }); };
+    r.close = () => call(`/salle/${r.code}/fermer`, { id: r.id, key: r.key }).catch(() => {});
     return r;
   };
 
   // ───────────── Liaison directe WebRTC ─────────────
   // iceServers vide : suffit sur un même appareil ou un même réseau local. Entre réseaux différents, il faudra STUN et souvent TURN.
   Co.connect = (room, isHost, RTC, onMessage, onState) => {
-    const pc = new RTC({ iceServers: [] }), link = { pc, channel: null, open: false };
-    const ready = ch => { link.channel = ch; ch.onopen = () => { link.open = true; onState('ouvert'); }; ch.onclose = () => { link.open = false; onState('ferme'); }; ch.onmessage = e => { try { onMessage(JSON.parse(e.data)); } catch (err) { /* message illisible : ignoré */ } }; };
+    // Deux canaux : « ordre » (fiable : salon, fin, reprise) et « flux » (rapide, sans renvoi : état du jeu, commandes).
+    const pc = new RTC({ iceServers: [] }), link = { pc, channel: null, fast: null, open: false };
+    const listen = ch => { ch.onmessage = e => { try { onMessage(typeof e.data === 'string' ? JSON.parse(e.data) : null); } catch (err) { /* message illisible : ignoré */ } }; };
+    const ready = ch => {
+      if (ch.label === 'flux') { link.fast = ch; listen(ch); return; }
+      link.channel = ch; ch.onopen = () => { link.open = true; onState('ouvert'); }; ch.onclose = () => { link.open = false; onState('ferme'); }; listen(ch);
+    };
     pc.onicecandidate = e => { if (e.candidate) room.send('ice', e.candidate.toJSON ? e.candidate.toJSON() : e.candidate).catch(() => {}); };
     pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) onState(pc.connectionState); };
-    if (isHost) ready(pc.createDataChannel('jeu', { ordered: false, maxRetransmits: 0 })); else pc.ondatachannel = e => ready(e.channel);
+    if (isHost) { ready(pc.createDataChannel('ordre')); ready(pc.createDataChannel('flux', { ordered: false, maxRetransmits: 0 })); } else pc.ondatachannel = e => ready(e.channel);
     link.offer = async () => { await pc.setLocalDescription(await pc.createOffer()); await room.send('offre', pc.localDescription.toJSON ? pc.localDescription.toJSON() : pc.localDescription); };
     // Messages de la salle : arrivée de l'invité, offre, réponse, candidats.
     link.handle = async m => {
@@ -70,6 +83,8 @@
       else if (m.type === 'ice') { try { await pc.addIceCandidate(m.data); } catch (e) { /* candidat périmé */ } }
     };
     link.send = msg => { if (link.open) try { link.channel.send(JSON.stringify(msg)); } catch (e) { /* liaison en train de se fermer */ } };
+    // Message rapide (déjà en texte) : s'il se perd, le suivant le remplace.
+    link.stream = text => { const ch = link.fast && link.fast.readyState === 'open' ? link.fast : null; if (ch && ch.bufferedAmount < 256 * 1024) try { ch.send(text); } catch (e) { /* liaison en train de se fermer */ } };
     link.close = () => { try { link.send({ t: 'quitter' }); pc.close(); } catch (e) { /* déjà fermée */ } };
     return link;
   };
