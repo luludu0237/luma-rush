@@ -68,7 +68,8 @@ function createServer() {
 }
 
 if (require.main === module) {
-  const port = +process.argv[2] || 8790, { server } = createServer();
-  server.listen(port, '127.0.0.1', () => console.log(`Salle de coop locale : http://127.0.0.1:${port} (Ctrl+C pour arrêter)`));
+  // --wifi : écoute aussi sur le réseau local (téléphone sur le même Wi-Fi) ; sinon ce Mac seulement.
+  const wifi = process.argv.includes('--wifi'), port = +process.argv.slice(2).find(a => /^\d+$/.test(a)) || 8790, { server } = createServer();
+  server.listen(port, wifi ? '0.0.0.0' : '127.0.0.1', () => console.log(`Salle de coop ${wifi ? 'sur le Wi-Fi' : 'locale'} : port ${port} (Ctrl+C pour arrêter)`));
 }
 module.exports = { createServer, LIMITS, ALPHA };
