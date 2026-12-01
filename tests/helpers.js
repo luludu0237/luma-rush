@@ -21,7 +21,7 @@ const battle = () => {
     G: absorb({ mods, boost: { dmg: 1, rate: 1, speed: 1, cd: 1, crit: 0 }, slots: [] }) });
   const Bt = LR.Battle; Bt.start();
   const W = Bt.get(), PL = Bt.player(); W.phase = 'preview';
-  return { Bt, W, PL };
+  return { Bt, W, PL, LR };
 };
 
 const engineWith = (state = 'running') => {

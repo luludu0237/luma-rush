@@ -5,9 +5,9 @@
   const { rand, clamp, rgba, rr, glowAt, HZ, HZ2, GOLD, M1, M2, FONT } = E;
   const { GRAVITY, JUMP_V, DBL_V, RISE_CUT, ENEMIES, MINIBOSSES } = D, Maps = LR.Maps, Camera = LR.Camera, Status = LR.Status, Hud = LR.BattleHud;
 
-  let W = null, PL = null;
+  let W = null, PL = null, PLS = []; // PLS : tous les joueurs (un seul hors coop) ; PL : le joueur « courant »
   // ax / ay : joystick analogique (-1..1, ay positif vers le bas) ; les booléens viennent du clavier.
-  const input = (Bt.input = { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 });
+  let input = (Bt.input = { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 });
   const resetInput = () => { for (const k in input) input[k] = typeof input[k] === 'number' ? 0 : false; };
   Bt.get = () => W;
   Bt.player = () => PL;
@@ -30,7 +30,38 @@
   const inArena = (x, margin) => clamp(x, E.safeL + margin, levelW() - E.safeR - margin);
   const flyAlt = () => Math.min(rand(150, 240), E.GY - 70);
 
+  // Un joueur : position, mouvement, santé, effets. mods : capacités de son personnage.
+  const newPlayer = (mods, x) => ({ x, alt: 0, vx: 0, vy: 0, facing: 1, onGround: true, plat: null, air: mods.airJumps, held: false, buf: 0, fresh: false,
+      hp: mods.hp, maxHp: mods.hp, inv: 1, dashT: 0, dashCd: 0, atkCd: 0, atkT: 0, combo: 0, comboT: 0, hurtT: 0, runT: 0, squash: 0, spin: 0,
+      drop: 0, dead: false, deadT: 0, jet: 0, victoryT: 0, fx: Status.create() });
+  // ───────────── Coop : plusieurs joueurs dans la même simulation ─────────────
+  // as(p, fn) fait jouer fn « du point de vue » du joueur p : les fonctions du jeu (mouvement, tir, dégâts, ramassage)
+  // s'appliquent à lui, avec ses commandes, son personnage, son arme et son coup d'épée. Hors coop, p est toujours PL.
+  function as(p, fn) {
+    if (p === PL) return fn();
+    const k = { PL, input, mods: G.mods, pal: G.pal, charId: G.charId, skin: G.skin, weapon: W.weapon, slash: W.slash };
+    PL = p; input = p.input; W.weapon = p.weapon || k.weapon; W.slash = p.slash || null;
+    if (p.mods) { G.mods = p.mods; G.pal = p.pal; G.charId = p.char; G.skin = null; }
+    try { return fn(); } finally {
+      p.slash = W.slash;
+      PL = k.PL; input = k.input; G.mods = k.mods; G.pal = k.pal; G.charId = k.charId; G.skin = k.skin; W.weapon = k.weapon; W.slash = k.slash;
+    }
+  }
+  const living = () => PLS.filter(p => !p.dead && !p.away);
+  // Cible d'un ennemi ou d'un boss : le joueur vivant le plus proche (le joueur local s'il est seul).
+  const nearest = (x, a = 0) => { let best = null, bd = Infinity; for (const p of living()) { const d = Math.hypot(p.x - x, (p.alt - a) * 0.5); if (d < bd) { bd = d; best = p; } } return best || PL; };
+  Bt.players = () => PLS;
+  // Ajoute l'allié de la coop (côté hôte). spec : { name, char, weapon, mods } ; ses capacités viennent de son propre appareil.
+  Bt.addAlly = function (spec) {
+    const mods = Object.assign({}, G.mods, spec.mods, { ch: D.byId(D.CHARACTERS, spec.char) || D.CHARACTERS[0] });
+    const p = newPlayer(mods, PL.x + 60);
+    Object.assign(p, { ally: true, name: spec.name, char: mods.ch.id, mods, weapon: D.byId(D.WEAPONS, spec.weapon) || D.WEAPONS[0], pal: t => E.palette(mods.ch.id, null, t),
+      input: { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 }, coins: 0, reviveT: 0 });
+    PLS.push(p); return p;
+  };
+  Bt.as = as;
   Bt.start = function (opts = {}) {
+    Bt.mirror = !!opts.mirror; Bt.netHost(false); // coop : l'ami n'a jamais sa propre simulation, même avant le premier état reçu
     E.override = null; E.setScene(); B.span = 0; E.music.world = null;
     const mods = G.mods;
     W = {
@@ -41,9 +72,7 @@
       streak: 0, streakT: 0, bestStreak: 0, perfect: 0, waveHit: false, waveTotal: 0, freeze: 0, arcs: [],
       log: LR.Build.newLog(), // mesures réelles pour les conseils de vague
     };
-    PL = { x: E.VW * 0.3, alt: 0, vx: 0, vy: 0, facing: 1, onGround: true, plat: null, air: mods.airJumps, held: false, buf: 0, fresh: false,
-      hp: mods.hp, maxHp: mods.hp, inv: 1, dashT: 0, dashCd: 0, atkCd: 0, atkT: 0, combo: 0, comboT: 0, hurtT: 0, runT: 0, squash: 0, spin: 0,
-      drop: 0, dead: false, deadT: 0, jet: 0, victoryT: 0, fx: Status.create() };
+    PL = newPlayer(mods, E.VW * 0.3); PL.input = input; PLS = [PL];
     resetInput();
     B.clear();
     E.setZone(Math.floor(Math.random() * 4), true);
@@ -99,11 +128,12 @@
   // Attaque mémorisée : un appui plus bref qu'une image déclenche quand même un coup (maintenir = attaque continue).
   Bt.pressAttack = () => { input.attack = true; if (PL && !PL.dead) PL.atkBuf = 0.2; };
   Bt.releaseAttack = () => { input.attack = false; };
-  Bt.pressJump = () => { if (!PL || PL.dead) return; PL.held = true; PL.buf = 0.14; PL.fresh = true; };
-  Bt.releaseJump = () => { if (PL) PL.held = false; };
+  Bt.pressJump = () => { netOut.jp++; netOut.jh = true; if (!PL || PL.dead) return; PL.held = true; PL.buf = 0.14; PL.fresh = true; };
+  Bt.releaseJump = () => { netOut.jh = false; if (PL) PL.held = false; };
   Bt.pressDown = () => { if (!PL || PL.dead) return; input.down = true; if (PL.onGround && PL.plat && !PL.plat.solid) { PL.drop = 0.25; PL.onGround = false; PL.plat = null; } else if (!PL.onGround) PL.vy = Math.min(PL.vy, -200); };
   Bt.releaseDown = () => { input.down = false; };
   Bt.dash = function () {
+    netOut.dp++;
     if (!PL || PL.dead || PL.dashCd > 0 || !Status.mods(PL.fx).dash) return;
     Status.onDash(PL.fx); // l'esquive éteint les flammes
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -389,7 +419,7 @@
     // Nuit de la faille (vague 75 et après) : plus d'élites, et des ennemis plus rapides (D.nightSpeed).
     const elite = !opts.mini && type !== 'goldbat' && Math.random() < D.eliteChance(W.wave);
     const hp = def.hp * scale * (elite ? 2.4 : 1);
-    const e = { type, def, x: side, alt: def.fly ? flyAlt() : 0, vx: 0, va: 0, hp, maxHp: hp, facing: side < midView() ? 1 : -1, t: rand(0, 3),
+    const e = { id: (W.eid = (W.eid || 0) + 1), type, def, x: side, alt: def.fly ? flyAlt() : 0, vx: 0, va: 0, hp, maxHp: hp, facing: side < midView() ? 1 : -1, t: rand(0, 3),
       atkT: rand(1, 2.5), state: 'move', stT: 0, elite, mini: opts.mini || null, sc: opts.scale || 1, hitT: 0, dead: false, deadT: 0, swings: new Set(), life: type === 'goldbat' ? 9 : 1e9,
       speed: def.speed * (elite ? 1.25 : 1) * (opts.speedK || 1) * D.nightSpeed(W.wave), w: def.w * (opts.scale || 1), h: def.h * (opts.scale || 1) };
     e.born = portal ? 0.9 : 0.3; e.portal = portal;
@@ -657,15 +687,33 @@
     if (effect && PL.hp > 0) Bt.affect(effect, source);
     PL.vx = -PL.facing * 260; if (PL.onGround) { PL.vy = 300; PL.onGround = false; PL.plat = null; }
     if (PL.hp <= 0) {
-      if (G.trySecond()) { PL.hp = Math.max(2, Math.ceil(PL.maxHp / 2)); PL.inv = 2.2; E.flash = 0.8; E.floatText('SECONDE CHANCE !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 20); B.hz.length = 0; return; }
+      if (!PL.ally && G.trySecond()) { PL.hp = Math.max(2, Math.ceil(PL.maxHp / 2)); PL.inv = 2.2; E.flash = 0.8; E.floatText('SECONDE CHANCE !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 20); B.hz.length = 0; return; }
       PL.hp = 0; die();
     }
   }
   function die() {
-    PL.dead = true; PL.deadT = 0; E.sfx('death'); E.shake(14, 0.5); E.flash = 0.6;
+    PL.dead = true; PL.deadT = 0; PL.reviveT = 0; E.sfx('death'); E.shake(14, 0.5); E.flash = 0.6;
     E.emit(PL.x, E.GY - PL.alt - 24, 40, { c: G.pal(E.clock).glow, sp: 480, life: 1, size: 12, g: 500 });
-    Bt.releaseAll(); LR.UI.onDeath();
+    if (!PL.ally) Bt.releaseAll();
+    // Coop : la partie continue tant qu'un joueur tient debout ; l'autre peut être réanimé.
+    if (!living().length) LR.UI.onDeath();
+    else E.floatText(PLS.length > 1 ? 'À TERRE ! RÉANIME-LE' : '', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 18);
   }
+  // Réanimation : rester près d'un allié à terre 1,5 s. Sinon, il revient de lui-même à la fin de la vague.
+  const REVIVE = { time: 1.5, reach: 50 };
+  function revive(p, why) {
+    Object.assign(p, { dead: false, deadT: 0, reviveT: 0, hp: Math.max(1, Math.ceil(p.maxHp / 2)), inv: 2, hurtT: 0, fx: Status.create() });
+    E.floatText(why, p.x, E.GY - p.alt - 80, '#4dffb8', 20); E.sfx('rare');
+  }
+  function reviveTick(dt) {
+    for (const d of PLS) {
+      if (!d.dead || d.away) continue;
+      const helper = living().find(q => Math.abs(q.x - d.x) < REVIVE.reach && Math.abs(q.alt - d.alt) < 60);
+      d.reviveT = helper ? d.reviveT + dt : Math.max(0, d.reviveT - dt);
+      if (d.reviveT >= REVIVE.time) revive(d, 'RÉANIMÉ !');
+    }
+  }
+  Bt.revive = revive;
 
   // ───────────── Vagues et boss ─────────────
   function nextWave() {
@@ -736,6 +784,7 @@
     const bonus = 15 + 5 * W.wave;
     W.coins += bonus; P.stat('coins', bonus); P.stat('wavesCleared');
     LR.Build.logClose(W.log, W.wave);
+    for (const p of PLS) if (p.dead && !p.away) revive(p, 'DE RETOUR !'); // coop : retour automatique à la vague suivante
     PL.fx = Status.create(); // une vague gagnée efface les effets
     if (PL.hp < PL.maxHp) PL.hp++;
     for (const d of W.drops) if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); }
@@ -758,6 +807,8 @@
   Bt.pickBoost = function (id) {
     W.picks.push(id);
     const next = D.applyBoost(id, boostState()); PL.hp = next.hp; PL.maxHp = next.maxHp;
+    // Coop : les bonus d'équipe (dégâts, cadence…) sont partagés ; ceux qui touchent aux PV s'appliquent aussi à l'allié.
+    for (const p of PLS) if (p !== PL && !p.dead) { if (id === 'vital') { p.maxHp++; p.hp = Math.min(p.maxHp, p.hp + 1); } if (id === 'heal') p.hp = p.maxHp; }
     W.phase = 'intro'; W.phaseT = 1.2;
   };
   Bt.needsBoost = () => W && W.phase === 'break' && W.phaseT <= 0;
@@ -806,13 +857,82 @@
   }
 
   // ───────────── Mise à jour ─────────────
+  // ───────────── Coop en réseau : l'hôte simule, l'ami affiche ─────────────
+  // Ce qui ne voyage pas : fonctions, ensembles, références croisées (cible d'une malédiction), objets du décor.
+  const SKIP = new Set(['def', 'swings', 'hit', 'source', 'input', 'mods', 'pal', 'weapon', 'plat', 'queue', 'slash', 'later', 'track']);
+  let ARTS = null; // dessins d'attaque nommés : la fonction ne voyage pas, son nom si
+  const artName = fn => { if (!ARTS) { ARTS = new Map(); for (const k of ['ForetArt', 'VolcanArt', 'GlaceArt', 'ManoirArt']) for (const [n, f] of Object.entries(LR[k] || {})) if (typeof f === 'function') ARTS.set(f, k + '.' + n); } return ARTS.get(fn) || null; };
+  const artFn = name => { if (!name) return undefined; const [k, n] = name.split('.'); return LR[k] && LR[k][n]; };
+  const replacer = (k, v) => (SKIP.has(k) || typeof v === 'function' || v instanceof Set ? (k === 'art' && typeof v === 'function' ? artName(v) : undefined) : v);
+  const fxq = []; // effets (sons, textes, particules, bandeaux) joués chez l'hôte, rejoués chez l'ami
+  let netHost = false;
+  Bt.netHost = on => {
+    if (on && !Bt.netHost.wrapped) { // une seule fois : on note les effets pendant que l'hôte joue
+      Bt.netHost.wrapped = true;
+      for (const n of ['sfx', 'floatText', 'emit']) { const f = E[n]; E[n] = (...a) => { if (netHost && fxq.length < 120) fxq.push([n, a]); return f(...a); }; }
+      const ban = LR.UI.banner; LR.UI.banner = (...a) => { if (netHost) fxq.push(['banner', a]); return ban(...a); };
+    }
+    netHost = !!on; fxq.length = 0;
+  };
+  // État complet de la partie, côté hôte, pour l'ami.
+  Bt.netState = () => {
+    const out = JSON.stringify({ t: 'etat', wave: W.wave, phase: W.phase, score: W.score, coins: W.coins, kills: W.kills, wt: W.t,
+      enemies: W.enemies, bullets: W.bullets, drops: W.drops, arcs: W.arcs, boss: W.boss && Object.assign({}, W.boss, { id: W.boss.def.id }),
+      hz: B.hz, players: PLS.map(p => Object.assign({}, p, { weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
+    return out;
+  };
+  // Côté ami : on remplace l'état par celui de l'hôte (positions lissées entre deux envois).
+  Bt.mirror = false;
+  Bt.applyNet = function (snap, me) {
+    if (!W) return;
+    Bt.mirror = true;
+    const spot = levelFor(Math.max(1, snap.wave));
+    if (snap.wave && (spot.index !== W.mapIndex || spot.level !== W.level)) setMap(spot.index, spot.level);
+    const byId = new Map(W.enemies.map(e => [e.id, e]));
+    W.enemies = snap.enemies.map(o => { const old = byId.get(o.id); const e = Object.assign(old || {}, o, { def: D.ENEMIES[o.type] || D.ENEMIES.scarab, tx: o.x, ta: o.alt }); if (old) { e.x = old.x; e.alt = old.alt; } return e; });
+    Object.assign(W, { wave: snap.wave, phase: snap.phase, score: snap.score, coins: snap.coins, kills: snap.kills, bullets: snap.bullets, drops: snap.drops, arcs: snap.arcs });
+    const hadBoss = !!W.boss;
+    W.boss = snap.boss ? Object.assign(W.boss && W.boss.id === snap.boss.id ? W.boss : {}, snap.boss, { def: D.byId(D.BOSSES, snap.boss.id), queue: [] }) : null;
+    if (!!W.boss !== hadBoss || W.boss) LR.UI.bossBar(W.boss);
+    B.hz.length = 0; for (const h of snap.hz) { if (h.art) h.art = artFn(h.art); B.hz.push(h); }
+    // Joueurs : moi d'abord (index me), l'autre ensuite ; mêmes objets d'une fois sur l'autre pour lisser.
+    PLS = snap.players.map((o, i) => { const old = PLS[i]; const p = Object.assign(old || {}, o, { tx: o.x, ta: o.alt, weapon: D.byId(D.WEAPONS, o.weaponId) || D.WEAPONS[0], fx: o.fx || Status.create() }); if (old && old.x != null) { p.x = old.x; p.alt = old.alt; } else { p.x = o.x; p.alt = o.alt; } return p; });
+    PL = PLS[me]; W.weapon = PL.weapon; W.slash = PL.slashS || null;
+    for (const p of PLS) if (p !== PL) { p.ally = true; p.char = p.char || 'luma'; p.pal = t => E.palette(p.char, null, t); p.mods = { ch: D.byId(D.CHARACTERS, p.char) || D.CHARACTERS[0] }; p.slash = p.slashS || null; }
+    for (const [n, a] of snap.fx || []) { if (n === 'banner') LR.UI.banner(...a); else E[n](...a); }
+  };
+  // L'ami, entre deux envois : rapprocher les positions, faire suivre la caméra, animer les effets.
+  function mirrorStep(dt) {
+    const k = Math.min(1, dt * 18), glide = o => { if (o.tx != null) { o.x += (o.tx - o.x) * k; o.alt += (o.ta - o.alt) * k; } };
+    W.enemies.forEach(glide); PLS.forEach(glide);
+    W.t += dt;
+    if (levelW() > E.VW) Camera.follow(W.cam, PL.x, E.VW, levelW(), dt, Camera.look(W.cam, dt, { x: PL.x, vx: PL.vx || 0, viewW: E.VW, threats: [] })); else W.cam.x = 0;
+    E.stepFx(dt, 0);
+  }
+  // Commandes de l'ami, côté ami : ce qui part vers l'hôte.
+  const netOut = { jp: 0, dp: 0, jh: false, dn: false };
+  Bt.netInput = () => ({ t: 'in', ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down });
+  // Côté hôte : les commandes reçues pilotent le personnage de l'allié (appuis comptés : un saut n'est jamais perdu).
+  Bt.applyAllyInput = function (ally, m) {
+    if (!ally || !m) return;
+    const n = v => (Number.isFinite(+v) ? Math.max(-1, Math.min(1, +v)) : 0), last = ally.netLast || { jp: 0, dp: 0, jh: false, dn: false };
+    Object.assign(ally.input, { ax: n(m.ax), ay: n(m.ay), left: !!m.l, right: !!m.r, attack: !!m.at });
+    as(ally, () => {
+      if (m.at) PL.atkBuf = Math.max(PL.atkBuf || 0, 0.05);
+      if (+m.jp > last.jp) Bt.pressJump(); else if (!m.jh && last.jh) Bt.releaseJump();
+      if (+m.dp > last.dp) Bt.dash();
+      if (m.dn && !last.dn) Bt.pressDown(); else if (!m.dn && last.dn) Bt.releaseDown();
+    });
+    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn };
+  };
   Bt.update = function (dt) {
+    if (Bt.mirror) { mirrorStep(dt); return; } // coop, côté ami : l'hôte fait le jeu
     const GY = E.GY;
     if (W.freeze > 0) { W.freeze -= dt; return; }
     W.t += dt; E.bgX += 18 * dt;
     if (W.streakT > 0) W.streakT -= dt;
-    if (PL.recoil > 0) PL.recoil -= dt;
-    if (PL.dead) { PL.deadT += dt; E.stepFx(dt, 0); return; }
+    for (const p of PLS) { if (p.recoil > 0) p.recoil -= dt; if (p.dead) p.deadT += dt; }
+    if (!living().length) { E.stepFx(dt, 0); return; } // tout le monde est à terre : la partie s'arrête
     G.step(dt);
     if (W.director) { if (W.director.update) W.director.update(dt, API); } // l'Aventure remplace les vagues
     else if (W.phase === 'intro' && (W.phaseT -= dt) <= 0) nextWave();
@@ -832,22 +952,27 @@
       if (!W.queue.length && !W.enemies.some(e => !e.dead && e.type !== 'goldbat')) waveCleared();
     }
     if (W.boss) {
-      B.update(W.boss, dt, bossCtx());
+      const b = W.boss; as(nearest(b.x, b.alt), () => B.update(b, dt, bossCtx()));
       if (W.boss.state === 'dead' && (W.bossWonT -= dt) <= 0) {
         W.boss = null; LR.UI.bossBar(null);
         if (!W.director) waveCleared(); else if (W.director.onBossDown) W.director.onBossDown(API);
         LR.UI.flushReveals();
       }
     }
-    updatePlayer(dt);
-    if (levelW() > E.VW) Camera.follow(W.cam, PL.x, E.VW, levelW(), dt, Camera.look(W.cam, dt, { x: PL.x, vx: PL.vx, viewW: E.VW, threats: W.enemies.filter(e => !e.dead && e.type !== 'goldbat').map(e => e.x) }));
+    for (const p of living()) as(p, () => updatePlayer(dt));
+    reviveTick(dt);
+    // La caméra suit le joueur local, ou son allié s'il est à terre.
+    const eye = !PL.dead || PLS.length < 2 ? PL : nearest(PL.x);
+    if (levelW() > E.VW) Camera.follow(W.cam, eye.x, E.VW, levelW(), dt, Camera.look(W.cam, dt, { x: eye.x, vx: eye.vx, viewW: E.VW, threats: W.enemies.filter(e => !e.dead && e.type !== 'goldbat').map(e => e.x) }));
     else W.cam.x = 0;
     for (const z of arena().triggers) if (!W.fired[z.id] && Math.abs(PL.x - z.x) < z.w / 2) { W.fired[z.id] = true; if (W.director && W.director.onTrigger) W.director.onTrigger(z.id, API); }
-    const dot = Status.step(PL.fx, dt, PL.hp);
     LR.Build.logTick(W.log, dt, W.boss ? W.boss.state === 'fight' : W.enemies.some(e => !e.dead && e.type !== 'goldbat'), Math.abs(PL.vx) > 40);
-    if (dot) { LR.Build.logHurt(W.log, dot, 'effet'); PL.hp -= dot; PL.hurtT = 0.3; E.flash = 0.2; E.sfx('hurt'); W.waveHit = true; E.floatText('−' + dot + ' PV', PL.x, E.GY - PL.alt - 70, '#ff8a3e', 16); }
+    for (const p of living()) as(p, () => {
+    const dot = Status.step(PL.fx, dt, PL.hp);
+    if (dot) { if (!PL.ally) LR.Build.logHurt(W.log, dot, 'effet'); PL.hp -= dot; PL.hurtT = 0.3; E.flash = 0.2; E.sfx('hurt'); W.waveHit = true; E.floatText('−' + dot + ' PV', PL.x, E.GY - PL.alt - 70, '#ff8a3e', 16); }
+    });
     skillTicks(dt);
-    slashTick(dt);
+    for (const p of living()) as(p, () => slashTick(dt));
     for (const e of W.enemies) {
       if (e.dead) { e.deadT += dt; continue; }
       // Givre : tout ce que fait l'ennemi ralentit (marche, élan, préparation de ses attaques).
@@ -856,17 +981,17 @@
       e.age = (e.age || 0) + dt;
       if (e.portal && e.born > 0) continue; // portail intérieur : ni action ni contact avant la fin de l'avertissement
       if (e.stunT > 0) e.stunT -= dt; // étourdi (onde sismique) : ni action ni contact
-      else enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt);
+      else as(nearest(e.x, e.alt), () => enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt));
       keepInside(e);
       if (e.stunT > 0) continue;
       // Contact : hitbox réduite de 15 % par rapport au dessin, pour ne pas être touché « de peu ».
       const hb = ebox(e), inset = hb.w * 0.075;
       hb.x += inset; hb.w -= inset * 2;
-      if (e.type !== 'goldbat' && D.overlap(pbox(), hb) && W.hyper <= 0) hurtPlayer(e.mini ? 2 : e.def.dmg, e.touchFx !== undefined ? e.touchFx : e.def.touchFx, e); // effet du moment (attaque en cours), sinon celui de l'espèce
+      if (e.type !== 'goldbat' && W.hyper <= 0) for (const p of living()) as(p, () => { if (D.overlap(pbox(), hb)) hurtPlayer(e.mini ? 2 : e.def.dmg, e.touchFx !== undefined ? e.touchFx : e.def.touchFx, e); }); // effet du moment (attaque en cours), sinon celui de l'espèce
     }
     separate(dt);
     for (const e of W.enemies) if (!e.dead && e.inside) e.x = inArena(e.x, e.w / 2);
-    stepMapHazards();
+    for (const p of living()) as(p, () => stepMapHazards());
     W.enemies = W.enemies.filter(e => !e.dead || e.deadT < CORPSE);
     // Projectiles du joueur
     for (let i = W.bullets.length - 1; i >= 0; i--) if (stepShot(W.bullets[i], dt)) W.bullets.splice(i, 1);
@@ -875,15 +1000,21 @@
     const magR = W.magnet > 0 ? G.mods.magnetR + 120 : 90;
     for (let i = W.drops.length - 1; i >= 0; i--) {
       const d = W.drops[i]; d.t += dt;
+      const taken = as(nearest(d.x, d.alt), () => {
       const dist = Math.hypot(PL.x - d.x, PL.alt + 22 - d.alt);
       if (d.k === 'coin' && dist < magR && d.t > 0.3) { d.x += (PL.x - d.x) * Math.min(1, dt * 10); d.alt += (PL.alt + 22 - d.alt) * Math.min(1, dt * 10); }
       else { d.va -= 1400 * dt; d.x = inArena(d.x + d.vx * dt, 10); const under = blockAt(d.x, 4), floor = (under ? under.alt : 0) + 8; d.alt = Math.max(floor, d.alt + d.va * dt); if (d.alt <= floor) { d.va = 0; d.vx *= 0.8; } }
-      if (dist < 30 && d.t > 0.2 && !((d.k === 'heart' || d.k === 'medkit') && !Status.mods(PL.fx).heal)) { W.drops.splice(i, 1); pickup(d); continue; }
+      if (dist < 30 && d.t > 0.2 && !((d.k === 'heart' || d.k === 'medkit') && !Status.mods(PL.fx).heal)) { W.drops.splice(i, 1); pickup(d); return true; }
+      return false;
+      });
+      if (taken) continue;
       if (d.t > 14) W.drops.splice(i, 1);
     }
     B.stepHazards(dt, 0, 'battle');
-    const h = B.hitTest(pbox()); if (h) { hurtPlayer((h.k === 'strike' || h.r > 15) && !(W.boss && W.boss.lesser) ? 2 : 1, h.fx, h.source); if (h.k === 'orb') h.life = 0; }
-    if (W.boss && B.bodyHits(W.boss, pbox())) hurtPlayer(W.boss.lesser ? 1 : 2);
+    for (const p of living()) as(p, () => {
+      const h = B.hitTest(pbox()); if (h) { hurtPlayer((h.k === 'strike' || h.r > 15) && !(W.boss && W.boss.lesser) ? 2 : 1, h.fx, h.source); if (h.k === 'orb') h.life = 0; }
+      if (W.boss && B.bodyHits(W.boss, pbox())) hurtPlayer(W.boss.lesser ? 1 : 2);
+    });
     E.stepFx(dt, 0);
   };
   function pickup(d) {
@@ -933,7 +1064,10 @@
       g.lineTo(a.x1, GY - a.a1); g.stroke(); g.globalAlpha = 1; glowAt(g, a.col, a.x1, GY - a.a1, 18, 0.9);
     }
     drawPartner(g, clock);
+    // Coop : chaque joueur, son pseudo, et l'anneau de réanimation de celui qui est à terre.
+    for (const p of PLS) if (p !== PL && !p.away) as(p, () => { drawPlayer(g, clock); drawTag(g, p); });
     drawPlayer(g, clock);
+    if (PLS.length > 1) drawTag(g, PL);
     if (W.slash) {
       const s = W.slash, k = s.t / 0.2, cx = PL.x + PL.facing * 20, cy = GY - PL.alt - 26;
       g.strokeStyle = rgba(G.pal(clock).glow, 1 - k); g.lineWidth = 6 * (1 - k) + 2;
@@ -1133,6 +1267,12 @@
     const y = E.GY - o.alt, st = ['idle', 'run', 'jump', 'fall', 'slide', 'hurt', 'attack'].includes(o.st) ? o.st : 'idle';
     E.drawChar(g, o.char, o.x, y, { st, t: clock, runT: clock * 10, facing: o.facing, alpha: 0.85 }, E.palette(o.char, null, clock));
     g.fillStyle = '#4dffb8'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(o.name, o.x, y - 66);
+  }
+  function drawTag(g, p) {
+    const y = E.GY - p.alt;
+    g.fillStyle = p.ally ? '#ffb13e' : '#4dffb8'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(p.name || 'Toi', p.x, y - 66);
+    if (p.dead && p.reviveT > 0) { g.strokeStyle = '#4dffb8'; g.lineWidth = 4; g.beginPath(); g.arc(p.x, y - 30, 26, -Math.PI / 2, -Math.PI / 2 + (p.reviveT / REVIVE.time) * Math.PI * 2); g.stroke(); }
+    else if (p.dead) { g.fillStyle = '#ff3e8a'; g.fillText('À TERRE', p.x, y - 50); }
   }
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
