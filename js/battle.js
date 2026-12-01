@@ -764,6 +764,7 @@
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
     LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col);
     LR.UI.bossBar(W.boss);
+    W.bossFx = { intro: lesser ? 9 : 0, phase: 0, landed: false }; // mise en scène (js/vfx.js) : la partie ne s'arrête pas
   }
   function bossCtx() { return { mode: 'battle', px: PL.x, pa: PL.alt + 22, speed: 0, summon: (type, x) => spawnEnemy(type === 'droneLo' ? 'drone' : type, { x: x + rand(-40, 40) }) }; }
   // Aventure et coop ne comptent pas de partie (P.game vide) : identifiant propre à cette partie pour ne jamais payer deux fois.
@@ -850,6 +851,7 @@
         for (let k = B.hz.length - 1; k >= 0; k--) if (B.hz[k].k === 'orb') B.hz.splice(k, 1);
       }
       PL.atkT = 0.25;
+      if (LR.VFX) LR.VFX.skillCast(id, PL.x, E.GY - PL.alt - 24, PL.facing);
     }
   }
   Bt.applySkill = applySkill;
@@ -889,7 +891,9 @@
   }
   function skillTicks(dt) {
     vortexTick(dt);
+    const shieldOn = W.shield > 0;
     for (const k of ['shield', 'hyper', 'magnet', 'drone', 'ammo']) if (W[k] > 0) W[k] -= dt;
+    if (shieldOn && W.shield <= 0 && LR.VFX) LR.VFX.shieldPop(PL.x, E.GY - PL.alt - 24); // le bouclier éclate à la fin
     for (const p of living()) as(p, () => laserTick(dt));
     if (W.hyper > 0) for (const e of W.enemies) if (!e.dead && D.overlap(pbox(), ebox(e)) && !(e.hyT > 0)) { e.hyT = 0.4; hurtEnemy(e, 40 * dmgMul(), PL.facing); }
     for (const e of W.enemies) if (e.hyT > 0) e.hyT -= dt;
@@ -941,7 +945,9 @@
     W.enemies = snap.enemies.map(o => { const old = byId.get(o.id); const e = Object.assign(old || {}, o, { def: D.ENEMIES[o.type] || D.ENEMIES.scarab, tx: o.x, ta: o.alt }); if (old) { e.x = old.x; e.alt = old.alt; } return e; });
     Object.assign(W, { wave: snap.wave, phase: snap.phase, score: snap.score, coins: snap.coins, kills: snap.kills, bullets: snap.bullets, drops: snap.drops, arcs: snap.arcs, vortices: Array.isArray(snap.vortices) ? snap.vortices : [], shield: +snap.shield || 0 });
     const hadBoss = !!W.boss;
+    const newBoss = snap.boss && !(W.boss && W.boss.id === snap.boss.id);
     W.boss = snap.boss ? Object.assign(W.boss && W.boss.id === snap.boss.id ? W.boss : {}, snap.boss, { def: D.byId(D.BOSSES, snap.boss.id), queue: [] }) : null;
+    if (newBoss) W.bossFx = { intro: snap.boss.state === 'enter' ? 0 : 9, phase: snap.boss.phase || 0, landed: snap.boss.state !== 'enter' };
     if (!!W.boss !== hadBoss || W.boss) LR.UI.bossBar(W.boss);
     B.hz.length = 0; for (const h of snap.hz) { if (h.art) h.art = artFn(h.art); B.hz.push(h); }
     // Joueurs : moi d'abord (index me), l'autre ensuite ; mêmes objets d'une fois sur l'autre pour lisser.
@@ -953,7 +959,17 @@
     for (const [n, a] of snap.fx || []) { if (n === 'banner') LR.UI.banner(...a); else E[n](...a); }
   };
   // L'ami, entre deux envois : rapprocher les positions, faire suivre la caméra, animer les effets.
+  // Mise en scène du boss (hôte et ami : chacun la joue d'après l'état du boss, rien de plus ne transite).
+  function bossFxStep(dt) {
+    const b = W.boss; if (!b || !LR.VFX) return;
+    const fx = W.bossFx || (W.bossFx = { intro: 9, phase: b.phase, landed: b.state !== 'enter' }), cyB = E.GY - b.alt - b.h / 2;
+    fx.intro += dt;
+    if (!fx.landed && b.state === 'fight') { fx.landed = true; LR.VFX.bossLand(b, E.GY); }
+    if (b.phase > fx.phase && b.state === 'fight') { fx.phase = b.phase; LR.VFX.bossPhase(b, cyB); if (!Bt.mirror) hitStop(0.07); }
+    if (b.state === 'dead' && LR.VFX.bossDeath(b, cyB, fx) && !Bt.mirror) hitStop(0.12);
+  }
   function mirrorStep(dt) {
+    bossFxStep(dt);
     const k = Math.min(1, dt * 18), glide = o => { if (o.tx != null) { o.x += (o.tx - o.x) * k; o.alt += (o.ta - o.alt) * k; } };
     W.enemies.forEach(glide); PLS.forEach(glide);
     W.t += dt;
@@ -1006,6 +1022,7 @@
     }
     if (W.boss) {
       const b = W.boss; as(nearest(b.x, b.alt), () => B.update(b, dt, bossCtx()));
+      bossFxStep(dt);
       if (W.boss.state === 'dead' && (W.bossWonT -= dt) <= 0) {
         W.boss = null; LR.UI.bossBar(null);
         if (!W.director) waveCleared(); else if (W.director.onBossDown) W.director.onBossDown(API);
@@ -1149,6 +1166,7 @@
     g.restore();
     if (art && art.front) art.front(g, cx, clock, view);
     E.vignette(g);
+    if (W.boss && W.bossFx && LR.VFX) LR.VFX.bossIntro(g, W.bossFx, W.boss.def, E.VW, E.VH, E.safeB || 0);
     if (!PL.dead) Hud.drawArrows(g, Bt.arrows(), clock); // plus de repères une fois la partie perdue
   };
   // Flèches vers les ennemis hors champ (et vers un boss qui entre).
@@ -1362,8 +1380,8 @@
       g.restore();
     }
     const cy = y - 24;
-    if (W.shield > 0) { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); }
-    if (W.hyper > 0) glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5);
+    if (W.shield > 0) { if (LR.VFX) LR.VFX.drawShield(g, PL.x, cy, W.shield, clock); else { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); } }
+    if (W.hyper > 0) { glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5); if (LR.VFX) LR.VFX.hyperTrail(g, PL.x, cy, PL.facing, clock); }
     if (PL.jet > 0) glowAt(g, HZ2, PL.x - PL.facing * 6, y + 4, 18, 0.9);
     if (W.drone > 0 || G.mods.permaDrone) {
       const x = PL.x - PL.facing * 20, dy = y - 64 + Math.sin(clock * 4) * 4;

@@ -3,6 +3,31 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+Démon de braise|Ember demon
+Druide|Druid
+Chevalier de givre|Frost knight
+Guerrier futuriste|Future warrior
+Assassin de l’ombre|Shadow assassin
+Paladin doré|Golden paladin
+Mage cosmique|Cosmic mage
+Couronne prisme|Prism crown
+Spectre enchaîné|Chained specter
+Héros 8-bit|8-bit hero
+Combattant|Fighter
+Samouraï d’acier|Steel samurai
+Chevalier maudit|Cursed knight
+Roi squelette|Skeleton king
+Nécromancien|Necromancer
+Démon de la nuit|Night demon
+Prêtresse lunaire|Moon priestess
+Golem de lave|Lava golem
+Seigneur d’obsidienne|Obsidian lord
+Gardien de l’éclipse|Eclipse guardian
+Ange de l’aurore|Dawn angel
+Démon des abysses|Abyss demon
+Graphismes : armes, boss et skins|Visuals: weapons, bosses and skins
+Chaque arme a son modèle, ses tirs, ses impacts et évolue avec la maîtrise. Les boss entrent en scène et meurent en explosions. Les skins deviennent de vraies tenues (démon, samouraï, mage, chevalier maudit…).|Every weapon has its own model, shots and impacts, and evolves with mastery. Bosses make an entrance and die in explosions. Skins become real outfits (demon, samurai, mage, cursed knight…).
+Dans le BATTLE MODE, bouton COOP À DEUX : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Chacun choisit son bonus entre les vagues.|In BATTLE MODE, TWO-PLAYER CO-OP button: create a room, share the code, each of you prepares your gear, READY, then the host starts. Each player picks their own bonus between waves.
 SOLO · COOP À 2|SOLO · 2-PLAYER CO-OP
 Effets visuels|Visual effects
 Complets (particules, fumée, traînées)|Full (particles, smoke, trails)

@@ -399,7 +399,7 @@
     p.tint = sk && sk.id !== 'default' ? p.body : ch.col.tint || null; // recoloration des sprites
     p.tintMode = ch.id === 'nocturne' ? 'soft' : 'color';
     p.ghost = !!(sk && sk.ghost) || charId === 'spectre';
-    p.fx = sk && sk.fx;
+    p.fx = sk && sk.fx; p.skinId = sk && sk.id !== 'default' ? sk.id : null; // tenue du skin (js/skins.js)
     p.stick = !!(sk && sk.stick);
     return p;
   };
@@ -424,8 +424,12 @@
     g.globalAlpha *= a;
     glowAt(g, pal.glow, 0, pose.st === 'slide' ? -12 : -26, 40, 0.5);
     if (pose.flash) { g.globalAlpha *= 0.55 + 0.45 * Math.sin(pose.t * 60); }
+    const outfit = LR.SkinArt && pal.skinId && pose.st !== 'slide' ? (pal.stick ? 'stick' : charId) : null; // pas de tenue en glissade (silhouette couchée)
+    if (outfit) { g.save(); if (!pal.stick) bodyT(g, pose); LR.SkinArt.draw('back', g, pal.skinId, outfit, pose); g.restore(); }
     fn(g, pose, pal);
+    if (outfit) LR.SkinArt.draw('front', g, pal.skinId, outfit, pose); // le corps a déjà appliqué sa posture : la tenue la suit
     g.restore();
+    if (outfit && pose.st !== 'dead' && !pose.menu) LR.SkinArt.aura(pal.skinId, x, y, E.clock);
   };
   function drawSpriteChar(g, ch, x, y, pose, pal, alpha) {
     const id = ch.sprite, s = SPR[id], st = pose.st, t = pose.t || 0, o = { facing: pose.facing || 1, tint: pal.tint, alpha, flash: pose.flash ? '#ff3e6c' : null, scale: id === 'bat' ? 1.8 : 1, tintMode: pal.tintMode };
@@ -454,6 +458,7 @@
     if (pose.squash) { o.sx = (o.sx || 0) + pose.squash * 0.25; o.sy = (o.sy || 0) - pose.squash * 0.25; }
     const hop = st === 'victory' ? -Math.abs(Math.sin(t * 6)) * 14 : flying && st !== 'dead' ? -10 + Math.sin(t * 9) * 3 : 0;
     E.drawSprite(g, id, anim, f, x, y + hop, o);
+    if (LR.SkinArt && pal.skinId) LR.SkinArt.aura(pal.skinId, x, y, E.clock);
     if (pal.fx === 'fire' && Math.random() < 0.3) E.emit(x - 6 * o.facing, y - 20, 1, { c: '#ff8a3e', sp: 50, life: 0.4, size: 7, g: -150 });
     if (pal.fx === 'stars' && Math.random() < 0.15) E.emit(x + rand(-14, 14), y - rand(10, 40), 1, { c: '#ffffff', life: 0.5, size: 4 });
   }
@@ -503,17 +508,31 @@
         return;
       }
       bodyT(g, p);
+      // 4.2 : Luma reçoit une identité forte sans bras — une écharpe de lumière qui flotte derrière lui (sa signature),
+      // un cœur « lumen » cerclé, une visière expressive (plissée à l'attaque, en croix aux dégâts, éteinte à terre).
+      const t = p.t || 0, run = p.st === 'run' || p.st === 'jump' || p.st === 'fall', wave = Math.sin((run ? p.runT || t * 10 : t * 3)) ;
+      const tail = (len, off, w) => { g.beginPath(); g.moveTo(-12, -28 + off); g.bezierCurveTo(-22, -30 + off + wave * 2, -26 - len * 0.4, -24 + off - wave * 4, -14 - len, -26 + off + wave * (run ? 6 : 3)); g.lineWidth = w; g.stroke(); };
+      g.lineCap = 'round'; g.strokeStyle = pal.glow; g.globalAlpha *= 0.85; tail(run ? 20 : 11, 0, 3.4); g.strokeStyle = pal.body2; tail(run ? 15 : 8, 3, 2.2); g.globalAlpha /= 0.85;
       legs(g, p, pal, -10, 3, 7, 12);
       const ant = p.ant == null ? 0.35 : p.ant, tx = -2 - Math.sin(ant) * 13, ty = -48 - Math.cos(ant) * 13;
       g.strokeStyle = pal.body2; g.lineWidth = 2; g.beginPath(); g.moveTo(-2, -46); g.quadraticCurveTo(-2, -54, tx, ty); g.stroke();
-      glowAt(g, pal.glow, tx, ty, 9, 0.9); g.fillStyle = '#fff'; g.beginPath(); g.arc(tx, ty, 2.8, 0, Math.PI * 2); g.fill();
+      glowAt(g, pal.glow, tx, ty, p.st === 'victory' ? 14 : 9, 0.9); g.fillStyle = '#fff'; g.beginPath(); g.arc(tx, ty, p.st === 'victory' ? 3.6 : 2.8, 0, Math.PI * 2); g.fill();
       rr(g, -16, -48, 32, 38, 14); g.fillStyle = grad(g, -48, -10, pal.body, pal.body2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-15, -26); g.quadraticCurveTo(0, -23, 15, -26); g.stroke(); // ceinture de lumière
       g.fillStyle = 'rgba(255,255,255,0.38)'; g.beginPath(); g.ellipse(-8, -40, 5.5, 3, -0.5, 0, Math.PI * 2); g.fill();
-      glowAt(g, pal.glow, -5, -21, 9, 0.8); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(-5, -21, 2.6, 0, Math.PI * 2); g.fill();
+      // Écharpe nouée au cou (devant)
+      g.fillStyle = pal.glow; rr(g, -15, -31, 30, 5, 2.5); g.fill(); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(-12, -30.5, 8, 1.2);
+      // Cœur lumen : il pulse, et flambe à l'attaque
+      const core = p.st === 'attack' ? 1.6 : 1 + Math.sin(t * 4) * 0.12;
+      glowAt(g, pal.glow, -5, -19, 9 * core, 0.85); g.strokeStyle = pal.glow; g.lineWidth = 1.4; g.beginPath(); g.arc(-5, -19, 4.6, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(-5, -19, 2.4 * core, 0, Math.PI * 2); g.fill();
       rr(g, -2, -42, 20, 14, 7); g.fillStyle = pal.visor; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1; g.stroke();
-      const eh = p.blink || p.st === 'dead' ? 1.2 : p.st === 'hurt' ? 3 : 7;
-      g.fillStyle = pal.eye; rr(g, 5, -35 - eh / 2, 3, eh, 1.5); g.fill(); rr(g, 11, -35 - eh / 2, 3, eh, 1.5); g.fill();
-      glowAt(g, pal.eye, 9.5, -35, 10, 0.35);
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.moveTo(2 + ((t * 9) % 18), -42); g.lineTo(6 + ((t * 9) % 18), -42); g.lineTo(1 + ((t * 9) % 18), -28); g.lineTo(-3 + ((t * 9) % 18), -28); g.closePath(); g.fill(); // reflet qui balaie
+      g.fillStyle = pal.eye;
+      if (p.st === 'hurt') { g.strokeStyle = pal.eye; g.lineWidth = 1.6; for (const ex of [6.5, 12.5]) { g.beginPath(); g.moveTo(ex - 2, -37); g.lineTo(ex + 2, -33); g.moveTo(ex + 2, -37); g.lineTo(ex - 2, -33); g.stroke(); } }
+      else if (p.st === 'victory') { g.strokeStyle = pal.eye; g.lineWidth = 1.8; for (const ex of [6.5, 12.5]) { g.beginPath(); g.arc(ex, -33.5, 2.4, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } }
+      else { const eh = p.blink || p.st === 'dead' ? 1.2 : p.st === 'attack' ? 3.2 : 7; rr(g, 5, -35 - eh / 2, 3, eh, 1.5); g.fill(); rr(g, 11, -35 - eh / 2, 3, eh, 1.5); g.fill(); }
+      if (p.st !== 'dead') glowAt(g, pal.eye, 9.5, -35, 10, 0.35);
     },
     pixel(g, p, pal) {
       const q = v => Math.round(v / 3) * 3; // mouvements « pas à pas » façon 8-bit

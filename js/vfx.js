@@ -133,4 +133,69 @@
     E.emit(x, y, 1, { c: col, life: 0.25, size: w * 0.9, kind: 2 });
     E.emit(x, y, n(Math.min(12, 4 + Math.round(w / 8))), { c: col, sp: 220, life: 0.5, size: 6, g: 200 });
   };
+
+  // ───────────── Compétences : lancement et présence à l'écran ─────────────
+  const SKILL_COL = { jetpack: '#ffb13e', shield: '#7df9ff', hyper: '#ff9f1c', laser: '#ff3e6c', bomb: '#ff9f1c', magnet: '#c77dff', drone: '#3ef2ff', cryo: '#9fe6ff', vortex: '#b44dff' };
+  V.skillCast = function (id, x, y, facing) {
+    const c = SKILL_COL[id] || '#ffffff';
+    E.emit(x, y, 1, { c: '#ffffff', life: 0.18, size: 30, kind: 2 }); E.emit(x, y, 1, { c, life: 0.4, size: 56, kind: 2 });
+    if (id === 'jetpack') E.emit(x, y + 20, n(12), { c, sp: 260, life: 0.4, size: 7, ang: Math.PI / 2, spread: 0.6 });
+    else if (id === 'hyper') E.emit(x, y, n(10), { c, sp: 520, life: 0.3, size: 8, ang: facing > 0 ? Math.PI : 0, spread: 0.3, kind: 1 });
+    else if (id === 'laser') E.emit(x + facing * 20, y, n(8), { c, sp: 200, life: 0.3, size: 6, ang: facing > 0 ? 0 : Math.PI, spread: 0.8 });
+    else if (id === 'magnet') for (let k = 0; k < 3; k++) E.emit(x, y, 1, { c, life: 0.4 + k * 0.15, size: 60 + k * 40, kind: 2 });
+    else if (id === 'drone') E.emit(x, y - 40, n(8), { c, sp: 140, life: 0.4, size: 5 });
+    else E.emit(x, y, n(10), { c, sp: 240, life: 0.4, size: 6 });
+    E.shake(3, 0.12);
+  };
+  // Bouclier : bulle à facettes qui tourne ; elle éclate à la fin (V.shieldPop).
+  V.drawShield = function (g, x, y, left, t) {
+    const k = Math.min(1, left / 0.6), r = 33 + Math.sin(t * 6) * 1.5;
+    E.glowAt(g, '#7df9ff', x, y, 52, 0.3 * k); g.save(); g.translate(x, y); g.rotate(t * 0.8);
+    g.strokeStyle = `rgba(125,249,255,${0.85 * k})`; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 6; i++) { const a = (i * TAU) / 6; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke();
+    g.globalAlpha = 0.35 * k; g.beginPath(); for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke();
+    if (left < 0.6 && Math.floor(t * 12) % 2) { g.globalAlpha = 0.5; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.stroke(); } // va lâcher
+    g.restore();
+  };
+  V.shieldPop = (x, y) => { E.emit(x, y, 1, { c: '#7df9ff', life: 0.3, size: 50, kind: 2 }); E.emit(x, y, n(10), { c: '#bff9ff', sp: 200, life: 0.35, size: 5, kind: 1 }); };
+  // Hypervitesse : images rémanentes derrière le joueur (couleur de la compétence).
+  V.hyperTrail = (g, x, y, facing, t) => { for (let i = 1; i <= 3; i++) { g.globalAlpha = 0.25 / i; E.glowAt(g, '#ff9f1c', x - facing * i * 14, y, 26 - i * 4, 1); } g.globalAlpha = 1; if (V.level() > 0 && Math.random() < 0.4) E.emit(x - facing * 10, y + (Math.random() - 0.5) * 30, 1, { c: '#ffd34d', sp: 300, life: 0.2, size: 7, ang: facing > 0 ? Math.PI : 0, spread: 0.1, kind: 1 }); };
+
+  // ───────────── Mise en scène des boss ─────────────
+  // Entrée (2,2 s, la partie continue) : bandes de cinéma fines, voile à la couleur du boss, carte de nom ;
+  // atterrissage (onde au sol) ; changement de phase (éclat) ; mort (explosions en chaîne puis souffle final).
+  const ease = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
+  V.bossIntro = function (g, fx, def, VW, VH, safeB) {
+    const t = fx.intro; if (t >= 2.4) return;
+    const k = t < 0.35 ? ease(t / 0.35) : t > 1.9 ? 1 - ease((t - 1.9) / 0.5) : 1, bar = Math.round(VH * 0.075 * k);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    const w = g.canvas.width, h = g.canvas.height, sx = w / VW;
+    g.fillStyle = 'rgba(2,0,10,0.82)'; g.fillRect(0, 0, w, bar * sx); g.fillRect(0, h - bar * sx, w, bar * sx);
+    g.globalAlpha = 0.18 * k; const gr = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, h * 0.8); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, def.col); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // Carte de nom : glisse depuis la gauche, au-dessus de la bande du bas.
+    const slide = ease((t - 0.25) / 0.45) * k, x = (-260 + 290 * slide) * sx, y = h - (bar + 18 + (safeB || 0)) * sx;
+    g.globalAlpha = k; g.fillStyle = def.col; g.fillRect(x, y - 3 * sx, 240 * sx, 3 * sx);
+    g.font = `italic 900 ${Math.round(26 * sx)}px system-ui, sans-serif`; g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.shadowColor = def.col; g.shadowBlur = 18 * sx;
+    g.fillText(def.name, x, y - 10 * sx); g.shadowBlur = 0;
+    g.font = `800 ${Math.round(12 * sx)}px system-ui, sans-serif`; g.fillStyle = def.col2 || '#ffd34d'; g.fillText(String(def.title || '').toUpperCase(), x, y + 14 * sx);
+    g.restore();
+  };
+  V.bossLand = function (b, GY) {
+    const x = b.x, y = GY - b.alt; E.emit(x, y, 1, { c: b.def.col, life: 0.5, size: b.w * 1.4, kind: 2 }); E.emit(x, y, 1, { c: '#ffffff', life: 0.3, size: b.w * 0.8, kind: 2 });
+    E.emit(x, y - 6, n(16), { c: b.def.col2 || '#ffffff', sp: 380, life: 0.6, size: 7, ang: -Math.PI / 2, spread: 1.4, g: 600 });
+    if (V.level() === 2) E.emit(x, y - 8, 8, { c: '#5a5468', sp: 120, life: 0.9, size: 18, g: -30, kind: 3 });
+    E.shake(9, 0.35);
+  };
+  V.bossPhase = function (b, cy) {
+    E.emit(b.x, cy, 1, { c: '#ffffff', life: 0.25, size: b.w, kind: 2 }); E.emit(b.x, cy, 1, { c: b.def.col, life: 0.55, size: b.w * 1.8, kind: 2 });
+    E.emit(b.x, cy, n(22), { c: b.def.col, sp: 480, life: 0.6, size: 9 }); E.flash = Math.max(E.flash || 0, 0.25); E.shake(8, 0.35);
+  };
+  // Appelée chaque image pendant la mort : renvoie true pour la grande explosion finale (une seule fois).
+  V.bossDeath = function (b, cy, fx) {
+    const t = b.deathT; fx.booms = fx.booms || 0;
+    const at = [0.15, 0.45, 0.75, 1.05];
+    if (fx.booms < at.length && t >= at[fx.booms]) { fx.booms++; V.explosion(b.x + (Math.random() - 0.5) * b.w * 0.8, cy + (Math.random() - 0.5) * b.h * 0.6, 50 + fx.booms * 12, fx.booms % 2 ? b.def.col : b.def.col2 || '#ffd34d'); E.shake(5 + fx.booms * 2, 0.2); }
+    if (!fx.final && t >= 1.35) { fx.final = true; V.explosion(b.x, cy, b.w * 1.6, b.def.col); E.emit(b.x, cy, 1, { c: '#ffffff', life: 0.5, size: b.w * 2.4, kind: 2 }); E.flash = Math.max(E.flash || 0, 0.55); E.shake(14, 0.5); return true; }
+    return false;
+  };
 })(window.LR = window.LR || {});

@@ -66,3 +66,8 @@ Garde-fou permanent : `tests/equilibrage.test.js` (chaque personnage et chaque a
 Constat (banc, 2 graines, vagues 21-30) : vagues de 52 s en moyenne au Blaster contre 40 s au Volcan, 30 à 40 morts du robot contre 17-20.
 Réglages : Givrelin 30 → 25 PV, Ours de gel 140 → 105, Éclat flottant 26 → 22, Lancier 50 → 40 ; Roi des Givrelins 760 → 650, Grand Ours blanc 1 250 → 1 050 ; Titan du givre 2 300 → 2 000.
 Résultat : vagues de 37-45 s au Blaster (comme le Volcan), morts −20 à −45 % selon le personnage ; armes de groupe −5 à −20 % de durée. Le défi reste (les vagues 21-30 restent plus longues que 11-20 pour la plupart des armes lentes). Nouveaux : Onde de givre et Puits gravitationnel (compétences, non mesurées au banc : le robot n'en utilise pas).
+
+## 4.2 — vérification des 15 armes (01/12/2026)
+Banc, 2 graines, Luma. Vagues 1-10 : toutes entre 10,9 et 15 s par vague, 3,5 à 7,5 morts du robot : équilibré.
+Vagues 31-40 : Railgun et Semeur de mines les plus efficaces (42-44 s), Blaster 87 s, Rayon prisme lent sur les vagues (82 s) mais le meilleur contre les boss (28 s, arme mono-cible voulue). Seul écart non justifié par la conception : Canon à givre (96 s, 79 morts).
+Réglage : Canon à givre 9 → 10 dégâts. Après : 39 s en 21-30 (Blaster 40 s) et 90 s en 31-40 (Blaster 87 s). Aucune autre arme modifiée.

@@ -2,16 +2,17 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '4.1.0';
+  const VERSION = '4.2.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.1-coop';
+  const NEWS_ID = '4.2-graphismes';
   const NEWS_GROUPS = ['Nouveautés', 'Armes et équipement', 'Jeu et combats', 'Corrections', 'Visuel et interface'];
   const NEWS = [
-    { g: 0, icon: 'rpg:33', title: 'COOP à deux', text: 'Bouton COOP (menu et Battle Mode) : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Un joueur mort revient à la vague suivante. Marche aussi depuis l’icône installée.' },
+    { g: 0, icon: 'gun:4,0', title: 'Graphismes : armes, boss et skins', text: 'Chaque arme a son modèle, ses tirs, ses impacts et évolue avec la maîtrise. Les boss entrent en scène et meurent en explosions. Les skins deviennent de vraies tenues (démon, samouraï, mage, chevalier maudit…).' },
+    { g: 0, icon: 'rpg:33', title: 'COOP à deux', text: 'Dans le BATTLE MODE, bouton COOP À DEUX : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Chacun choisit son bonus entre les vagues.' },
     { g: 0, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
     { g: 1, icon: 'v:cryo', title: '2 nouvelles compétences', text: 'Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.' },
     { g: 2, icon: 'rpg:61', title: 'Contrôles et tutoriel', text: 'RUN : nouveau mode « glisser le doigt » (Réglages). Un tutoriel du Battle Mode, à revoir dans Réglages → Aide. La Banquise est rééquilibrée.' },
@@ -213,30 +214,30 @@
   // ───────────── Skins (palettes applicables à tout personnage) ─────────────
   const SKINS = [
     { id: 'default', name: 'Original', rarity: 'common', price: 0, style: 'Original' },
-    { id: 'braise', name: 'Braise', rarity: 'rare', price: 300, style: 'Feu', pal: { body: '#ffc14d', body2: '#ff3e5e', glow: '#ff8a3e' }, fx: 'fire' },
-    { id: 'menthe', name: 'Menthe', rarity: 'common', price: 600, style: 'Nature', pal: { body: '#9dffc8', body2: '#13a383', glow: '#4dffb0' } },
-    { id: 'glace', name: 'Glace', rarity: 'rare', price: null, req: { level: 6 }, style: 'Glace', pal: { body: '#e6fbff', body2: '#5fb8ff', glow: '#9fe6ff' }, fx: 'ice' },
-    { id: 'cyber', name: 'Cyberpunk', rarity: 'epic', price: 900, style: 'Cyberpunk', pal: { body: '#ff3ea5', body2: '#2a1460', glow: '#3ef2ff' } },
-    { id: 'neant', name: 'Néant', rarity: 'epic', price: 1200, style: 'Ombre', pal: { body: '#4a2b80', body2: '#130829', glow: '#a66bff', eye: '#e0b8ff' } },
-    { id: 'aurum', name: 'Aurum', rarity: 'legendary', price: 2500, style: 'Robot doré', pal: { body: '#fff1a8', body2: '#d0901a', glow: '#ffd34d' }, fx: 'gold' },
-    { id: 'galaxie', name: 'Galaxie', rarity: 'legendary', price: null, req: { level: 30 }, style: 'Galaxie', pal: { body: '#6b4dff', body2: '#14063a', glow: '#c79bff' }, fx: 'stars' },
-    { id: 'prisme', name: 'Prisme', rarity: 'legendary', price: 4000, style: 'Prisme', rainbow: true },
-    { id: 'fantome', name: 'Fantôme', rarity: 'epic', price: null, req: { secret: 'egg' }, secret: true, style: 'Fantôme', pal: { body: '#f2f7ff', body2: '#9fb4d9', glow: '#e6f0ff' }, ghost: true },
-    { id: 'retro', name: '8-bit', rarity: 'rare', price: null, req: { secret: 'word' }, secret: true, style: 'Secret', pal: { body: '#9bbc0f', body2: '#306230', glow: '#8bac0f' } },
+    { id: 'braise', name: 'Braise', rarity: 'rare', price: 300, style: 'Démon de braise', pal: { body: '#ffc14d', body2: '#ff3e5e', glow: '#ff8a3e' }, fx: 'fire' },
+    { id: 'menthe', name: 'Menthe', rarity: 'common', price: 600, style: 'Druide', pal: { body: '#9dffc8', body2: '#13a383', glow: '#4dffb0' } },
+    { id: 'glace', name: 'Glace', rarity: 'rare', price: null, req: { level: 6 }, style: 'Chevalier de givre', pal: { body: '#e6fbff', body2: '#5fb8ff', glow: '#9fe6ff' }, fx: 'ice' },
+    { id: 'cyber', name: 'Cyberpunk', rarity: 'epic', price: 900, style: 'Guerrier futuriste', pal: { body: '#ff3ea5', body2: '#2a1460', glow: '#3ef2ff' } },
+    { id: 'neant', name: 'Néant', rarity: 'epic', price: 1200, style: 'Assassin de l’ombre', pal: { body: '#4a2b80', body2: '#130829', glow: '#a66bff', eye: '#e0b8ff' } },
+    { id: 'aurum', name: 'Aurum', rarity: 'legendary', price: 2500, style: 'Paladin doré', pal: { body: '#fff1a8', body2: '#d0901a', glow: '#ffd34d' }, fx: 'gold' },
+    { id: 'galaxie', name: 'Galaxie', rarity: 'legendary', price: null, req: { level: 30 }, style: 'Mage cosmique', pal: { body: '#6b4dff', body2: '#14063a', glow: '#c79bff' }, fx: 'stars' },
+    { id: 'prisme', name: 'Prisme', rarity: 'legendary', price: 4000, style: 'Couronne prisme', rainbow: true },
+    { id: 'fantome', name: 'Fantôme', rarity: 'epic', price: null, req: { secret: 'egg' }, secret: true, style: 'Spectre enchaîné', pal: { body: '#f2f7ff', body2: '#9fb4d9', glow: '#e6f0ff' }, ghost: true },
+    { id: 'retro', name: '8-bit', rarity: 'rare', price: null, req: { secret: 'word' }, secret: true, style: 'Héros 8-bit', pal: { body: '#9bbc0f', body2: '#306230', glow: '#8bac0f' } },
     // Stickman : silhouette en bâtons dessinée par le jeu. Cosmétique ; le décor et le style général ne changent pas.
-    { id: 'stickman', name: 'Stickman', rarity: 'rare', price: 800, style: 'Stickman', stick: true, pal: { body: '#ffffff', body2: '#c9d2ff', glow: '#3ef2ff' } },
+    { id: 'stickman', name: 'Stickman', rarity: 'rare', price: 800, style: 'Combattant', stick: true, pal: { body: '#ffffff', body2: '#c9d2ff', glow: '#3ef2ff' } },
     // Exclusifs aux boss (50 % de chance à chaque victoire).
-    { id: 'chrome', name: 'Chrome Oméga', rarity: 'epic', boss: 'omega', style: 'Boss', pal: { body: '#e8eef8', body2: '#5a6a8a', glow: '#ff3e6c' } },
-    { id: 'omegared', name: 'Œil Rouge', rarity: 'legendary', boss: 'omega', style: 'Boss', pal: { body: '#ff5a6e', body2: '#3a0614', glow: '#ff2e4c' } },
-    { id: 'ivoire', name: 'Os d’ivoire', rarity: 'epic', boss: 'roios', style: 'Boss', pal: { body: '#fff8e6', body2: '#b8a67a', glow: '#fff1c2' } },
-    { id: 'sepulcre', name: 'Sépulcre', rarity: 'legendary', boss: 'roios', style: 'Boss', pal: { body: '#5c6b5a', body2: '#1a2418', glow: '#9dff8a' } },
-    { id: 'encre', name: 'Nuit d’encre', rarity: 'epic', boss: 'nuee', style: 'Boss', pal: { body: '#3b2a66', body2: '#0b0618', glow: '#8f6bff' } },
-    { id: 'lune', name: 'Lune pâle', rarity: 'legendary', boss: 'nuee', style: 'Boss', pal: { body: '#f6f0ff', body2: '#8d84b8', glow: '#ffffff' } },
-    { id: 'lave', name: 'Lave vive', rarity: 'epic', boss: 'magma', style: 'Boss', pal: { body: '#ffb13e', body2: '#a01d00', glow: '#ff6a1e' }, fx: 'fire' },
-    { id: 'obsidienne', name: 'Obsidienne', rarity: 'legendary', boss: 'magma', style: 'Boss', pal: { body: '#2b2233', body2: '#05030a', glow: '#ff5a1e' } },
-    { id: 'eclipse', name: 'Éclipse', rarity: 'legendary', boss: 'eclipse', style: 'Boss', pal: { body: '#1a1030', body2: '#000000', glow: '#ffd34d' } },
-    { id: 'aurore', name: 'Aurore prismatique', rarity: 'mythic', boss: 'eclipse', style: 'Boss', rainbow: true },
-    { id: 'abysse', name: 'Abysse', rarity: 'mythic', boss: 'neant', style: 'Boss', pal: { body: '#0b0b14', body2: '#000000', glow: '#ff3e8a' } },
+    { id: 'chrome', name: 'Chrome Oméga', rarity: 'epic', boss: 'omega', style: 'Samouraï d’acier', pal: { body: '#e8eef8', body2: '#5a6a8a', glow: '#ff3e6c' } },
+    { id: 'omegared', name: 'Œil Rouge', rarity: 'legendary', boss: 'omega', style: 'Chevalier maudit', pal: { body: '#ff5a6e', body2: '#3a0614', glow: '#ff2e4c' } },
+    { id: 'ivoire', name: 'Os d’ivoire', rarity: 'epic', boss: 'roios', style: 'Roi squelette', pal: { body: '#fff8e6', body2: '#b8a67a', glow: '#fff1c2' } },
+    { id: 'sepulcre', name: 'Sépulcre', rarity: 'legendary', boss: 'roios', style: 'Nécromancien', pal: { body: '#5c6b5a', body2: '#1a2418', glow: '#9dff8a' } },
+    { id: 'encre', name: 'Nuit d’encre', rarity: 'epic', boss: 'nuee', style: 'Démon de la nuit', pal: { body: '#3b2a66', body2: '#0b0618', glow: '#8f6bff' } },
+    { id: 'lune', name: 'Lune pâle', rarity: 'legendary', boss: 'nuee', style: 'Prêtresse lunaire', pal: { body: '#f6f0ff', body2: '#8d84b8', glow: '#ffffff' } },
+    { id: 'lave', name: 'Lave vive', rarity: 'epic', boss: 'magma', style: 'Golem de lave', pal: { body: '#ffb13e', body2: '#a01d00', glow: '#ff6a1e' }, fx: 'fire' },
+    { id: 'obsidienne', name: 'Obsidienne', rarity: 'legendary', boss: 'magma', style: 'Seigneur d’obsidienne', pal: { body: '#2b2233', body2: '#05030a', glow: '#ff5a1e' } },
+    { id: 'eclipse', name: 'Éclipse', rarity: 'legendary', boss: 'eclipse', style: 'Gardien de l’éclipse', pal: { body: '#1a1030', body2: '#000000', glow: '#ffd34d' } },
+    { id: 'aurore', name: 'Aurore prismatique', rarity: 'mythic', boss: 'eclipse', style: 'Ange de l’aurore', rainbow: true },
+    { id: 'abysse', name: 'Abysse', rarity: 'mythic', boss: 'neant', style: 'Démon des abysses', pal: { body: '#0b0b14', body2: '#000000', glow: '#ff3e8a' } },
   ];
 
   // ───────────── Compétences actives ─────────────
@@ -277,7 +278,7 @@
     { id: 'railgun', name: 'Railgun', rarity: 'legendary', price: 2600, icon: [3, 2], dmg: 70, rate: 1.0, speed: 2200, pierce: 99, desc: 'Transperce toute la ligne.' },
     { id: 'rocket', name: 'Lance-roquettes', rarity: 'legendary', price: 2400, icon: [4, 0], dmg: 48, rate: 0.95, speed: 650, splash: 80, desc: 'Explosion de zone.' },
     // 3.5 : chaque nouvelle arme apporte une mécanique que les autres n'ont pas. shot = apparence du projectile.
-    { id: 'frost', name: 'Canon à givre', rarity: 'rare', price: 1400, icon: [4, 5], dmg: 9, rate: 0.2, speed: 820, slow: 1.6, shot: 'frost', col: '#9fe6ff', desc: 'Givre les ennemis : ils agissent 45 % plus lentement pendant 1,6 s. Les boss résistent.' },
+    { id: 'frost', name: 'Canon à givre', rarity: 'rare', price: 1400, icon: [4, 5], dmg: 10, rate: 0.2, speed: 820, slow: 1.6, shot: 'frost', col: '#9fe6ff', desc: 'Givre les ennemis : ils agissent 45 % plus lentement pendant 1,6 s. Les boss résistent.' },
     { id: 'voltarc', name: 'Arc voltaïque', rarity: 'epic', price: 1900, icon: [3, 4], dmg: 17, rate: 0.42, speed: 900, chain: 2, shot: 'volt', col: '#ffe14d', desc: 'La foudre rebondit sur 2 ennemis proches (60 % des dégâts).' },
     { id: 'disc', name: 'Disque boomerang', rarity: 'epic', price: 2100, icon: [0, 4], dmg: 24, rate: 0.8, speed: 720, boomer: 0.38, pierce: 99, shot: 'disc', col: '#4dffb8', desc: 'Traverse les ennemis puis revient : chacun peut être touché à l’aller et au retour.' },
     // 4.0 : quatre façons de jouer de plus. mine : mines au sol · charge : tir à charger · quake : onde au sol · focus : dégâts qui montent sur la même cible.
