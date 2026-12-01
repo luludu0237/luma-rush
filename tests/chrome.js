@@ -29,7 +29,8 @@ function serve(initial) {
 async function launch(keep, extra = []) {
   const profile = keep || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-chrome-'));
   if (keep) fs.rmSync(path.join(profile, 'DevToolsActivePort'), { force: true });
-  const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', ...extra, 'about:blank'], { stdio: 'ignore' });
+  // --mute-audio : tous les scénarios tournent SANS SON (musique, effets, alertes) ; le système audio du jeu reste intact.
+  const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...extra, 'about:blank'], { stdio: 'ignore' });
   // Test interrompu (Ctrl+C, arrêt du processus) : Chrome s'arrête aussi. Un Chrome orphelin a ralenti puis fait échouer des scénarios.
   const stop = () => { try { proc.kill(); } catch (e) { /* déjà arrêté */ } };
   process.once('exit', stop);

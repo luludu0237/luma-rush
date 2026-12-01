@@ -48,7 +48,7 @@ t('salle : une boîte pleine refuse (anti-abus) ; une salle inactive expire', as
 t('salon : profils bornés, lancement seulement par l’hôte quand les deux sont connectés et prêts', () => {
   const save = L.freshSave(); save.profile = { name: 'Testeur' }; save.relics = ['i3', null];
   const me = Co.profile(save, L);
-  assert.deepEqual(Object.assign({}, me, { stats: undefined }), { name: 'Testeur', char: 'luma', weapon: 'blaster', relics: 1, level: 1, stats: undefined });
+  assert.deepEqual(Object.assign({}, me, { stats: undefined }), { name: 'Testeur', char: 'luma', weapon: 'blaster', relics: 1, level: 1, wlv: 0, stats: undefined });
   assert.equal(me.stats.hp, L.mods(save, 'luma', save.relics, 'blaster').hp, 'capacités calculées avec les reliques');
   const cheat = Co.cleanProfile({ name: 'X', stats: { hp: 1000, dmg: 50, speed: -3, inconnu: 9, rate: 'vite' } });
   assert.deepEqual(cheat.stats, { hp: 12, dmg: 3, speed: 0.5 }, 'capacités bornées, inconnues et invalides ignorées');

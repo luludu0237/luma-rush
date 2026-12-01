@@ -15,14 +15,14 @@
   Co.profile = (save, D) => {
     const m = D ? D.mods(save, save.char, save.relics, save.weapon) : {};
     return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon,
-      relics: (save.relics || []).filter(Boolean).length, level: D ? D.levelInfo(save.xp).level : 1,
+      relics: (save.relics || []).filter(Boolean).length, level: D ? D.levelInfo(save.xp).level : 1, wlv: (save.wlv || {})[save.weapon] || 0,
       stats: Object.fromEntries(Object.keys(Co.STATS).map(k => [k, m[k]]).filter(([, v]) => Number.isFinite(v))) };
   };
   // Profil reçu : on ne garde que des champs attendus, bornés (l'autre appareil n'est pas digne de confiance).
   Co.cleanProfile = p => ({
     name: String((p && p.name) || 'Coursier').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 16) || 'Coursier',
     char: String((p && p.char) || 'luma').slice(0, 20), weapon: String((p && p.weapon) || 'blaster').slice(0, 20),
-    relics: Math.max(0, Math.min(2, Math.floor(+(p && p.relics)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),
+    relics: Math.max(0, Math.min(2, Math.floor(+(p && p.relics)) || 0)), wlv: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),
     // Capacités bornées : un appareil modifié ne peut pas se donner 1 000 PV.
     stats: Object.fromEntries(Object.entries(Co.STATS).map(([k, [lo, hi]]) => [k, +((p && p.stats) || {})[k]]).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Math.max(Co.STATS[k][0], Math.min(Co.STATS[k][1], v))])),
   });

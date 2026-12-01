@@ -90,7 +90,8 @@
   E.shakeT = 0; E.shakeM = 0; E.flash = 0;
   E.emit = function (x, y, n, o) {
     const sp = o.spread || 0;
-    const cap = E.low() ? 220 : 700; if (E.low()) n = Math.ceil(n / 2);
+    const cap = E.low() || E.opts.fx === 'min' ? 220 : E.opts.fx === 'reduced' ? 400 : 700; if (E.low() || E.opts.fx === 'reduced') n = Math.ceil(n / 2); else if (E.opts.fx === 'min') n = Math.ceil(n / 3);
+    if (o.kind === 3 && (E.low() || E.opts.fx === 'min')) return; // fumée : seulement en effets complets
     for (let i = 0; i < n && parts.length < cap; i++) {
       const a = o.ang != null ? o.ang + rand(-sp, sp) : rand(0, 6.283), v = o.sp ? rand(o.sp * 0.3, o.sp) : 0;
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: o.life * rand(0.6, 1), max: o.life, size: o.size * rand(0.7, 1.2), c: o.c, g: o.g || 0, w: !!o.w, k: o.kind || 0 });
@@ -109,8 +110,12 @@
     for (let i = texts.length - 1; i >= 0; i--) if ((texts[i].life -= dt) <= 0) texts.splice(i, 1);
   };
   E.drawFx = function (g) {
+    for (const p of parts) if (p.k === 3) { // fumée : sombre, elle grossit en montant (dessinée sans addition de lumière)
+      const f = p.life / p.max; g.globalAlpha = f * 0.45; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.size * (1.6 - f * 0.6), 0, Math.PI * 2); g.fill();
+    }
     g.globalCompositeOperation = 'lighter';
     for (const p of parts) {
+      if (p.k === 3) continue;
       const f = p.life / p.max;
       g.globalAlpha = f;
       if (p.k === 1) { g.strokeStyle = p.c; g.lineWidth = p.size * 0.25; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025); g.stroke(); }

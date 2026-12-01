@@ -96,3 +96,18 @@ t('effets : les textes et sons joués chez l’hôte sont rejoués chez l’ami'
   g.H.pressAttack(); g.tick(40); g.H.releaseAttack();
   assert.ok(seen.length > 0, 'textes de dégâts rejoués : ' + seen.join(','));
 });
+
+t('bonus de vague en coop : propres à chaque joueur, une seule fois par vague, l’ami voit les siens, changement de monde compris', () => {
+  const g = pair(); g.host.LR.UI.onDeath = () => {};
+  Object.assign(g.host.W, { wave: 10, phase: 'break', phaseT: 0, queue: [] });
+  const host = g.H.players()[0];
+  assert.ok(g.H.pickBoostFor(host, 'power') && g.H.pickBoostFor(g.ally, 'rate'));
+  assert.equal(host.boost.dmg, 1.2); assert.equal(host.boost.rate, 1); assert.equal(g.ally.boost.rate, 1.15); assert.equal(g.ally.boost.dmg, 1);
+  assert.ok(!g.H.pickBoostFor(g.ally, 'power') && g.ally.boost.dmg === 1, 'un seul bonus par vague : doublon refusé');
+  assert.ok(!g.H.pickBoostFor(g.ally, 'triche'), 'bonus inconnu refusé');
+  g.H.as(g.ally, () => assert.equal(g.host.LR.G.boost, g.ally.boost)); assert.equal(g.host.LR.G.boost, host.boost, 'contexte rendu');
+  const hpA = g.ally.maxHp; g.H.boostDone(); g.tick(240); // vague 11 : nouveau monde (Caldeira)
+  assert.equal(g.host.W.wave, 11); assert.ok(g.ally.boost.rate === 1.15 && g.ally.maxHp === hpA, 'bonus gardé au changement de monde');
+  assert.equal(g.guest.LR.G.boost.rate, 1.15, 'l’ami voit ses propres bonus'); assert.equal(g.Gb.get().wave, 11);
+  assert.ok(g.H.pickBoostFor(g.ally, 'vital') && g.ally.maxHp === hpA + 1, 'vague suivante : nouveau choix possible');
+});

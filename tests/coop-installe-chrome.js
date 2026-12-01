@@ -31,10 +31,10 @@ const $ = id => `document.getElementById('${id}')`;
       await c.run(`const s = LR.P.save; s.chars = LR.D.CHARACTERS.map(x => x.id); s.weapons = LR.D.WEAPONS.map(x => x.id); s.opts.tutoBattle = true; LR.P.persist(); return 1;`);
     };
     await setup(a, 'Alice'); await setup(b, 'Bruno');
-    assert.ok(await a.run(`return !${$('coopBtn')}.hidden;`), 'bouton COOP visible sur l’app installée');
-    // Alice passe par le menu, Bruno par le Battle Mode (« COOP » remplace « Défier mes amis »).
-    await a.run(`${$('coopBtn')}.click(); return 1;`);
-    await b.run(`${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); if (${$('friendsBtn')}.textContent !== 'COOP') throw new Error('bouton'); ${$('friendsBtn')}.click(); return 1;`);
+    assert.ok(await a.run(`return /COOP/.test(${$('battleBtn')}.textContent) && !document.getElementById('coopBtn');`), 'la coop est annoncée dans le BATTLE MODE');
+    // Les deux passent par le BATTLE MODE (« COOP À DEUX » ; plus de raccourci séparé dans le menu).
+    await a.run(`${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('friendsBtn')}.click(); return 1;`);
+    await b.run(`${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); if (${$('friendsBtn')}.textContent !== 'COOP À DEUX') throw new Error('bouton'); ${$('friendsBtn')}.click(); return 1;`);
     for (const c of [a, b]) await c.until(`${$('coop')}.classList.contains('on') && /Crée une salle/.test(${$('coopStatus')}.textContent)`, 'salle trouvée sur le même serveur', 8000);
     step(`app installée (sans paramètre${standalone ? ', mode écran d’accueil émulé' : ', émulation du mode écran d’accueil indisponible'}) : COOP visible, salle trouvée automatiquement, aussi depuis le Battle Mode`);
 

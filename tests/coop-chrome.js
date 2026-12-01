@@ -24,7 +24,7 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil
       await c.until(`${$('onboard')}.classList.contains('on')`, 'pseudo ' + name);
       await c.run(`${$('obName')}.value = '${name}'; ${$('obOk')}.click(); return 1;`);
       await c.until(`!${$('tuto')}.hidden`, 'tutoriel'); await c.run(`${$('tutoSkip')}.click(); while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); return 1;`);
-      await c.run(`const s = LR.P.save; s.chars = LR.D.CHARACTERS.map(x => x.id); s.weapons = LR.D.WEAPONS.map(x => x.id); s.char = '${char}'; s.weapon = '${weapon}'; LR.P.persist(); ${$('coopBtn')}.click(); return 1;`);
+      await c.run(`const s = LR.P.save; s.chars = LR.D.CHARACTERS.map(x => x.id); s.weapons = LR.D.WEAPONS.map(x => x.id); s.char = '${char}'; s.weapon = '${weapon}'; LR.P.persist(); s.opts.tutoBattle = true; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('friendsBtn')}.click(); return 1;`);
       await c.until(`${$('coop')}.classList.contains('on')`, 'écran coop');
     };
     await setup(a, 'Alice', 'luma', 'blaster'); await setup(b, 'Bruno', 'nova', 'smg');
@@ -78,11 +78,27 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil
     await b.until(`!LR.Battle.player().dead && ${$('coopWait')}.hidden`, 'Bruno de retour, panneau retiré', 5000);
     step('Bruno meurt : « Vous êtes mort » chez lui, « Bruno est mort… » chez Alice ; il attend et revient à la vague suivante');
 
+    // Bonus de fin de vague : mêmes propositions chez les deux ; chacun choisit le sien ; la vague suivante attend les deux choix.
+    const titles = c => c.run("return [...document.querySelectorAll('#boostList button b')].map(b => b.textContent);");
+    await a.until(`${$('boost')}.classList.contains('on')`, 'bonus chez Alice', 8000); await b.until(`${$('boost')}.classList.contains('on')`, 'bonus chez Bruno', 8000);
+    const ta = await titles(a), tb = await titles(b); assert.deepEqual(ta, tb, 'mêmes propositions'); assert.equal(ta.length, 3);
+    const wave = await a.run('return LR.Battle.get().wave;');
+    await a.run("document.querySelectorAll('#boostList button')[0].click(); return 1;");
+    await sleep(500);
+    assert.ok(await a.run(`return /En attente du choix de Bruno/.test(${$('boostList')}.textContent) && LR.Battle.get().phase === 'break';`), 'Alice attend Bruno');
+    await b.run("document.querySelectorAll('#boostList button')[1].click(); return 1;");
+    await a.until(`!${$('boost')}.classList.contains('on') && LR.UI.state() === 'play'`, 'reprise chez Alice', 8000);
+    await a.until(`LR.Battle.get().wave === ${wave + 1}`, 'vague suivante', 8000);
+    const picks = await a.run('const [h, f] = LR.Battle.players(); return { h: h.boostWave, f: f.boostWave, hb: h.boost, fb: f.boost };');
+    assert.ok(picks.h === wave && picks.f === wave, JSON.stringify(picks));
+    assert.notDeepEqual(picks.hb, picks.fb, 'chacun son bonus');
+    step(`bonus de la vague ${wave} : mêmes 3 propositions (${ta.join(', ')}) ; Alice prend « ${ta[0]} », attend Bruno qui prend « ${tb[1]} » ; chacun reçoit le sien, une fois`);
+
     // Bruno recharge sa page : Alice continue seule, puis Bruno revient dans la même partie.
     await b.reload();
     await a.until(`LR.Battle.players()[1].away === true`, 'Alice voit le départ', 15000);
     await b.until(`${$('hub')}.classList.contains('on') || ${$('news')}.classList.contains('on')`, 'menu de Bruno', 15000);
-    await b.run(`if (${$('news')}.classList.contains('on')) ${$('newsOk')}.click(); ${$('coopBtn')}.click(); return 1;`);
+    await b.run(`if (${$('news')}.classList.contains('on')) ${$('newsOk')}.click(); LR.P.save.opts.tutoBattle = true; ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 200)); ${$('friendsBtn')}.click(); return 1;`);
     await b.until(`!${$('coopBackIn')}.hidden`, 'bouton REVENIR');
     await b.run(`${$('coopBackIn')}.click(); return 1;`);
     await b.until("LR.UI.state() === 'play' && LR.Battle.mirror && LR.Battle.players().length === 2", 'Bruno de retour en jeu', 25000);

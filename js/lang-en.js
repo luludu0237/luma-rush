@@ -3,6 +3,12 @@
 'use strict';
 (function (root) {
 const PAIRS = `
+SOLO · COOP À 2|SOLO · 2-PLAYER CO-OP
+Effets visuels|Visual effects
+Complets (particules, fumée, traînées)|Full (particles, smoke, trails)
+Réduits (moitié des particules, sans fumée)|Reduced (half the particles, no smoke)
+Minimum (téléphones lents)|Minimum (slow phones)
+Bonus attribué automatiquement|Bonus assigned automatically
 Le créateur de Luma Rush, revenu de la faille avec tous ses fragments.|The creator of Luma Rush, back from the rift with all his fragments.
 Créateur : dégâts +15 %, recharge des compétences −10 %|Creator: damage +15%, skill cooldowns −10%
 Créateur|Creator
@@ -1600,6 +1606,7 @@ Niveau|Level
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^En attente du choix de (.+)…$/, 'Waiting for $1 to choose…', [1]],
   [/^(.+) est mort\. Il réapparaîtra à la fin de cette vague\.$/, '$1 died. They will respawn at the end of this wave.', [1]], [/^Nouveau personnage : (.+) ! Choisis-le dans PERSONNAGES\.$/, 'New character: $1! Pick them in CHARACTERS.', [1]],
   [/^Code copié \((\d+) caractères\)\. Colle-le dans tes notes, ou sur l’autre appareil avec « Restaurer avec un code »\.$/, 'Code copied ($1 characters). Paste it in your notes, or on the other device with "Restore with a code".'],
   [/^Mission : compilation (\d+) %$/, 'Mission: compiling $1%'], [/^Mission : graines (\d+) \/ 4$/, 'Mission: seeds $1 / 4'], [/^Le portail est fermé : graines (\d+) \/ 4$/, 'The portal is closed: seeds $1 / 4'],

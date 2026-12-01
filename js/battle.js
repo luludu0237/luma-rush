@@ -41,15 +41,17 @@
   // s'appliquent à lui, avec ses commandes, son personnage, son arme et son coup d'épée. Hors coop, p est toujours PL.
   function as(p, fn) {
     if (p === PL) return fn();
-    const k = { PL, input, mods: G.mods, pal: G.pal, charId: G.charId, skin: G.skin, weapon: W.weapon, slash: W.slash };
-    PL = p; input = p.input; W.weapon = p.weapon || k.weapon; W.slash = p.slash || null;
+    const k = { PL, input, mods: G.mods, pal: G.pal, charId: G.charId, skin: G.skin, weapon: W.weapon, slash: W.slash, boost: G.boost };
+    PL = p; input = p.input; W.weapon = p.weapon || k.weapon; W.slash = p.slash || null; if (p.boost) G.boost = p.boost; // bonus de vague propres à chaque joueur
     if (p.mods) { G.mods = p.mods; G.pal = p.pal; G.charId = p.char; G.skin = null; }
     try { return fn(); } finally {
       p.slash = W.slash;
-      PL = k.PL; input = k.input; G.mods = k.mods; G.pal = k.pal; G.charId = k.charId; G.skin = k.skin; W.weapon = k.weapon; W.slash = k.slash;
+      PL = k.PL; input = k.input; G.mods = k.mods; G.pal = k.pal; G.charId = k.charId; G.skin = k.skin; W.weapon = k.weapon; W.slash = k.slash; G.boost = k.boost;
     }
   }
   const living = () => PLS.filter(p => !p.dead && !p.away);
+  // Niveau de maîtrise de l'arme du joueur courant (0 à 3) : il fait évoluer l'apparence de l'arme et de ses tirs.
+  const wlv = () => (PL && PL.ally ? PL.wlv || 0 : Math.max(0, Math.min(3, ((save().wlv || {})[W.weapon.id] || 0))));
   // Cible d'un ennemi ou d'un boss : le joueur vivant le plus proche (le joueur local s'il est seul).
   const nearest = (x, a = 0) => { let best = null, bd = Infinity; for (const p of living()) { const d = Math.hypot(p.x - x, (p.alt - a) * 0.5); if (d < bd) { bd = d; best = p; } } return best || PL; };
   Bt.players = () => PLS;
@@ -58,7 +60,7 @@
     const mods = Object.assign({}, G.mods, spec.mods, { ch: D.byId(D.CHARACTERS, spec.char) || D.CHARACTERS[0] });
     const p = newPlayer(mods, PL.x + 60);
     Object.assign(p, { ally: true, name: spec.name, char: mods.ch.id, mods, weapon: D.byId(D.WEAPONS, spec.weapon) || D.WEAPONS[0], pal: t => E.palette(mods.ch.id, null, t),
-      input: { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 }, coins: 0, reviveT: 0 });
+      input: { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 }, coins: 0, reviveT: 0, boost: D.newBoost(), wlv: Math.max(0, Math.min(3, Math.floor(+spec.wlv) || 0)) });
     PLS.push(p); return p;
   };
   Bt.as = as;
@@ -74,7 +76,8 @@
       streak: 0, streakT: 0, bestStreak: 0, perfect: 0, waveHit: false, waveTotal: 0, freeze: 0, arcs: [],
       log: LR.Build.newLog(), // mesures réelles pour les conseils de vague
     };
-    PL = newPlayer(mods, E.VW * 0.3); PL.input = input; PLS = [PL];
+    PL = newPlayer(mods, E.VW * 0.3); PL.input = input; PL.boost = G.boost; PLS = [PL];
+    PL.wlv = (save().wlv || {})[(D.byId(D.WEAPONS, opts.weapon || save().weapon) || {}).id] || 0; // vu par l'ami en coop
     resetInput();
     B.clear();
     E.setZone(Math.floor(Math.random() * 4), true);
@@ -273,13 +276,14 @@
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
         const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
-          kind: w.shot, col: w.col, t: 0, chain: w.chain ? w.chain + (m.chainBonus || 0) : 0, slow: w.slow ? w.slow + (m.slowBonus || 0) : 0, boomer: w.boomer || 0, back: false, g: 0 };
+          kind: w.shot || w.id, col: w.col || (LR.VFX ? LR.VFX.col(w.id) : null), lv: wlv(), t: 0, chain: w.chain ? w.chain + (m.chainBonus || 0) : 0, slow: w.slow ? w.slow + (m.slowBonus || 0) : 0, boomer: w.boomer || 0, back: false, g: 0 };
         if (w.lob) Object.assign(shot, lobShot(w), { g: w.lob, life: 2.2 });
         if (w.charge) Object.assign(shot, { dmg: shot.dmg * (1 + 3.5 * k), pierce: k >= 1 ? 99 : 0, big: k });
         if (w.quake && !air) Object.assign(shot, { a: groundUnder() + 6, va: 0, life: 1.1, stun: w.quake + (m.stunBonus || 0) });
         if (w.focus) shot.focus = 1;
         if (w.boomer) shot.life = 2.4;
         W.bullets.push(shot);
+        if (i === 0 && LR.VFX) LR.VFX.muzzle(w.id, PL.x + PL.facing * 20, E.GY - PL.alt - 28, PL.facing, shot.lv);
       }
       PL.recoil = w.charge ? 0.1 + 0.2 * k : 0.1;
       E.sfx(w.lob ? 'dash' : w.chain ? 'laser' : w.charge ? (k >= 1 ? 'chargeShot' : 'shoot') : w.quake ? 'quake' : w.focus ? 'prism' : 'shoot');
@@ -339,7 +343,8 @@
   }
   function blast(x, a, radius, dmg, skip, col) {
     for (const o of W.enemies) if (!o.dead && o !== skip && Math.hypot(o.x - x, o.alt + (o.def.fly ? 0 : o.h / 2) - a) < radius) hurtEnemy(o, dmg, Math.sign(o.x - x) || 1);
-    E.emit(x, E.GY - a, 1, { c: col || HZ2, life: 0.35, size: radius, kind: 2 }); E.emit(x, E.GY - a, 14, { c: col || HZ2, sp: 300, life: 0.45, size: 9 }); E.sfx('boom'); E.shake(4, 0.15);
+    if (LR.VFX) LR.VFX.explosion(x, E.GY - a, radius, col || HZ2); else { E.emit(x, E.GY - a, 1, { c: col || HZ2, life: 0.35, size: radius, kind: 2 }); E.emit(x, E.GY - a, 14, { c: col || HZ2, sp: 300, life: 0.45, size: 9 }); }
+    E.sfx('boom'); E.shake(4, 0.15);
   }
   // Un projectile du joueur, une image. Renvoie true quand il disparaît.
   function stepShot(b, dt) {
@@ -378,6 +383,7 @@
       if (!crosses(ebox(e))) continue;
       if (b.stun && e.def.fly) continue; // l'onde reste au sol
       b.hit.add(e);
+      if (LR.VFX) LR.VFX.impact(b, e.x, E.GY - e.alt - (e.def.fly ? 0 : e.h / 2));
       if (b.stun) { e.stunT = Math.max(e.stunT || 0, b.stun); E.emit(e.x, E.GY - e.alt - e.h, 6, { c: b.col, sp: 120, life: 0.4, size: 6 }); }
       if (b.focus) { hurtEnemy(e, b.dmg * focusK(e), Math.sign(b.vx) || 1); return true; }
       if (b.slow) { e.slowT = b.slow; E.emit(e.x, E.GY - e.alt - e.h / 2, 5, { c: b.col, sp: 90, life: 0.5, size: 6 }); }
@@ -388,7 +394,7 @@
     }
     if (W.boss && W.boss.state === 'fight' && !b.bossHit) {
       const bb = B.box(W.boss);
-      if (crosses(bb)) { hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
+      if (crosses(bb)) { if (LR.VFX) LR.VFX.impact(b, b.x, E.GY - b.a); hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
     }
     return false;
   }
@@ -481,7 +487,7 @@
     e.dead = true; e.deadT = 0;
     if (e.hitAt !== undefined) LR.Build.logKill(W.log, W.t - e.hitAt);
     const GY = E.GY, cy = GY - e.alt - e.h / 2;
-    E.emit(e.x, cy, 18, { c: e.elite ? GOLD : HZ, sp: 320, life: 0.6, size: 10, g: 500 });
+    if (LR.VFX) LR.VFX.defeat(e.x, cy, e.w * (e.sc || 1), e.elite ? GOLD : HZ); else E.emit(e.x, cy, 18, { c: e.elite ? GOLD : HZ, sp: 320, life: 0.6, size: 10, g: 500 });
     if (e.type === 'bomber') explode(e.x, e.alt + 15, 1);
     const coins = Math.round((e.mcoins || e.def.coins) * (e.elite ? 4 : 1) * rand(0.8, 1.2));
     for (let i = 0; i < Math.min(8, coins); i++) W.drops.push({ k: 'coin', v: Math.ceil(coins / Math.min(8, coins)), x: e.x + rand(-14, 14), alt: e.alt + e.h / 2, vx: rand(-120, 120), va: rand(200, 420), t: 0 });
@@ -802,13 +808,18 @@
   // État du build pour les recommandations (js/build.js).
   Bt.log = () => W.log;
   Bt.buildState = () => ({ ...boostState(), boost: { ...G.boost }, charId: G.charId, mods: G.mods, weapon: W.weapon, skills: (G.slots || []).filter(Boolean).map(s => s.id), wave: W.wave });
-  Bt.pickBoost = function (id) {
-    W.picks.push(id);
-    const next = D.applyBoost(id, boostState()); PL.hp = next.hp; PL.maxHp = next.maxHp;
-    // Coop : les bonus d'équipe (dégâts, cadence…) sont partagés ; ceux qui touchent aux PV s'appliquent aussi à l'allié.
-    for (const p of PLS) if (p !== PL && !p.dead) { if (id === 'vital') { p.maxHp++; p.hp = Math.min(p.maxHp, p.hp + 1); } if (id === 'heal') p.hp = p.maxHp; }
-    W.phase = 'intro'; W.phaseT = 1.2;
-  };
+  // Coop : chaque joueur choisit SON bonus parmi les mêmes propositions ; il ne s'applique qu'à lui, une seule fois par vague.
+  function applyBoostTo(p, id) {
+    if (!p || !D.WAVE_BOOSTS.some(b => b.id === id)) return false;
+    p.boostWave = W.wave;
+    as(p, () => { if (p === PLS[0]) W.picks.push(id); const next = D.applyBoost(id, boostState()); PL.hp = next.hp; PL.maxHp = next.maxHp; });
+    return true;
+  }
+  // Choix reçu d'un autre joueur (coop) : jamais deux fois pour la même vague, même si le message arrive en double.
+  Bt.pickBoostFor = (p, id) => (p && p.boostWave === W.wave ? false : applyBoostTo(p, id));
+  Bt.boostDone = () => { if (W.phase === 'break') { W.phase = 'intro'; W.phaseT = 1.2; } };
+  // Solo (et hôte, qui attend ensuite l'ami) : le bonus du joueur, puis la vague suivante.
+  Bt.pickBoost = function (id, hold) { applyBoostTo(PL, id); if (!hold) Bt.boostDone(); };
   Bt.needsBoost = () => W && W.phase === 'break' && W.phaseT <= 0;
 
   // ───────────── Compétences ─────────────
@@ -936,7 +947,7 @@
     // Joueurs : moi d'abord (index me), l'autre ensuite ; mêmes objets d'une fois sur l'autre pour lisser.
     const wasDead = PLS.map(p => !!p.dead);
     PLS = snap.players.map((o, i) => { const old = PLS[i]; const p = Object.assign(old || {}, o, { tx: o.x, ta: o.alt, weapon: D.byId(D.WEAPONS, o.weaponId) || D.WEAPONS[0], fx: o.fx || Status.create() }); if (old && old.x != null) { p.x = old.x; p.alt = old.alt; } else { p.x = o.x; p.alt = o.alt; } return p; });
-    PL = PLS[me]; W.weapon = PL.weapon; W.slash = PL.slashS || null;
+    PL = PLS[me]; W.weapon = PL.weapon; W.slash = PL.slashS || null; if (PL.boost) G.boost = Object.assign({}, D.newBoost(), PL.boost); // l'ami voit ses propres bonus
     PLS.forEach((p, i) => { if (p.dead && !wasDead[i] && LR.UI.coopDeath) LR.UI.coopDeath(p.name || 'Ton ami', i === me); }); // l'ami voit les morts comme l'hôte
     for (const p of PLS) if (p !== PL) { p.ally = true; p.char = p.char || 'luma'; p.pal = t => E.palette(p.char, null, t); p.mods = { ch: D.byId(D.CHARACTERS, p.char) || D.CHARACTERS[0] }; p.slash = p.slashS || null; }
     for (const [n, a] of snap.fx || []) { if (n === 'banner') LR.UI.banner(...a); else E[n](...a); }
@@ -1220,6 +1231,7 @@
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2 + 4 * k, 0, Math.PI * 2); g.fill();
   }
   function drawShot(g, b, y, clock) {
+    if (LR.VFX && !b.drone && b.kind !== 'mine' && LR.VFX.drawShot(g, b, y, clock)) return; // identité propre à chaque arme
     if (b.drone || !b.kind) { glowAt(g, b.drone ? '#3ef2ff' : '#ffd34d', b.x, y, b.splash ? 16 : 10, 1); g.fillStyle = '#fff'; g.fillRect(b.x - 3, y - 1.5, 6, 3); return; }
     glowAt(g, b.col, b.x, y, b.kind === 'mortar' ? 20 : 15, 1);
     g.save(); g.translate(b.x, y); g.fillStyle = '#fff'; g.strokeStyle = b.col; g.lineWidth = 2;
@@ -1345,7 +1357,7 @@
       const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0, hp = hero || (G.mods.ch && G.mods.ch.kind === 'hero') ? heroGrip(st, clock, PL.runT) : { x: 15, y: 20, r: 0, s: 22 };
       g.save(); g.translate(PL.x + PL.facing * (hp.x - kick), y - hp.y); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03);
       if (w.col) glowAt(g, w.col, 0, 0, 14, 0.6);
-      E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, hp.s);
+      if (LR.VFX) LR.VFX.drawWeapon(g, w.id, hp.s + 6, wlv(), clock, PL.chg || 0); else E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, hp.s);
       if (hp.hand) { g.fillStyle = '#6a4030'; g.beginPath(); g.arc(-hp.s * 0.18, hp.s * 0.2, 2.6, 0, Math.PI * 2); g.fill(); } // la main du héros sur la poignée
       g.restore();
     }

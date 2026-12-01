@@ -461,7 +461,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    $('worldChk').checked = save.opts.worldVisible; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    $('fxSel').value = save.opts.fx; $('worldChk').checked = save.opts.worldVisible; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -1002,6 +1002,7 @@
   $('perfChk').onchange = e => { save.opts.perf = e.target.checked; lastStats = null; samples = []; sampleT = 0; $('perf').hidden = true; P.persist(); };
   $('assistChk').onchange = e => { save.opts.assist = e.target.checked; P.persist(); };
   $('floatChk').onchange = e => { save.opts.floatStick = e.target.checked; P.persist(); };
+  $('fxSel').onchange = e => { save.opts.fx = e.target.value; E.opts.fx = e.target.value; P.persist(); E.sfx('click'); };
   $('softDarkChk').onchange = e => { save.opts.softDark = e.target.checked; E.opts.softDark = e.target.checked; P.persist(); };
   $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
@@ -1240,23 +1241,47 @@
   });
   function applyOpts() {
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
-    Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale, softDark: save.opts.softDark });
+    Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale, softDark: save.opts.softDark, fx: save.opts.fx });
     E.applyMusic();
   }
-  function showBoosts() {
+  // Bonus de fin de vague. Coop : l'hôte tire les propositions une seule fois et les envoie à l'ami ; chacun choisit le sien
+  // (appliqué à lui seul, une fois) ; la vague suivante démarre quand les deux ont choisi (ou si l'ami est parti / trop long).
+  function showBoosts(offer) {
     state = 'modal'; releaseInputs();
-    const h = Bt.hud(); $('boostTitle').textContent = `VAGUE ${h.wave} TERMINÉE`;
-    const offered = Bt.offerBoosts(), build = Bt.buildState(), ranked = Bd.recommend(build, offered, Bt.log()), best = ranked[0] && ranked[0].score > 0 ? ranked[0].id : null;
+    const h = Bt.hud(), guest = !!offer; $('boostTitle').textContent = `VAGUE ${guest ? offer.wave : h.wave} TERMINÉE`;
+    const offered = guest ? offer.ids.map(id => D.WAVE_BOOSTS.find(b => b.id === id)).filter(Boolean) : Bt.offerBoosts();
+    const hosting = !guest && coop.playing && coop.lobby && coop.lobby.host && coop.ally && !coop.ally.away;
+    if (hosting) { coop.bonus = { wave: h.wave, ids: offered.map(b => b.id), mine: null, ally: null, t0: Date.now() }; coop.link.send({ t: 'bonus', wave: h.wave, ids: coop.bonus.ids }); }
+    if (guest) coop.bonusWave = offer.wave;
+    const build = Bt.buildState(), ranked = Bd.recommend(build, offered, Bt.log()), best = ranked[0] && ranked[0].score > 0 ? ranked[0].id : null;
     renderAdvice($('boostAdvice'), build, Bd.read(Bt.log(), build));
     const host = $('boostList'); host.textContent = '';
     for (const b of offered) {
       const r = ranked.find(x => x.id === b.id), btn = el('button', b.id === best ? 'best' : '');
       if (b.id === best) btn.append(el('em', 'tag', '★ CONSEILLÉ'));
       btn.append(E.iconEl(b.icon, 48), el('b', null, b.name), el('small', null, b.text), el('span', 'gain', r.gain), el('span', 'why', r.why ? whyText(r.why) : r.reason));
-      btn.onclick = () => { E.sfx('power'); Bt.pickBoost(b.id); show(null); state = 'play'; };
+      btn.onclick = () => { E.sfx('power'); chooseBoost(b.id, guest ? offer.wave : null); };
       host.append(btn);
     }
     show('boost');
+  }
+  function chooseBoost(id, guestWave) {
+    if (guestWave != null) { coop.link.send({ t: 'bonus-choix', wave: guestWave, id }); coop.bonusPicked = guestWave; show(null); state = 'play'; return; } // l'ami
+    if (!coop.bonus) { Bt.pickBoost(id); show(null); state = 'play'; return; } // solo
+    Bt.pickBoost(id, true); coop.bonus.mine = id; // hôte : appliqué tout de suite, puis on attend l'ami
+    if (coop.bonus.ally) bonusDone();
+    else { const l = $('boostList'); l.textContent = ''; l.append(el('p', 'hint', `En attente du choix de ${(coop.lobby.peer || {}).name || 'ton ami'}…`)); }
+  }
+  function bonusDone() { coop.bonus = null; Bt.boostDone(); show(null); state = 'play'; }
+  // Hôte : choix de l'ami reçu (une seule fois, parmi les propositions envoyées, pour la vague en cours).
+  function allyBoost(msg) {
+    const b = coop.bonus; if (!b || b.ally || +msg.wave !== b.wave || !b.ids.includes(msg.id)) return;
+    if (Bt.pickBoostFor(coop.ally, msg.id)) { b.ally = msg.id; if (b.mine) bonusDone(); }
+  }
+  // Hôte : l'ami ne répond pas (30 s) ou est parti : il reçoit le premier bonus proposé, la partie reprend.
+  function bonusWatch() {
+    const b = coop.bonus; if (!b || !b.mine || b.ally) return;
+    if (!coop.ally || coop.ally.away || Date.now() - b.t0 > 30000) { if (coop.ally && !coop.ally.away) Bt.pickBoostFor(coop.ally, b.ids[0]); coop.link.send({ t: 'bonus-fin', wave: b.wave }); bonusDone(); }
   }
   // Nom lisible d'une source de dégâts du journal (js/build.js).
   const srcName = k => k.startsWith('boss:') ? k.slice(5) : k === 'effet' ? 'poison et brûlure' : k === 'piege' ? 'pièges et projectiles' : k === 'coup' ? 'coups divers' : (D.ENEMIES[k] || {}).name || k;
@@ -1384,6 +1409,7 @@
       l.connected = true; coop.lost = 0;
       coop.link.send({ t: 'profil', p: l.me }); coop.link.send({ t: 'pret', v: l.ready.me }); E.sfx('power');
       if (coop.playing && l.host) { coop.link.send({ t: 'reprise' }); if (coop.ally) { coop.ally.away = false; UI.banner('DE RETOUR', `${l.peer.name} a rejoint la partie`, '#4dffb8'); } }
+      if (coop.playing && l.host && coop.bonus && !coop.bonus.ally) coop.link.send({ t: 'bonus', wave: coop.bonus.wave, ids: coop.bonus.ids }); // retour pendant le choix du bonus
     }
     if (['ferme', 'failed', 'disconnected'].includes(s) && l.connected) {
       l.connected = false;
@@ -1404,6 +1430,9 @@
     if (!coop.lobby || !msg) return;
     if (msg.t === 'etat') { if (coop.playing && !coop.lobby.host && (state === 'play' || state === 'pause')) Bt.applyNet(msg, 1); return; }
     if (msg.t === 'in') { if (coop.playing && coop.lobby.host) Bt.applyAllyInput(coop.ally, msg); return; }
+    if (msg.t === 'bonus') { if (coop.playing && !coop.lobby.host && coop.bonusPicked !== msg.wave && coop.bonusWave !== msg.wave && state === 'play' && Array.isArray(msg.ids)) showBoosts({ wave: Math.floor(+msg.wave) || 0, ids: msg.ids.map(String).slice(0, 3) }); return; }
+    if (msg.t === 'bonus-choix') { if (coop.playing && coop.lobby.host) allyBoost(msg); return; }
+    if (msg.t === 'bonus-fin') { if (!coop.lobby.host && coop.bonusWave === msg.wave && $('boost').classList.contains('on')) { coop.bonusPicked = msg.wave; show(null); state = 'play'; UI.toast('Bonus attribué automatiquement', 'ℹ'); } return; }
     if (msg.t === 'fin') { if (!coop.lobby.host) coopFinish(Math.max(0, Math.min(1e6, Math.floor(+msg.coins) || 0)), Math.floor(+msg.wave) || 0); return; }
     if (msg.t === 'reprise') { if (!coop.lobby.host && !coop.playing) { coop.lobby.started = true; startGame('battle', { coop: 'ami', mirror: true }); } return; }
     const what = Co.apply(coop.lobby, msg, null);
@@ -1412,7 +1441,7 @@
     else if (what && !coop.playing) renderCoop();
   }
   function coopLaunch() { // compte à rebours commun, puis la vraie partie (vagues, ennemis et boss partagés)
-    coop.note = ''; coop.lobby.started = true; let n = 3; coopSay('Départ dans 3…');
+    coop.note = ''; coop.bonus = null; coop.bonusWave = coop.bonusPicked = null; coop.lobby.started = true; let n = 3; coopSay('Départ dans 3…');
     const tick = () => {
       n--; if (n > 0) { coopSay(`Départ dans ${n}…`); E.sfx('click'); setTimeout(tick, 700); return; }
       const host = coop.lobby.host;
@@ -1431,7 +1460,7 @@
   // Fin de la partie (tout le monde à terre) : chacun reçoit les éclats ramassés par l'équipe. Ni classement ni record.
   function coopFinish(coins, wave) {
     if (!coop.playing) return;
-    coop.playing = false; save.coins += coins; P.persist();
+    coop.playing = false; coop.bonus = null; save.coins += coins; P.persist();
     if (coop.lobby) Object.assign(coop.lobby, { started: false, ready: { me: false, peer: false } }); // salon prêt pour une revanche
     state = 'over'; $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); C.release(); C.visible(false); UI.bossBar(null);
     E.music.hot = false; E.music.boss = false; Bt.mirror = false; Bt.netHost(false);
@@ -1444,7 +1473,7 @@
     if (coop.room && (closeRoom || (coop.lobby && coop.lobby.host))) coop.room.close();
     if (closeRoom || !coop.playing) store(RETOUR, null);
     if (coop.playing) { const W = Bt.get(); coopFinish(W ? W.coins : 0, W ? W.wave : 0); }
-    Object.assign(coop, { room: null, link: null, lobby: null, ally: null, playing: false }); Bt.partner = null; Bt.mirror = false; Bt.netHost(false);
+    Object.assign(coop, { room: null, link: null, lobby: null, ally: null, playing: false, bonus: null, bonusWave: null, bonusPicked: null }); Bt.partner = null; Bt.mirror = false; Bt.netHost(false);
     lastOpts = {}; show('coop'); renderCoop(); if (why) coopSay(why); else if (coop.note) coopSay(coop.note);
   }
   // Sans salle configurée (jeu publié tel quel), le bouton reste caché : la coop n'y fonctionnerait pas.
@@ -1456,7 +1485,6 @@
     coopSay('Recherche de la salle de coop…'); const p = await coopProbe();
     if (!coop.room) coopSay(p.ok ? 'Crée une salle, ou entre le code de ton ami.' : COOP_OFF, !p.ok);
   };
-  $('coopBtn').onclick = openCoop;
   $('coopCreate').onclick = () => coopOpen(false);
   $('coopJoin').onclick = () => coopOpen(true);
   // Préparer son équipement dans le vrai écran de préparation, puis revenir au salon.
@@ -1692,7 +1720,8 @@
       const M = mode === 'battle' ? Bt : Run;
       for (let i = 0; i < n; i++) M.update(dt / n);
     }
-    if (state === 'play' && mode === 'battle' && !Bt.mirror && Bt.needsBoost()) showBoosts(); // coop : l'hôte choisit le bonus de l'équipe
+    if (state === 'play' && mode === 'battle' && !Bt.mirror && Bt.needsBoost()) showBoosts();
+    if (coop.bonus) bonusWatch(); // coop : l'hôte choisit le bonus de l'équipe
     if (lastOpts && lastOpts.coop) coopTick(rdt);
     if (state === 'play' && tutoStep >= 0) stepTutorial();
     if (state === 'play' && E.watchFrame(rdt)) UI.toast('Rendu allégé pour rester fluide', '⚡');
