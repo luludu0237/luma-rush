@@ -4,6 +4,7 @@
   const Bd = LR.Build, D = LR.D, E = LR.E, P = LR.P, G = LR.G, I = LR.I, C = LR.C, Pr = LR.Pr, Run = LR.Run, Bt = LR.Battle;
   const $ = E.$, fmt = n => E.fmt(n), save = P.save, UI = (LR.UI = {});
   E.clock = 0; E.bgX = 0;
+  let shown = null, blurKey = ''; // écran de menu affiché ; filtre CSS du flou de Vody actuellement posé sur le canvas
   let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', prepCoop = false, lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
   let overReady = false, overAnim = null, hintT = 0, victory = false, afterReveal = null;
   let isTouch = matchMedia('(pointer: coarse)').matches;
@@ -41,6 +42,8 @@
   const SCREENS = ['coop', 'adventure', 'cine', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    shown = id || null;
+    if (id && blurKey) { blurKey = ''; E.cvs.style.filter = ''; E.cvs.style.transform = ''; } // un écran de menu : jamais de flou de Vody
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
     if (['coop', 'adventure', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
@@ -703,7 +706,6 @@
     clearFx();
     C.unmount(); I.extras = {}; if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
-    blurKey = ''; E.cvs.style.filter = ''; E.cvs.style.transform = ''; // fin de partie : plus aucun flou de Vody
     mode = null; state = 'menu'; Run.start(true); E.override = null; E.setZone(0, true); E.music.hot = false; E.music.boss = false;
     clearBanner(); UI.bossBar(null); LR.B.clear();
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on');
@@ -900,9 +902,8 @@
   }
 
   // 4.6 : Canette de Vody — flou progressif et légère oscillation de l'écran (CSS, rendu par le GPU), jauge du bouton.
-  let blurKey = '';
   function vodyView() {
-    const b = mode === 'battle' && (state === 'play' || state === 'pause') ? Bt.blur() : 0, t = E.clock;
+    const b = mode === 'battle' && !shown && (state === 'play' || state === 'pause') ? Bt.blur() : 0, t = E.clock;
     const key = b ? `blur(${b.toFixed(1)}px) saturate(${(1 + b * 0.12).toFixed(2)}) hue-rotate(${Math.round(Math.sin(t * 0.7) * b * 6)}deg)` : '';
     if (key !== blurKey) { blurKey = key; E.cvs.style.filter = key; E.cvs.style.transform = b ? `rotate(${(Math.sin(t * 1.3) * b * 0.25).toFixed(2)}deg) scale(${(1 + b * 0.008).toFixed(3)})` : ''; }
     const v = mode === 'battle' && Bt.vodyState(), btn = document.querySelector('.tc-vody');
