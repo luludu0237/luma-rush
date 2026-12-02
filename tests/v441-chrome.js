@@ -7,7 +7,7 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const { serve, launch, available, sleep } = require('./chrome.js');
 if (!available()) { console.log('Non exécuté : Google Chrome absent.'); process.exit(2); }
 const step = s => console.log('  ✓ ' + s), SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-441-'));
-const $ = id => `document.getElementById('${id}')`;
+const $ = id => `document.getElementById('${id}')`, LR_VERSION = require('../js/data.js').VERSION;
 
 async function battleChecks(c, tag, keyboard) {
   await c.run(`LR.P.save.resume = null; LR.P.save.char = 'luckenson'; LR.P.save.weapon = 'blaster'; LR.P.persist(); while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 300)); ${$('startBtn')}.click(); return 1;`);
@@ -49,13 +49,31 @@ async function battleChecks(c, tag, keyboard) {
     await c.run("const s = LR.P.save; s.flags.pseudoChosen = true; s.flags.pseudoOk = true; s.stats.games = 3; s.seenNews = LR.D.NEWS_ID; s.opts.tutoBattle = true; s.weapons = LR.D.WEAPONS.map(w => w.id); s.chars.push('luckenson'); LR.P.persist(); return 1;");
     await c.reload(); await sleep(1000);
 
-    // 0. NOUVEAUTÉS : version 4.4.1 en tête, anciennes versions repliées.
+    // 0. NOUVEAUTÉS (4.5) : une seule grande mise à jour, le reste du jeu regroupé et replié ; aucune sous-version affichée.
     await c.run("LR.P.save.seenNews = ''; LR.P.persist(); return 1;"); await c.reload(); await c.until(`${$('news')}.classList.contains('on')`, 'nouveautés');
     const news = await c.run("const g = [...document.querySelectorAll('#newsList > .news-group')].map(h => h.textContent), d = document.querySelector('#newsList details.news-old'); return { g, folded: !!d && !d.open, old: d ? d.querySelectorAll('.news-card').length : 0, ver: LR.D.VERSION };");
-    assert.deepEqual(news.g, ['Correctifs 4.4.1', 'Version 4.4', 'Version 4.3']); assert.ok(news.folded && news.old > 20 && news.ver === '4.4.1', JSON.stringify(news));
+    assert.deepEqual(news.g, ['Dernière grande mise à jour — Luma Rush']); assert.ok(news.folded && news.old >= 5 && news.ver === LR_VERSION, JSON.stringify(news));
+    const main = await c.run("return [...document.querySelectorAll('#newsList > .news-card b')].map(b => b.textContent);");
+    for (const t of ['Les 4 mondes refaits', 'Boss améliorés', '15 armes redessinées', 'Animations', 'Jetpacks visibles', 'Luckenson, le créateur', 'PARE-FEU et ROLLBACK', 'Visée automatique', 'Skins animés', 'Coop à deux améliorée', 'Corrections et mobile']) assert.ok(main.includes(t), 'carte : ' + t);
+    assert.ok(!(await c.run("return /\\b4\\.[0-4](\\.\\d)?\\b|Version 4/.test(document.getElementById('newsList').textContent);")), 'aucune sous-version affichée');
+    assert.ok(!main.some(t => /en ligne/i.test(t)), 'la coop en ligne n’est pas annoncée avant d’être testée entre deux réseaux');
     await c.shot(path.join(SHOTS, 'nouveautes.png'));
     await c.run(`${$('newsOk')}.click(); return 1;`); await sleep(400);
-    step(`NOUVEAUTÉS : ${news.g.join(' · ')}, puis ${news.old} anciennes cartes repliées ; version ${news.ver}`);
+    step(`NOUVEAUTÉS : « ${news.g[0]} » (${main.length} cartes), puis ${news.old} cartes « Aussi dans Luma Rush » repliées ; version ${news.ver}`);
+
+    // Accueil : lien Instagram (nouvel onglet) et étiquette SOLO · COOP sans chevauchement, sur ordinateur puis en téléphone paysage et portrait.
+    for (const [w, h, m] of [[1280, 800, false], [844, 390, true], [390, 844, true], [568, 320, true]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: m }); await sleep(400);
+      const hub = await c.run(`const a = document.querySelector('#hub .signature a'); a.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 300)); const r = a.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const bd = document.querySelector('#battleBtn .mode-badge').getBoundingClientRect(), over = [...document.querySelectorAll('#battleBtn b, #battleBtn small')].some(e => { const x = e.getBoundingClientRect(); return x.left < bd.right && bd.left < x.right && x.top < bd.bottom && bd.top < x.bottom; });
+        let opened = null; const wo = window.open; a.addEventListener('click', e => { opened = { prevented: e.defaultPrevented }; e.preventDefault(); }, { once: true }); a.click();
+        return { href: a.href, target: a.target, rel: a.rel, visible: r.width > 0 && (hit === a || a.contains(hit)), clicked: !!opened, over };`);
+      assert.deepEqual([hub.href, hub.target, hub.rel], ['https://www.instagram.com/lulu__ptl/', '_blank', 'noopener noreferrer'], JSON.stringify(hub));
+      assert.ok(hub.visible && hub.clicked, `${w}x${h} : lien Instagram visible et cliquable ${JSON.stringify(hub)}`);
+      assert.ok(!hub.over, `${w}x${h} : l’étiquette SOLO · COOP ne recouvre pas le titre`);
+    }
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }); await sleep(300);
+    step('accueil : @lulu__ptl ouvre https://www.instagram.com/lulu__ptl/ dans un nouvel onglet (ordinateur, téléphone portrait et paysage) ; SOLO · COOP sans chevauchement');
 
     await battleChecks(c, 'ordinateur (clavier)', true);
 

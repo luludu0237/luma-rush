@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { serve, launch, available, sleep } = require('./chrome.js');
 if (!available()) { console.log('Non exécuté : Google Chrome absent.'); process.exit(2); }
-const LR_GROUPS = require('../js/data.js').NEWS_GROUPS.length + 1; // un titre par version + « Versions précédentes » (4.4.1)
+const LR_GROUPS = require('../js/data.js').NEWS_GROUPS.length; // la grande mise à jour + « Aussi dans Luma Rush », replié (4.5)
 const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-transfert-'));
 const $ = id => `document.getElementById('${id}')`, step = s => console.log('  ✓ ' + s);
 

@@ -317,11 +317,15 @@ t('PWA : le vrai service worker installe, remplace l’ancien cache et démarre 
     addAll: async list => { for (const r of list) { assert.equal(r.cache, 'reload', 'installation sans le cache du navigateur : ' + r.url); const f = r.url, file = f === './' ? 'index.html' : f; assert.ok(fs.existsSync(file), file); m.set(key(f), 'cache:' + file); } }, put: async (r, v) => m.set(key(r), v) }; };
   const caches = { open: async x => open(x), keys: async () => [...stores.keys()], delete: async x => stores.delete(x),
     match: async r => { for (const m of stores.values()) if (m.has(key(r))) return m.get(key(r)); return undefined; } };
-  const self = { addEventListener: (ev, f) => { handlers[ev] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} }, location: { origin: 'http://x' } };
+  const self = { addEventListener: (ev, f) => { handlers[ev] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {}, matchAll: async () => [{ url: 'http://x/', navigate: u => { reloaded.push(u); return new Promise(() => {}); } }] }, location: { origin: 'http://x' } };
+  const reloaded = [];
   vm.runInNewContext(fs.readFileSync('sw.js', 'utf8'), { self, caches, URL, Request: function (url, o) { return { url, cache: o && o.cache }; }, Response: { error: () => 'erreur' }, fetch: async () => { throw new Error('hors ligne'); } });
   const wait = ev => new Promise((res, rej) => handlers[ev]({ waitUntil: p => p.then(res, rej) }));
-  await wait('install'); await wait('activate');
+  await wait('install');
+  // L'activation ne doit pas attendre le rechargement des pages (qui attend lui-même l'activation : tout se figeait).
+  await Promise.race([wait('activate'), new Promise((ok, ko) => setTimeout(() => ko(new Error('activation bloquée par le rechargement des pages')), 2000))]);
   assert.deepEqual([...stores.keys()].sort(), ['autre-site', 'luma-rush-' + L.VERSION.replace(/\.0$/, '')]);
+  assert.deepEqual(reloaded, ['http://x/'], 'page 2.7 à 3.3 (sans bouton de mise à jour) rechargée une fois, sur la nouvelle version');
   const ask = (path, mode = 'no-cors') => new Promise(res => handlers.fetch({ request: { method: 'GET', url: 'http://x/' + path, mode }, respondWith: p => res(p) }));
   assert.equal(await ask('js/controls.js?v=2.8'), 'cache:js/controls.js');
   assert.equal(await ask('', 'navigate'), 'cache:index.html');

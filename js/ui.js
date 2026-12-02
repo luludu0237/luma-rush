@@ -1126,13 +1126,13 @@
   function showNews(then) {
     drawNewsArt();
     const host = $('newsList'); host.textContent = '';
-    // Par version, la plus récente d'abord ; à partir de la 4.2, les anciennes versions sont repliées (lisible sur téléphone).
-    let group = -1, box = host, old = null;
+    // La grande mise à jour en premier ; le reste du jeu, regroupé, est replié (lisible sur téléphone).
+    let group = -1, box = host;
     for (const n of D.NEWS.slice().sort((x, y) => x.g - y.g)) {
       if (n.g !== group) {
         group = n.g;
-        if (group >= 3 && !old) { old = el('details', 'news-old'); old.append(el('summary', 'news-group', 'Versions précédentes')); host.append(old); }
-        box = old || host; box.append(el('h3', 'news-group', D.NEWS_GROUPS[group]));
+        if (group === 0) { box = host; host.append(el('h3', 'news-group news-main', D.NEWS_GROUPS[0])); }
+        else { box = el('details', 'news-old'); box.append(el('summary', 'news-group', D.NEWS_GROUPS[group])); host.append(box); }
       }
       const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(newsIcon(n.icon), body); box.append(card);
     }
@@ -1409,7 +1409,7 @@
   function coopLink(isHost) {
     if (coop.link && coop.link.drop) coop.link.drop();
     coop.link = coop.probe && coop.probe.relay && !coop.room.online && window.WebSocket ? Co.relay(coop.room, window.WebSocket, onCoopMessage, onCoopState)
-      : Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState, LR.CONFIG.coopIce || []);
+      : Co.connect(coop.room, isHost, window.RTCPeerConnection, onCoopMessage, onCoopState, Co.iceFor(coop.room, LR.CONFIG));
   }
   // « ?salle=en-ligne » : salles sur le serveur du jeu (migration à appliquer) ; sinon le serveur de salle local.
   const coopRoom = base => (base === 'en-ligne' ? Co.roomOnline(LR.Online.separate('luma-coop-session')) : Co.room(base, window.fetch.bind(window)));

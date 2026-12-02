@@ -2,21 +2,29 @@
    PAIRS : « français|english », une paire par ligne. PATTERNS : textes avec des valeurs variables. */
 'use strict';
 (function (root) {
-const PAIRS = `Correctifs 4.4.1|4.4.1 fixes
-Versions précédentes|Earlier versions
-Tirs depuis le canon|Shots from the barrel
-Chaque projectile part du bout de l’arme, qui pivote vers la cible : de Luckenson à tous les personnages à distance.|Every projectile leaves the tip of the weapon, which turns toward the target: from Luckenson to every ranged character.
+const PAIRS = `Dernière grande mise à jour — Luma Rush|Latest big update — Luma Rush
+Aussi dans Luma Rush|Also in Luma Rush
+Les 4 mondes refaits|The 4 worlds remade
+Forêt, Volcan, Banquise et Manoir gagnent des plans de décor animés : volcan en éruption, aurore boréale, galerie hantée…|Forest, Volcano, Ice Field and Manor gain animated scenery layers: erupting volcano, northern lights, haunted gallery…
+Boss améliorés|Improved bosses
+Sept boss redessinés avec leurs poses et leur propre mort ; tous entrent en scène et ont leurs effets signature.|Seven redrawn bosses with their own poses and death; every boss makes an entrance and has signature effects.
+Un modèle détaillé pour chaque arme, identique dans les menus et en combat ; chaque tir part du canon, avec ses impacts et la maîtrise visible.|A detailed model for each weapon, identical in menus and in combat; every shot leaves the barrel, with its impacts and visible mastery.
+
+Course, glissade, saut, chute et atterrissage : le personnage se couche vraiment en glissant, replie les jambes en sautant et amortit sa chute.|Running, sliding, jumping, falling and landing: your character really drops low when sliding, tucks the legs when jumping and cushions the landing.
+Jetpacks visibles|Visible jetpacks
+Le jetpack se voit dans le dos de chaque personnage, avec sa flamme, en BATTLE comme en RUN.|The jetpack shows on every character’s back, with its flame, in BATTLE and RUN.
+Débloqué en finissant l’Aventure, jouable partout : plus de dégâts et des compétences qui reviennent plus vite.|Unlocked by finishing the Adventure, playable everywhere: more damage and skills that recharge faster.
+PARE-FEU et ROLLBACK|FIREWALL and ROLLBACK
+Au clavier comme au tactile : le héros vise l’ennemi le plus proche, même derrière lui, garde sa cible et ne tire plus dans le vide.|With keyboard or touch: your hero aims at the nearest enemy, even behind, keeps the target and no longer shoots at nothing.
+Skins animés|Animated skins
+Les skins deviennent de vraies tenues ; ▶ APERÇU les montre animés, avec une apparition spéciale pour les légendaires et mythiques.|Skins become real outfits; ▶ PREVIEW shows them animated, with a special entrance for legendary and mythic ones.
+Coop à deux améliorée|Improved two-player co-op
+Salon de préparation avec PRÊT, chacun son équipement et son bonus entre les vagues, retour dans la salle après une coupure.|A prep lobby with READY, your own gear and your own bonus between waves, and a way back into the room after a dropout.
+Corrections et mobile|Fixes and mobile
+Boutons et menus revus en portrait et en paysage, commandes plus sûres, et de nombreux bugs corrigés.|Buttons and menus reworked in portrait and landscape, more reliable controls, and many bugs fixed.
 Visée automatique|Automatic aim
-Au clavier comme au tactile : le héros vise l’ennemi le plus proche, même derrière lui, et garde sa cible au lieu d’hésiter entre deux.|With keyboard or touch: your hero aims at the nearest enemy, even behind, and keeps that target instead of hesitating between two.
-Saut et jetpack|Jump and jetpack
-Une vraie pose de saut et de chute. Le jetpack se voit enfin dans le dos de chaque personnage, avec sa flamme.|A real jump and fall pose. The jetpack now shows on every character’s back, with its flame.
-Glissade de Luckenson|Luckenson’s slide
-En RUN, Luckenson se baisse et glisse en avant, sans à-coups.|In RUN, Luckenson crouches and slides forward smoothly.
 15 armes redessinées|15 redesigned weapons
-Un dessin plus détaillé pour chaque arme, identique dans les menus et en combat, avec la maîtrise visible.|A more detailed drawing for each weapon, identical in menus and in combat, with mastery visible.
 PARE-FEU : un coup bloqué toutes les 15 s. ROLLBACK : une seconde vie, une fois par partie, en BATTLE comme en RUN.|FIREWALL: one hit blocked every 15 s. ROLLBACK: a second life, once per game, in BATTLE and RUN.
-Esquive et glissade|Dodge and slide
-Le personnage se couche vraiment, avec poussière et traînée ; la zone de collision ne change pas.|Your character really drops low, with dust and a trail; the hitbox does not change.
 
 Armes redessinées|Weapons redrawn
 Les 15 armes ont un dessin plus détaillé, identique dans les menus et au combat. Esquive et glissade : le personnage se couche vraiment.|All 15 weapons have more detailed art, identical in menus and in combat. Dodge and slide: the character really drops low.

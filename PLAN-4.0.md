@@ -410,3 +410,12 @@ Point de restauration : étiquette `sauvegarde-avant-4.4`.
 - NOUVEAUTÉS par version (4.4.1, 4.4, 4.3, puis anciennes versions repliées) ; cache `luma-rush-4.4.1` (un correctif change aussi le cache).
 - Tests : tests/mobile.test.js (canon, cible stable, jetpack), tests/v441-chrome.js (ordinateur et téléphone émulé, sans son).
 - RUN n'a pas de tir visé par le joueur : ses tirs (boss, drone) sont déjà automatiques ; rien à changer.
+
+## Grande mise à jour 4.5 (02/12) — finalisation
+- Version 4.5.0, cache `luma-rush-4.5`. NOUVEAUTÉS : un seul bloc « Dernière grande mise à jour — Luma Rush » + « Aussi dans Luma Rush » replié.
+- Mise à jour sans réinstallation : les versions publiées 2.7, 3.0, 3.1, 3.2 et 3.3 passent seules à la 4.5 à l'ouverture
+  (le service worker recharge leurs pages, sans attendre ce rechargement : sinon interblocage). Test : tests/maj-anciennes-chrome.js.
+- Accueil : étiquette SOLO · COOP sous le texte en paysage ; @lulu__ptl → instagram.com/lulu__ptl (nouvel onglet).
+- Coop en ligne : parcours complet testé en local (tests/coop-enligne-chrome.js) ; STUN public par défaut. Bloqué pour l'essai réel :
+  migration 20261201000100 non appliquée en production, publication et TURN à décider (voir COOP-EN-LIGNE.md).
+- Tour complet : tests/tour-complet-chrome.js (11 personnages × 23 skins, chaque personnage en BATTLE et RUN, 17 vagues, 14 boss).

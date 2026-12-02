@@ -54,8 +54,8 @@ const cachesNow = "return (await caches.keys()).filter(k => k.startsWith('luma-r
     // 3. Parcours de l'ancien joueur : nouveautés, pseudo, menu.
     const on = id => `document.getElementById('${id}').classList.contains('on')`;
     await c.until(on('news'), 'page des nouveautés');
-    // Un titre par version, plus « Versions précédentes » (repliées) : 4.4.1.
-    assert.deepEqual(await c.run("return [document.querySelectorAll('#newsList .news-card').length, document.querySelectorAll('#newsList .news-group').length, document.querySelector('#news h2').textContent, document.getElementById('newsOk').textContent];"), [await c.run('return LR.D.NEWS.length;'), await c.run('return LR.D.NEWS_GROUPS.length + 1;'), 'Bienvenue dans Luma Rush !', 'C’est parti !']);
+    // La grande mise à jour, puis « Aussi dans Luma Rush » replié (4.5).
+    assert.deepEqual(await c.run("return [document.querySelectorAll('#newsList .news-card').length, document.querySelectorAll('#newsList .news-group').length, document.querySelector('#news h2').textContent, document.getElementById('newsOk').textContent];"), [await c.run('return LR.D.NEWS.length;'), await c.run('return LR.D.NEWS_GROUPS.length;'), 'Bienvenue dans Luma Rush !', 'C’est parti !']);
     await c.run("document.getElementById('splash').style.display = 'none'; return 1;"); await c.sleep(900); await c.shot(path.join(process.env.SHOTS || tmp, 'chrome-news.png'));
     await c.run("document.getElementById('newsOk').click(); return 1;");
     await c.until(on('onboard'), 'page du pseudo');

@@ -72,3 +72,11 @@ t('partie : position du partenaire appliquée et bornée ; message absurde ignor
   for (const bad of [null, 3, 'texte', { t: 'inconnu' }]) assert.equal(Co.apply(l, bad, game), null);
   assert.equal(Co.apply(l, { t: 'quitter' }), 'quitter'); assert.equal(l.left, true);
 });
+
+t('coop en ligne : STUN public par défaut, TURN seulement s’il est configuré, rien en local', () => {
+  const Co = require('../js/coop.js');
+  assert.deepEqual(Co.iceFor({ online: true }, {}), [{ urls: 'stun:stun.cloudflare.com:3478' }]);
+  assert.deepEqual(Co.iceFor({ online: false }, {}), [], 'réseau local : liaison directe ou relais, sans serveur extérieur');
+  const turn = [{ urls: 'turn:exemple:3478', username: 'u', credential: 'c' }];
+  assert.equal(Co.iceFor({ online: true }, { coopIce: turn }), turn);
+});

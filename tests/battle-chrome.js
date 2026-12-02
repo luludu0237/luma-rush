@@ -65,7 +65,7 @@ const $ = id => `document.getElementById('${id}')`;
     await c.until(`LR.Battle.player().x < ${x1} - 40`, 'joystick vers la gauche', 6000);
     await touch('touchEnd', []); await sleep(250);
     assert.equal(await c.run('return LR.Battle.input.ax;'), 0);
-    await tap('.tc-jump'); await sleep(150); assert.ok(await c.run('return LR.Battle.player().alt > 5;'), 'saut au toucher');
+    await tap('.tc-jump'); await c.until('LR.Battle.player().alt > 5', 'saut au toucher', 2000); // attente bornée : machine chargée
     step('toucher réel : joystick dans les deux sens, relâchement, bouton de saut');
 
     // Vague jouée en temps réel : attaque maintenue au doigt, joueur protégé.

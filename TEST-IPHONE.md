@@ -1,4 +1,4 @@
-# Luma Rush 4.4.1 — vérifications sur un vrai iPhone (15 minutes environ)
+# Luma Rush 4.5 — vérifications sur un vrai iPhone (15 minutes environ)
 
 Ce que les tests automatiques ne peuvent pas faire : un vrai écran tactile, Safari iOS, l'icône de l'écran d'accueil,
 deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d'écran aide beaucoup).
@@ -53,6 +53,17 @@ deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d
 - [ ] RUN avec Luckenson : la glissade le montre accroupi et penché en avant.
 - [ ] Réglages → « Visée automatique » décoché : le héros ne se retourne plus seul.
 - [ ] Écran NOUVEAUTÉS : « Correctifs 4.4.1 », « Version 4.4 », « Version 4.3 », puis « Versions précédentes » repliées.
+
+## 6. Grande mise à jour 4.5 (sur ton iPhone)
+- [ ] **Mise à jour sans réinstallation** : ton icône a déjà une version 4.x installée depuis le Mac. Lance `node tools/salle.js --wifi`,
+      ouvre l'icône : la barre « Mettre à jour » apparaît (sinon ferme l'app et rouvre-la) ; appuie : le jeu revient en 4.5,
+      avec tes éclats, personnages, skins et armes.
+- [ ] Écran NOUVEAUTÉS : un seul bloc « Dernière grande mise à jour — Luma Rush », puis « Aussi dans Luma Rush » replié ; aucune sous-version.
+- [ ] Accueil en **paysage** : l'étiquette « SOLO · COOP À 2 » est sous le texte de la carte BATTLE MODE, plus sur le titre. Portrait inchangé.
+- [ ] Accueil, tout en bas : appuie sur **@lulu__ptl** : ton profil Instagram s'ouvre (application Instagram ou Safari).
+- [ ] Coop sur le même Wi-Fi : toujours comme avant (section 3).
+- La mise à jour **depuis les versions publiques 3.x** ne pourra être essayée sur iPhone qu'après publication : en Chrome, les
+  versions 2.7, 3.0, 3.1, 3.2 et 3.3 passent seules en 4.5 (test `tests/maj-anciennes-chrome.js`).
 
 ## Si quelque chose ne va pas
 Note : l'appareil, Safari ou l'icône, portrait ou paysage, ce que tu as touché et ce qui s'est passé.

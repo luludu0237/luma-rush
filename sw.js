@@ -1,7 +1,7 @@
 /* Luma Rush — service worker : tout le jeu est mis en cache à l'installation, puis servi hors ligne.
    À chaque nouvelle version du jeu, changer VERSION (et le ?v= de index.html) pour que les joueurs reçoivent la mise à jour. */
 'use strict';
-const VERSION = 'luma-rush-4.4.1';
+const VERSION = 'luma-rush-4.5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/input-core.js', 'js/controls.js', 'js/profile.js', 'js/data.js', 'js/build.js', 'js/engine.js', 'js/vfx.js', 'js/skins.js', 'js/progress.js', 'js/session.js', 'js/bosses.js', 'js/maps.js', 'js/camera.js', 'js/status.js', 'js/worlds.js', 'js/pixel.js', 'js/battle-hud.js', 'js/transfer.js', 'js/worlds/foret-art.js', 'js/worlds/foret.js', 'js/worlds/volcan-art.js', 'js/worlds/volcan.js', 'js/worlds/glace-art.js', 'js/worlds/glace.js', 'js/worlds/manoir-art.js', 'js/worlds/manoir.js', 'js/decor.js', 'js/art/hero.js', 'js/art/bureau.js', 'js/aventure.js', 'js/aventure-mac.js', 'js/aventure-boss.js', 'js/boss-art.js', 'js/coop.js', 'js/run.js', 'js/battle.js', 'js/lang-en.js', 'js/i18n.js', 'js/config.js', 'js/online.js', 'js/feedback.js', 'js/update.js', 'js/ui.js',
@@ -23,10 +23,14 @@ self.addEventListener('install', e => {
     .then(keys => (keys.some(k => LEGACY.test(k)) ? self.skipWaiting() : undefined)));
 });
 self.addEventListener('message', e => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
+// Les pages 2.7 à 3.3 ne savent pas se recharger seules : une fois la nouvelle version active, on les recharge
+// (la vérification a lieu à l'ouverture du jeu, donc au menu). La sauvegarde (localStorage) n'est jamais touchée ici.
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('luma-rush-') && k !== VERSION).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+    .then(keys => { const legacy = keys.some(k => LEGACY.test(k)); return Promise.all(keys.filter(k => k.startsWith('luma-rush-') && k !== VERSION).map(k => caches.delete(k))).then(() => legacy); })
+    .then(legacy => self.clients.claim().then(() => legacy && self.clients.matchAll({ type: 'window' })
+      // Rechargement lancé SANS être attendu : la page rechargée attend que cette activation soit finie (sinon tout se fige).
+      .then(list => { for (const c of list) if (c.navigate) c.navigate(c.url).catch(() => {}); }))));
 });
 // Cache d'abord (le jeu démarre hors ligne), réseau en secours ; ignoreSearch : les ?v= de index.html pointent vers les mêmes fichiers.
 // On ne lit que le cache de SA version : une version en attente ne doit jamais se mélanger à celle qui tourne.

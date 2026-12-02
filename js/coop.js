@@ -111,6 +111,11 @@
     return link;
   };
 
+  // Serveurs ICE : en ligne, STUN public gratuit (sans compte) pour traverser les box ; TURN seulement s'il est configuré
+  // (LR.CONFIG.coopIce, identifiants temporaires à fournir par un serveur : jamais de clé secrète dans le jeu). En local : aucun.
+  Co.STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+  Co.iceFor = (room, cfg) => ((cfg && cfg.coopIce) || (room && room.online ? Co.STUN : []));
+
   // ───────────── Relais par le serveur de salle (WebSocket) ─────────────
   // Même interface que la liaison directe. Sur un Wi-Fi, il passe là où WebRTC échoue parfois (adresses masquées des
   // téléphones) ; le serveur annonce la présence de l'autre joueur (« _paire ») et se reconnecte seul après une coupure.

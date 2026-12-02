@@ -41,5 +41,6 @@ t('nouveautés : une seule fois par mise à jour importante, jamais d’office �
 });
 t('signature discrète présente sur l’accueil uniquement', () => {
   const html = read('index.html'), hub = html.slice(html.indexOf('<section id="hub"'), html.indexOf('</section>', html.indexOf('<section id="hub"')));
-  assert.ok(hub.includes('@lulu__ptl')); assert.equal(html.split('@lulu__ptl').length, 2);
+  assert.ok(hub.includes('@lulu__ptl')); assert.equal(html.split('>@lulu__ptl<').length, 2);
+  assert.ok(/<a href="https:\/\/www\.instagram\.com\/lulu__ptl\/" target="_blank" rel="noopener noreferrer"/.test(hub), 'lien Instagram cliquable, nouvel onglet');
 });
