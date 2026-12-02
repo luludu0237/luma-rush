@@ -178,6 +178,10 @@
     g.restore();
   };
 
+  // Bout du canon de chaque modèle (unités du modèle : x vers l'avant, y vers le bas) : les tirs partent de là (4.4.1).
+  V.MUZZLE = { blaster: [18, -0.5], smg: [18, -0.8], revolver: [19.5, -2.2], shotgun: [20, -1.5], laser: [19, -1.2], railgun: [25, -0.6], rocket: [21, -0.5], frost: [18, -0.5],
+    voltarc: [17.5, 1.5], disc: [16, -1], mines: [15.5, -1], charge: [18.5, -0.5], quake: [24, 0], prism: [18, -0.3], mortar: [14, -10.5] };
+  V.muzzleOf = (id, size) => { const m = V.MUZZLE[id] || V.MUZZLE.blaster, s = size / 26; return [m[0] * s, m[1] * s]; };
   // Icône de menu : EXACTEMENT le modèle dessiné en jeu (même fonction), centré dans un petit canvas.
   V.drawWeaponIcon = function (g, id, x, y, size, lv = 0, t = 0.4) { g.save(); g.translate(x - size * 0.12, y); V.drawWeapon(g, id, size * 0.82, lv, t, 0.6); g.restore(); };
   V.weaponEl = function (id, size, lv = 0) {
@@ -287,6 +291,29 @@
   V.shieldPop = (x, y) => { E.emit(x, y, 1, { c: '#7df9ff', life: 0.3, size: 50, kind: 2 }); E.emit(x, y, n(10), { c: '#bff9ff', sp: 200, life: 0.35, size: 5, kind: 1 }); };
   // Hypervitesse : images rémanentes derrière le joueur (couleur de la compétence).
   V.hyperTrail = (g, x, y, facing, t) => { for (let i = 1; i <= 3; i++) { g.globalAlpha = 0.25 / i; E.glowAt(g, '#ff9f1c', x - facing * i * 14, y, 26 - i * 4, 1); } g.globalAlpha = 1; if (V.level() > 0 && Math.random() < 0.4) E.emit(x - facing * 10, y + (Math.random() - 0.5) * 30, 1, { c: '#ffd34d', sp: 300, life: 0.2, size: 7, ang: facing > 0 ? Math.PI : 0, spread: 0.1, kind: 1 }); };
+
+  // ───────────── Jetpack visible sur le personnage (4.4.1) ─────────────
+  // Deux réservoirs dans le dos, buses, flammes qui s'allongent avec la poussée, lueur ; une sangle passe devant le buste.
+  // Placé d'après le dos et le cou de chaque personnage (même repère que les tenues des skins) ; le héros est plus grand.
+  const JET_AT = { hero: { back: -11, neck: -50 }, sprite: { back: -12, neck: -32 } };
+  const jetAnchor = id => { const ch = LR.D && LR.D.byId(LR.D.CHARACTERS, id), A = LR.SkinArt && LR.SkinArt.ANCHOR; if (ch && ch.kind === 'hero') return JET_AT.hero; if (ch && ch.kind === 'sprite') return JET_AT.sprite; return (A && A[id]) || (A && A.luma) || { back: -14, neck: -28 }; };
+  V.drawJetpack = function (g, charId, x, y, facing, t, thrust) {
+    const a = jetAnchor(charId), bx = a.back - 5, top = a.neck - 2, h = 19;
+    g.save(); g.translate(x, y); g.scale(facing < 0 ? -1 : 1, 1); g.lineJoin = 'round';
+    for (const dx of [-3.5, 2.5]) {
+      const gr = g.createLinearGradient(bx + dx - 3, 0, bx + dx + 3, 0); gr.addColorStop(0, '#5a6278'); gr.addColorStop(0.5, '#c9d2e8'); gr.addColorStop(1, '#3a4054');
+      g.fillStyle = gr; g.strokeStyle = '#07080c'; g.lineWidth = 1.2; g.beginPath(); g.roundRect ? g.roundRect(bx + dx - 3, top, 6, h, 3) : g.rect(bx + dx - 3, top, 6, h); g.fill(); g.stroke();
+      g.fillStyle = '#ffb13e'; g.fillRect(bx + dx - 3, top + 5, 6, 1.6); // bande
+      g.fillStyle = '#2a2e3c'; g.beginPath(); g.moveTo(bx + dx - 2.4, top + h); g.lineTo(bx + dx + 2.4, top + h); g.lineTo(bx + dx + 3.2, top + h + 3.5); g.lineTo(bx + dx - 3.2, top + h + 3.5); g.closePath(); g.fill(); g.stroke(); // buse
+      const L = (8 + Math.random() * 6) * thrust, fx = bx + dx, fy = top + h + 3.5;
+      g.fillStyle = '#ff6a1f'; g.beginPath(); g.moveTo(fx - 3, fy); g.quadraticCurveTo(fx, fy + L * 1.4, fx + 3, fy); g.fill();
+      g.fillStyle = '#fff1a8'; g.beginPath(); g.moveTo(fx - 1.6, fy); g.quadraticCurveTo(fx, fy + L * 0.8, fx + 1.6, fy); g.fill();
+      g.globalCompositeOperation = 'lighter'; E.glowAt(g, '#ff9f1c', fx, fy + 4, 10 + L, 0.6); g.globalCompositeOperation = 'source-over';
+    }
+    g.restore();
+  };
+  V.jetpackStrap = function (g, charId, x, y, facing) { const a = jetAnchor(charId); g.save(); g.translate(x, y); g.scale(facing < 0 ? -1 : 1, 1); g.strokeStyle = '#3a4054'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.back + 1, a.neck + 1); g.lineTo(a.back + 14, a.neck + 12); g.stroke(); g.strokeStyle = '#ffb13e'; g.lineWidth = 0.8; g.stroke(); g.restore(); };
+  V.jetpackFx = (x, y, facing, dt) => { if (V.level() === 0) return; if (Math.random() < dt * 30) E.emit(x - facing * 14, y, 1, { c: '#ff9f1c', sp: 160, life: 0.3, size: 6, ang: Math.PI / 2, spread: 0.35 }); if (V.level() === 2 && Math.random() < dt * 8) E.emit(x - facing * 14, y + 6, 1, { c: '#5a5468', sp: 40, life: 0.8, size: 10, g: -30, kind: 3 }); };
 
   // ───────────── Luckenson : pare-feu et Rollback ─────────────
   // Pare-feu : fin anneau de code vert ; il se remplit pendant la recharge et brille quand il est prêt.

@@ -1,4 +1,4 @@
-# Luma Rush 4.4 — vérifications sur un vrai iPhone (15 minutes environ)
+# Luma Rush 4.4.1 — vérifications sur un vrai iPhone (15 minutes environ)
 
 Ce que les tests automatiques ne peuvent pas faire : un vrai écran tactile, Safari iOS, l'icône de l'écran d'accueil,
 deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d'écran aide beaucoup).
@@ -43,6 +43,16 @@ deux vrais appareils. Coche chaque ligne et note ce qui ne va pas (une capture d
 - [ ] Tomber à 0 PV : écran « ROLLBACK ! », Luckenson revient ; la mort suivante termine vraiment la partie.
 - [ ] Même chose en RUN : la première chute déclenche le ROLLBACK.
 - [ ] En coop avec Luckenson chez l'ami : son pare-feu et son Rollback marchent aussi.
+
+## 5. Correctifs 4.4.1 (sur Mac et sur iPhone)
+- [ ] Luckenson, en tirant : chaque projectile sort du bout de l'arme, qui pivote vers la cible (essaie 3 armes).
+- [ ] Un ennemi derrière toi : en tirant (J au clavier, ⚔ au tactile), le héros se retourne et le touche ; avec deux ennemis proches, il ne change pas de cible sans arrêt.
+- [ ] Depuis une plateforme haute, un ennemi juste en dessous est touché.
+- [ ] Saut : jambes repliées en montant, tendues en tombant ; atterrissage sans à-coup.
+- [ ] Bonus jetpack (BATTLE et RUN) : le jetpack se voit dans le dos du personnage, avec sa flamme, pour plusieurs personnages.
+- [ ] RUN avec Luckenson : la glissade le montre accroupi et penché en avant.
+- [ ] Réglages → « Visée automatique » décoché : le héros ne se retourne plus seul.
+- [ ] Écran NOUVEAUTÉS : « Correctifs 4.4.1 », « Version 4.4 », « Version 4.3 », puis « Versions précédentes » repliées.
 
 ## Si quelque chose ne va pas
 Note : l'appareil, Safari ou l'icône, portrait ou paysage, ce que tu as touché et ce qui s'est passé.

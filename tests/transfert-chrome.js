@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { serve, launch, available, sleep } = require('./chrome.js');
 if (!available()) { console.log('Non exécuté : Google Chrome absent.'); process.exit(2); }
+const LR_GROUPS = require('../js/data.js').NEWS_GROUPS.length + 1; // un titre par version + « Versions précédentes » (4.4.1)
 const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-transfert-'));
 const $ = id => `document.getElementById('${id}')`, step = s => console.log('  ✓ ' + s);
 
@@ -99,7 +100,7 @@ const $ = id => `document.getElementById('${id}')`, step = s => console.log('  �
       const n = await B.run(`const root = ${$('news')}; const wide = [...root.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).length;
         const art = ${$('newsArt')}, px = art.getContext('2d').getImageData(0, 0, art.width, art.height).data; let drawn = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) drawn++;
         const ok = ${$('newsOk')}.getBoundingClientRect(); return { titre: root.querySelector('h2').textContent, sous: root.querySelector('.news-hero p').textContent, cartes: root.querySelectorAll('.news-card').length, attendu: LR.D.NEWS.length, groupes: root.querySelectorAll('.news-group').length, debordement: wide, illustration: drawn, bouton: ${$('newsOk')}.textContent, visible: ok.top >= 0 && ok.bottom <= innerHeight + 1, defile: root.scrollHeight > root.clientHeight };`);
-      assert.deepEqual([n.titre, n.sous, n.bouton, n.cartes, n.groupes, n.debordement, n.visible], ['Bienvenue dans Luma Rush !', 'Voici les nouveautés !', 'C’est parti !', n.attendu, 5, 0, true], `${w}x${h} ${JSON.stringify(n)}`);
+      assert.deepEqual([n.titre, n.sous, n.bouton, n.cartes, n.groupes, n.debordement, n.visible], ['Bienvenue dans Luma Rush !', 'Voici les nouveautés !', 'C’est parti !', n.attendu, LR_GROUPS, 0, true], `${w}x${h} ${JSON.stringify(n)}`);
       assert.ok(n.illustration > 3000, 'illustration dessinée');
       await B.shot(path.join(SHOTS, `bienvenue-${w}x${h}.png`));
       await B.run(`const r = ${$('news')}; r.scrollTop = r.scrollHeight; await new Promise(x => setTimeout(x, 300)); return 1;`); await B.shot(path.join(SHOTS, `bienvenue-${w}x${h}-fin.png`));

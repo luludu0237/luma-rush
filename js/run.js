@@ -758,8 +758,9 @@
     const pose = { st, slideK: PL.slideK, crouch: st === 'slide', t: E.clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, blink: PL.blink > 0, ant: PL.ant, spin: PL.spin, alpha: 1, facing: 1 };
     if (R.power.hyper > 0) for (let i = 3; i >= 1; i--) { pose.alpha = 0.36 / i; E.drawChar(g, charId(), PX - i * 16, y, pose, pal); }
     pose.alpha = R.grace > 0 && Math.floor(E.clock * 18) % 2 ? 0.35 : 1;
+    if (PL.jet > 0 && LR.VFX && !PL.dead) { LR.VFX.drawJetpack(g, charId(), PX, y, 1, E.clock, 0.9); LR.VFX.jetpackFx(PX, y - 22, 1, 1 / 60); } // jetpack dans le dos
     E.drawChar(g, charId(), PX, y, pose, pal);
-    if (PL.jet > 0) { glowAt(g, HZ2, PX - 8, y + 4, 18, 0.9); }
+    if (PL.jet > 0 && LR.VFX && !PL.dead) LR.VFX.jetpackStrap(g, charId(), PX, y, 1);
     const cy = y - (PL.sliding ? 12 : 24);
     if (R.power.shield || R.skShield > 0) {
       const r = 34 + Math.sin(E.clock * 6) * 1.5, c = R.skShield > 0 ? '#7df9ff' : POW.shield.color;

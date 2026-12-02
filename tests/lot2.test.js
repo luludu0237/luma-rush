@@ -72,11 +72,11 @@ t('service worker : ne sert jamais un fichier du cache d’une autre version', a
   const w = worker(['luma-rush-9.9']);
   w.stores.get('luma-rush-9.9').set(w.key('js/ui.js'), 'version-en-attente');
   await w.run('install');
-  assert.equal(await w.ask('js/ui.js?v=3.4'), 'luma-rush-' + L.VERSION.slice(0, 3));
+  assert.equal(await w.ask('js/ui.js?v=3.4'), 'luma-rush-' + L.VERSION.replace(/\.0$/, ''));
 });
 
 t('versions cohérentes : jeu, cache, adresses de index.html et fichiers mis en cache', () => {
-  const short = L.VERSION.slice(0, 3), html = read('index.html'), sw = read('sw.js');
+  const short = L.VERSION.replace(/\.0$/, ''), html = read('index.html'), sw = read('sw.js');
   assert.ok(sw.includes(`'luma-rush-${short}'`));
   for (const m of html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)) { assert.ok(m[1].endsWith('?v=' + short), m[1]); assert.ok(sw.includes(`'${m[1].split('?')[0]}'`), 'hors cache : ' + m[1]); }
   assert.equal((html.match(/serviceWorker/g) || []).length, 0, 'un seul enregistrement, dans js/update.js');

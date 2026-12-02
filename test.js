@@ -321,7 +321,7 @@ t('PWA : le vrai service worker installe, remplace l’ancien cache et démarre 
   vm.runInNewContext(fs.readFileSync('sw.js', 'utf8'), { self, caches, URL, Request: function (url, o) { return { url, cache: o && o.cache }; }, Response: { error: () => 'erreur' }, fetch: async () => { throw new Error('hors ligne'); } });
   const wait = ev => new Promise((res, rej) => handlers[ev]({ waitUntil: p => p.then(res, rej) }));
   await wait('install'); await wait('activate');
-  assert.deepEqual([...stores.keys()].sort(), ['autre-site', 'luma-rush-' + L.VERSION.slice(0, 3)]);
+  assert.deepEqual([...stores.keys()].sort(), ['autre-site', 'luma-rush-' + L.VERSION.replace(/\.0$/, '')]);
   const ask = (path, mode = 'no-cors') => new Promise(res => handlers.fetch({ request: { method: 'GET', url: 'http://x/' + path, mode }, respondWith: p => res(p) }));
   assert.equal(await ask('js/controls.js?v=2.8'), 'cache:js/controls.js');
   assert.equal(await ask('', 'navigate'), 'cache:index.html');

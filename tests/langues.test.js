@@ -10,7 +10,7 @@ const tr = makeTranslator(LANG);
 // Noms propres et mots identiques dans les deux langues.
 const SAME = new Set(['Français', 'Luma', 'Pixel', 'Striker', 'Bastion', 'Kael', 'Volt', 'Nova', 'Ossian', 'Nocturne', 'Spectre', 'Original', 'Cyberpunk', 'Aurum', '8-bit', 'Secret', 'Secrets', 'Stickman', 'Boss', 'Jetpack', 'Laser', 'Railgun', 'Station',
   'Solaris', 'Supernova', 'Collection', 'Marathon', 'Rare', 'Kamikaze', 'Scarabot', 'Nature', 'Excalumen', 'LUMA', 'RUSH', 'Luma Rush', '@lulu__ptl', 'RUN MODE', 'BATTLE MODE', 'EASY MODE', 'RUN', 'BATTLE', 'MENU', 'PAUSE', 'GAME OVER',
-  'Combat', '· score', 'Arsenal', 'Tempo', 'Glacier', 'mini-boss', 'MISSIONS', 'COLLECTION', 'Audio', 'Volume', 'Records', 'POINTS', 'Vibrations', 'Confirmation', 'Pause', 'Skins', 'AUTO', 'Joystick', 'PHASE 2', 'COOP', 'Luckenson']);
+  'Combat', '· score', 'Arsenal', 'Tempo', 'Glacier', 'mini-boss', 'MISSIONS', 'COLLECTION', 'Audio', 'Volume', 'Records', 'POINTS', 'Vibrations', 'Confirmation', 'Pause', 'Skins', 'AUTO', 'Joystick', 'PHASE 2', 'COOP', 'Luckenson', 'Version 4.4', 'Version 4.3', 'Version 4.2', 'Version 4.1', 'Version 4.0']);
 const translated = s => SAME.has(s) || tr(s) !== s;
 
 t('catalogue entier traduit : personnages, objets, boss, succès, titres, indices, missions, nouveautés', () => {

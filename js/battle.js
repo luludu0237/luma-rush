@@ -190,7 +190,7 @@
       // En vol, le joystick pilote réellement dans toutes les directions.
       const tv = Math.abs(input.ay) > 0.2 ? -input.ay * 300 : PL.held ? 260 : input.down ? -260 : 0; PL.vy += (tv - PL.vy) * Math.min(1, dt * 6);
       PL.alt = clamp(PL.alt + PL.vy * dt, 0, E.GY - 30);
-      if (Math.random() < dt * 40) E.emit(PL.x - PL.facing * 6, E.GY - PL.alt + 2, 1, { c: HZ2, sp: 200, life: 0.3, size: 8, ang: Math.PI / 2, spread: 0.3 });
+      if (LR.VFX) LR.VFX.jetpackFx(PL.x, E.GY - PL.alt - 22, PL.facing, dt); else if (Math.random() < dt * 40) E.emit(PL.x - PL.facing * 6, E.GY - PL.alt + 2, 1, { c: HZ2, sp: 200, life: 0.3, size: 8, ang: Math.PI / 2, spread: 0.3 });
     } else {
       if (PL.buf > 0) {
         if (PL.onGround || PL.coyote > 0) { PL.coyote = 0; jump(JUMP_V, false); }
@@ -227,24 +227,54 @@
   // ───────────── Attaques ─────────────
   const dmgMul = () => G.mods.dmg * G.boost.dmg * Status.mods(PL.fx).dmg;
   const crit = () => (Math.random() < G.boost.crit ? 2 : 1);
-  // Visée assistée (commandes tactiles) : si personne n'est devant, le héros se retourne vers l'ennemi visible derrière lui.
+  // Visée automatique (clavier et tactile, 4.4.1) : cible la plus proche, même derrière, verrouillée tant qu'aucune autre n'est nettement plus proche.
   // On peut donc s'éloigner d'un ennemi tout en le visant. Au clavier, rien ne change.
   // Visée assistée : réglage de l'appareil du joueur (pour l'allié de la coop, celui de l'appareil de l'ami).
-  const assisted = () => (PL && PL.ally ? !!PL.assist : E.touchMode === 'battle' && !(save().opts && save().opts.assist === false));
-  function assistFacing() {
-    if (!assisted()) return;
-    const reach = melee() ? 120 : 460;
-    let front = Infinity, back = Infinity;
-    const see = (x, a) => {
-      const dx = (x - PL.x) * PL.facing, d = Math.hypot(x - PL.x, a - PL.alt - 26);
-      if (d > reach || !onScreen(x, 0)) return;
-      if (dx > -10) front = Math.min(front, d); else back = Math.min(back, d);
-    };
-    for (const e of W.enemies) if (!e.dead && !(e.portal && e.born > 0)) see(e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
-    if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); see(c.x, c.a); }
-    // Personne devant, ou un ennemi derrière bien plus pressant : demi-tour.
-    if (back < Infinity && (front === Infinity || (back < 90 && front > back * 2))) { PL.facing = -PL.facing; PL.aimT = 0.28; }
+  // 4.4.1 : visée automatique au clavier comme au tactile (réglage « Visée automatique », activé par défaut).
+  const assisted = () => (PL && PL.ally ? !!PL.assist : !(save().opts && save().opts.assist === false));
+  // Cible verrouillée : l'ennemi visible le plus proche à portée, devant OU derrière (léger avantage à celui de devant).
+  // On la garde tant qu'elle reste valable, sauf si un autre ennemi devient nettement plus proche : pas de cible qui saute sans cesse.
+  const AIM = { reach: 560, meleeReach: 140, keep: 1.15, swap: 0.6, behind: 1.15, stuck: 1.5 };
+  function pickTarget() {
+    const reach = melee() ? AIM.meleeReach : AIM.reach, list = [];
+    const add = (o, x, a) => { const d = Math.hypot(x - PL.x, a - PL.alt - 26); if (d < reach * AIM.keep && onScreen(x, 0)) list.push({ o, x, a, d, s: d * ((x - PL.x) * PL.facing < -10 ? AIM.behind : 1) }); };
+    for (const e of W.enemies) if (!e.dead && !(e.portal && e.born > 0) && e.type !== 'goldbat') add(e, e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
+    if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); add(W.boss, c.x, c.a); }
+    // Une cible tenue sous le feu sans être touchée (cachée, invulnérable, hors ligne de tir) est laissée de côté 2 s.
+    if (W.t - (PL.shotAt || -9) > 0.6) PL.tgtAt = W.t; // nouvel engagement
+    PL.shotAt = W.t;
+    let cur = PL.tgt && list.find(c => c.o === PL.tgt);
+    if (cur && W.t - Math.max(PL.tgtAt || 0, cur.o.lastHit || 0) > AIM.stuck) { PL.skip = cur.o; PL.skipEnd = W.t + 2; cur = null; }
+    const pool = list.filter(c => c.d < reach && !(c.o === PL.skip && W.t < PL.skipEnd)), best = (pool.length ? pool : list.filter(c => c.d < reach)).sort((p, q) => p.s - q.s)[0];
+    const pick = cur && !(best && best.o !== cur.o && best.d < cur.d * AIM.swap) ? cur : best || null;
+    if ((pick && pick.o) !== PL.tgt) PL.tgtAt = W.t;
+    PL.tgt = pick ? pick.o : null;
+    return pick;
   }
+  Bt.target = () => (PL && PL.tgt) || null;
+  // Au moment de tirer : se tourner vers la cible (même derrière) ; le regard reste tenu le temps du tir.
+  function assistFacing() {
+    if (!assisted()) { PL.tgt = null; return null; }
+    const t = pickTarget(); if (!t) return null;
+    const dir = Math.sign(t.x - PL.x); if (dir && Math.abs(t.x - PL.x) > 6 && dir !== PL.facing) PL.facing = dir;
+    PL.aimT = 0.28; return t;
+  }
+  // Bout du canon, là où l'arme est dessinée (le héros la tient plus haut) : les tirs en sortent visuellement.
+  const gripOf = () => ((W.director && W.director.hero && LR.Hero) || (G.mods.ch && G.mods.ch.kind === 'hero') ? heroGrip('attack', 0, 0) : { x: 15, y: 20, s: 22 });
+  // Bout du canon, l'arme pivotée de `ang` autour de la poignée (ang > 0 : vers le haut), comme elle est dessinée.
+  function muzzle(ang = 0) {
+    if (melee()) return { x: PL.x, a: PL.alt + 26 };
+    const hp = gripOf(), m = LR.VFX ? LR.VFX.muzzleOf(W.weapon.id, hp.s + 6) : [18, 0], c = Math.cos(ang), s = Math.sin(ang);
+    return { x: PL.x + PL.facing * (hp.x + m[0] * c + m[1] * s), a: PL.alt + hp.y + m[0] * s - m[1] * c };
+  }
+  // Angle de l'arme vers la cible, mesuré depuis la poignée : jusqu'à 55° vers le haut, et un peu au-delà de la verticale
+  // vers le bas (un ennemi juste sous les pieds, en contrebas d'une plateforme, est atteint).
+  function aimFromGrip(t) {
+    const hp = gripOf(), dx = (t.x - PL.x - PL.facing * hp.x) * PL.facing, da = t.a - PL.alt - hp.y;
+    if (Math.abs(t.x - PL.x) < 24 && da > -60) return 0; // ennemi au contact : tir droit (le trajet part du corps et le touche), pas dans le sol
+    return clamp(Math.atan2(da, dx), -1.75, 0.96);
+  }
+  Bt.muzzle = () => muzzle(PL.aimAng || 0);
   // Canon à charge : la charge monte tant que l'attaque est tenue (la cadence l'accélère), le tir part au relâchement.
   function chargeTick(dt) {
     if (PL.dead) { PL.chg = 0; return; }
@@ -264,7 +294,9 @@
   function attack() {
     if (PL.atkCd > 0 || PL.dead) return;
     PL.atkBuf = 0;
-    assistFacing();
+    const tgt = assistFacing(), ang = tgt && !melee() ? aimFromGrip(tgt) : null;
+    PL.aimAng = ang; PL.aimFrom = muzzle(ang || 0); PL.aimAt = tgt;
+    if (ang !== null) { PL.aimRot = ang; PL.aimHold = 0.35; }
     const rateK = G.boost.rate * (G.mods.rate || 1) * (W.ammo > 0 ? 1.6 : 1);
     if (melee()) {
       PL.combo = PL.comboT > 0 ? (PL.combo + 1) % 3 : 0; PL.comboT = 0.7;
@@ -279,7 +311,10 @@
       const aimA = aimAngle(), air = w.quake && aimA > 0.35, n = w.pellets || 1, aim = w.quake && !air ? 0 : aimA, k = w.charge ? PL.chg || 0 : 0;
       for (let i = 0; i < n; i++) {
         const a = aim + (n > 1 ? (i / (n - 1) - 0.5) * w.spread : 0) + (w.spread && n === 1 ? rand(-w.spread, w.spread) : 0);
-        const shot = { x: PL.x + PL.facing * 4, a: PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
+        const mz = PL.aimFrom || muzzle();
+        // Le tir part du bout du canon ; sa première image est tracée depuis le centre du corps (sx, sa) : un ennemi collé au joueur est toujours touché.
+        const close = PL.aimAt && Math.abs(PL.aimAt.x - PL.x) < 24 && Math.abs(PL.aimAt.a - PL.alt - 26) < 40; // cible au contact : le trajet part du corps à sa hauteur (petit ennemi collé)
+        const shot = { x: mz.x, a: mz.a, sx: close ? PL.x - PL.facing * 6 : PL.x + PL.facing * 4, sa: close ? PL.aimAt.a : PL.alt + 26, vx: Math.cos(a) * w.speed * PL.facing, va: Math.sin(a) * w.speed, dmg: w.dmg * dmgMul() * (m.weaponDmg || 1) * crit(), pierce: w.pierce || 0, splash: (w.splash || 0) * (m.splashK || 1), life: 1.2, hit: new Set(), // part du centre : touche aussi un ennemi au contact
           kind: w.shot || w.id, col: w.col || (LR.VFX ? LR.VFX.col(w.id) : null), lv: wlv(), t: 0, chain: w.chain ? w.chain + (m.chainBonus || 0) : 0, slow: w.slow ? w.slow + (m.slowBonus || 0) : 0, boomer: w.boomer || 0, back: false, g: 0 };
         if (w.lob) Object.assign(shot, lobShot(w), { g: w.lob, life: 2.2 });
         if (w.charge) Object.assign(shot, { dmg: shot.dmg * (1 + 3.5 * k), pierce: k >= 1 ? 99 : 0, big: k });
@@ -287,7 +322,7 @@
         if (w.focus) shot.focus = 1;
         if (w.boomer) shot.life = 2.4;
         W.bullets.push(shot);
-        if (i === 0 && LR.VFX) LR.VFX.muzzle(w.id, PL.x + PL.facing * 20, E.GY - PL.alt - 28, PL.facing, shot.lv);
+        if (i === 0 && LR.VFX) LR.VFX.muzzle(w.id, mz.x, E.GY - mz.a, PL.facing, shot.lv);
       }
       PL.recoil = w.charge ? 0.1 + 0.2 * k : 0.1;
       E.sfx(w.lob ? 'dash' : w.chain ? 'laser' : w.charge ? (k >= 1 ? 'chargeShot' : 'shoot') : w.quake ? 'quake' : w.focus ? 'prism' : 'shoot');
@@ -317,6 +352,8 @@
   }
   // Visée assistée : vise la cible la plus proche devant soi, jusqu'à 55° vers le haut et à la verticale vers le bas.
   function aimAngle() {
+    // Cible verrouillée : angle exact depuis le bout du canon (le regard est déjà tourné vers elle).
+    if (PL.aimAng != null) return PL.aimAng;
     let best = null, bd = 700;
     const consider = (x, a) => { const dx = (x - PL.x) * PL.facing, d = Math.hypot(dx, a - PL.alt - 26); if (dx > -10 && d < bd) { bd = d; best = [Math.max(1, dx), a - PL.alt - 26]; } };
     for (const e of W.enemies) if (!e.dead && onScreen(e.x)) consider(e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
@@ -329,9 +366,10 @@
     const consider = (x, a) => { const dx = (x - PL.x) * PL.facing, d = Math.hypot(dx, a - PL.alt - 26); if (dx > -10 && d < bd) { bd = d; best = [x, a]; } };
     for (const e of W.enemies) if (!e.dead && onScreen(e.x)) consider(e.x, e.alt + (e.def.fly ? 0 : e.h / 2));
     if (W.boss && W.boss.state === 'fight') { const c = B.center(W.boss); consider(c.x, c.a); }
+    if (PL.aimAt) { best = [PL.aimAt.x, PL.aimAt.a]; bd = Math.hypot(PL.aimAt.x - PL.x, PL.aimAt.a - PL.alt - 26); } // cible verrouillée (même derrière)
     if (!best) return { vx: PL.facing * w.speed * 0.8, va: 320 };
-    const T = clamp(bd / w.speed, 0.4, 0.85);
-    return { vx: (best[0] - PL.x - PL.facing * 4) / T, va: (best[1] - PL.alt - 26 + 0.5 * w.lob * T * T) / T };
+    const T = clamp(bd / w.speed, 0.4, 0.85), o = PL.aimFrom || { x: PL.x + PL.facing * 4, a: PL.alt + 26 }; // départ : le bout du canon
+    return { vx: (best[0] - o.x) / T, va: (best[1] - o.a + 0.5 * w.lob * T * T) / T };
   }
   // Foudre : rebondit de proche en proche sur les ennemis pas encore touchés par ce tir.
   function chainFrom(shot, from) {
@@ -375,13 +413,15 @@
       }
     }
     if (b.g) b.va -= b.g * dt;
-    const px = b.x, pa = b.a; // trajet de l'image : un tir rapide ne traverse plus un ennemi sans le toucher
+    const px = b.sx != null ? b.sx : b.x, pa = b.sa != null ? b.sa : b.a; // trajet de l'image : un tir rapide ne traverse plus un ennemi sans le toucher
+    b.sx = b.sa = null;
     b.x += b.vx * dt; b.a += b.va * dt;
     const x0 = Math.min(px, b.x), x1 = Math.max(px, b.x), a0 = Math.min(pa, b.a), a1 = Math.max(pa, b.a);
     const crosses = r => x1 > r.x && x0 < r.x + r.w && a1 > r.y && a0 < r.y + r.h;
     if (b.g && b.a <= 6) { blast(b.x, 8, b.splash, b.dmg * 0.8, null, b.col); if (W.boss && W.boss.state === 'fight' && Math.hypot(W.boss.x - b.x, B.center(W.boss).a - 8) < b.splash) hitBoss(b.dmg * 0.8); return true; }
     if (b.life <= 0) return true;
-    if (!b.boomer && !b.g && (!onScreen(b.x, 20) || b.a < 0)) return true;
+    // Sorti de l'écran ou arrivé au sol : on vérifie quand même ce que le trajet de cette image a touché (tir vers le bas, ennemi au contact).
+    const gone = !b.boomer && !b.g && (!onScreen(b.x, 20) || b.a < 0);
     for (const e of W.enemies) {
       if (e.dead || b.hit.has(e)) continue;
       if (!crosses(ebox(e))) continue;
@@ -400,7 +440,7 @@
       const bb = B.box(W.boss);
       if (crosses(bb)) { if (LR.VFX) LR.VFX.impact(b, b.x, E.GY - b.a); hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
     }
-    return false;
+    return gone;
   }
 
   function slashTick(dt) {
@@ -414,6 +454,7 @@
   }
   function hitBoss(n) {
     const b = W.boss; if (!b) return;
+    b.lastHit = W.t;
     E.floatText(Math.round(n), b.x + rand(-20, 20), E.GY - b.alt - 30, '#ffffff', 15); E.sfx('hit');
     if (b.state === 'fight') LR.Build.logDeal(W.log, n);
     if (B.damage(b, n)) bossDefeated();
@@ -477,6 +518,7 @@
   const ebox = e => ({ x: e.x - e.w / 2, y: e.alt + (e.def.fly ? -e.h / 2 : 0), w: e.w, h: e.h });
   function hurtEnemy(e, n, dir) {
     if (e.dead) return;
+    e.lastHit = W.t; // la visée sait que sa cible est touchable
     if (e.guard && e.def.armor) n *= e.def.armor; // carapace fermée (Obsidien), pierre (Gargouille)
     if (e.def.front && dir === -e.facing) n *= e.def.front; // bouclier tourné vers le coup (Armure hantée)
     LR.Build.logDeal(W.log, Math.min(n, e.hp)); if (e.hitAt === undefined) e.hitAt = W.t; e.hp -= n; e.hitT = 0.12;
@@ -997,7 +1039,7 @@
   }
   // Commandes de l'ami, côté ami : ce qui part vers l'hôte.
   const netOut = { jp: 0, dp: 0, jh: false, dn: false, sn: 0, sk: null, sd: 0 };
-  Bt.netInput = () => ({ t: 'in', as: E.touchMode === 'battle' && !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd });
+  Bt.netInput = () => ({ t: 'in', as: !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd });
   // Côté hôte : les commandes reçues pilotent le personnage de l'allié (appuis comptés : un saut n'est jamais perdu).
   Bt.applyAllyInput = function (ally, m) {
     if (!ally || !m) return;
@@ -1019,7 +1061,7 @@
     if (W.freeze > 0) { W.freeze -= dt; return; }
     W.t += dt; E.bgX += 18 * dt;
     if (W.streakT > 0) W.streakT -= dt;
-    for (const p of PLS) { if (p.recoil > 0) p.recoil -= dt; if (p.dead) p.deadT += dt; }
+    for (const p of PLS) { if (p.recoil > 0) p.recoil -= dt; if (p.dead) p.deadT += dt; if (p.aimHold > 0) p.aimHold -= dt; else if (p.aimRot) p.aimRot *= Math.exp(-dt * 10); } // l'arme revient à l'horizontale après le tir
     if (!living().length) { E.stepFx(dt, 0); return; } // tout le monde est à terre : la partie s'arrête
     G.step(dt);
     if (W.director) { if (W.director.update) W.director.update(dt, API); } // l'Aventure remplace les vagues
@@ -1361,11 +1403,11 @@
   };
   Bt.heroGrip = heroGrip;
   function drawHero(g, pose, y, clock) {
-    const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(clock * 2) % 2);
+    const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' ? 'walk0' : st === 'fall' ? 'walk2' : 'idle' + (Math.floor(clock * 2) % 2);
     const P = LR.Pixel, img = P.image('heros:' + name, () => LR.Hero.body(name));
     g.save(); g.globalAlpha *= pose.alpha == null ? 1 : pose.alpha;
-    const sk = st === 'slide' ? Math.min(1, pose.slideK || 1) : 0; // glissade du héros : buste penché en arrière, plus bas
-    P.draw(g, img, PL.x - PL.facing * 6 * sk, y + 3, 1.15, { flip: PL.facing < 0, rot: -0.36 * sk * PL.facing, sx: 1 + (pose.squash || 0) * 0.1 + 0.1 * sk, sy: 1 - (pose.squash || 0) * 0.1 - 0.3 * sk });
+    const T = E.heroPose(pose); // même posture que le personnage Luckenson (glissade, saut, chute, atterrissage)
+    P.draw(g, img, PL.x + PL.facing * T.dx, y + 3, 1.15, { flip: PL.facing < 0, rot: T.rot * PL.facing, sx: T.sx, sy: T.sy });
     g.restore();
   }
   // Coop : le partenaire, tel que son appareil l'envoie (position, regard, pose), avec son pseudo.
@@ -1388,12 +1430,14 @@
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.dashT > 0 || (PL.slideK || 0) > 0.45 ? 'slide' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
     const pose = { st, slideK: PL.slideK || 0, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
     // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
-    const hero = W.director && W.director.hero && LR.Hero;
+    const hero = W.director && W.director.hero && LR.Hero, jetId = hero ? 'luckenson' : G.charId;
+    if (PL.jet > 0 && LR.VFX && !PL.dead) LR.VFX.drawJetpack(g, jetId, PL.x, y, PL.facing, clock, Math.min(1, 0.6 + Math.max(0, PL.vy) / 500)); // jetpack dans le dos
     if (hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
+    if (PL.jet > 0 && LR.VFX && !PL.dead) LR.VFX.jetpackStrap(g, jetId, PL.x, y, PL.facing);
     // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
     if (!melee() && !PL.dead && st !== 'slide') {
       const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0, hp = hero || (G.mods.ch && G.mods.ch.kind === 'hero') ? heroGrip(st, clock, PL.runT) : { x: 15, y: 20, r: 0, s: 22 };
-      g.save(); g.translate(PL.x + PL.facing * (hp.x - kick), y - hp.y); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03);
+      g.save(); g.translate(PL.x + PL.facing * (hp.x - kick), y - hp.y); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03 - clamp(PL.aimRot || 0, -1.75, 0.96)); // l'arme pointe vers la cible
       if (w.col) glowAt(g, w.col, 0, 0, 14, 0.6);
       if (LR.VFX) LR.VFX.drawWeapon(g, w.id, hp.s + 6, wlv(), clock, PL.chg || 0); else E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, hp.s);
       if (hp.hand) { g.fillStyle = '#6a4030'; g.beginPath(); g.arc(-hp.s * 0.18, hp.s * 0.2, 2.6, 0, Math.PI * 2); g.fill(); } // la main du héros sur la poignée
@@ -1403,7 +1447,6 @@
     if (W.shield > 0) { if (LR.VFX) LR.VFX.drawShield(g, PL.x, cy, W.shield, clock); else { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); } }
     if (G.mods.firewall && LR.VFX) LR.VFX.drawFirewall(g, PL.x, cy, PL.fwT > 0 ? 1 - PL.fwT / G.mods.firewall : 1, clock);
     if (W.hyper > 0) { glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5); if (LR.VFX) LR.VFX.hyperTrail(g, PL.x, cy, PL.facing, clock); }
-    if (PL.jet > 0) glowAt(g, HZ2, PL.x - PL.facing * 6, y + 4, 18, 0.9);
     if (W.drone > 0 || G.mods.permaDrone) {
       const x = PL.x - PL.facing * 20, dy = y - 64 + Math.sin(clock * 4) * 4;
       glowAt(g, '#3ef2ff', x, dy, 18, W.drone > 0 ? 0.8 : 0.4); g.fillStyle = M2; g.beginPath(); g.ellipse(x, dy, 11, 6, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#3ef2ff'; g.lineWidth = 1.5; g.stroke();

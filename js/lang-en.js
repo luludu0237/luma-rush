@@ -2,7 +2,22 @@
    PAIRS : « français|english », une paire par ligne. PATTERNS : textes avec des valeurs variables. */
 'use strict';
 (function (root) {
-const PAIRS = `
+const PAIRS = `Correctifs 4.4.1|4.4.1 fixes
+Versions précédentes|Earlier versions
+Tirs depuis le canon|Shots from the barrel
+Chaque projectile part du bout de l’arme, qui pivote vers la cible : de Luckenson à tous les personnages à distance.|Every projectile leaves the tip of the weapon, which turns toward the target: from Luckenson to every ranged character.
+Visée automatique|Automatic aim
+Au clavier comme au tactile : le héros vise l’ennemi le plus proche, même derrière lui, et garde sa cible au lieu d’hésiter entre deux.|With keyboard or touch: your hero aims at the nearest enemy, even behind, and keeps that target instead of hesitating between two.
+Saut et jetpack|Jump and jetpack
+Une vraie pose de saut et de chute. Le jetpack se voit enfin dans le dos de chaque personnage, avec sa flamme.|A real jump and fall pose. The jetpack now shows on every character’s back, with its flame.
+Glissade de Luckenson|Luckenson’s slide
+En RUN, Luckenson se baisse et glisse en avant, sans à-coups.|In RUN, Luckenson crouches and slides forward smoothly.
+15 armes redessinées|15 redesigned weapons
+Un dessin plus détaillé pour chaque arme, identique dans les menus et en combat, avec la maîtrise visible.|A more detailed drawing for each weapon, identical in menus and in combat, with mastery visible.
+PARE-FEU : un coup bloqué toutes les 15 s. ROLLBACK : une seconde vie, une fois par partie, en BATTLE comme en RUN.|FIREWALL: one hit blocked every 15 s. ROLLBACK: a second life, once per game, in BATTLE and RUN.
+Esquive et glissade|Dodge and slide
+Le personnage se couche vraiment, avec poussière et traînée ; la zone de collision ne change pas.|Your character really drops low, with dust and a trail; the hitbox does not change.
+
 Armes redessinées|Weapons redrawn
 Les 15 armes ont un dessin plus détaillé, identique dans les menus et au combat. Esquive et glissade : le personnage se couche vraiment.|All 15 weapons have more detailed art, identical in menus and in combat. Dodge and slide: the character really drops low.
 Luckenson, le créateur|Luckenson, the creator
@@ -1590,9 +1605,9 @@ Le jeu est ouvert dans un autre onglet : ferme-le puis recommence.|The game is o
 Impossible de créer la copie de secours (stockage plein ou bloqué) : rien n’a été modifié.|Could not create the backup copy (storage full or blocked): nothing was changed.
 La sauvegarde n’a pas pu être vérifiée après écriture : ta progression précédente a été remise.|The save could not be checked after writing: your previous progress was restored.
 Aucune copie à restaurer.|No copy to restore.
-Visée assistée au tactile|Assisted aim on touch
+Visée automatique|Automatic aim
 Joystick flottant|Floating joystick
-Visée assistée : en BATTLE tactile, le héros se retourne pour tirer si aucun ennemi n’est devant lui. Joystick flottant : il se place sous ton pouce, dans la partie basse gauche de l’écran.|Assisted aim: in touch BATTLE, your hero turns to shoot when no enemy is ahead. Floating joystick: it moves under your thumb, in the lower left part of the screen.
+Visée automatique : en BATTLE, au clavier comme au tactile, le héros vise l’ennemi le plus proche, même derrière lui, et garde sa cible. Joystick flottant : il se place sous ton pouce, dans la partie basse gauche de l’écran.|Automatic aim: in BATTLE, with keyboard or touch, your hero aims at the nearest enemy, even behind, and keeps that target. Floating joystick: it moves under your thumb, in the lower left part of the screen.
 GARDIEN DES RACINES|ROOT GUARDIAN
 Cœur de la forêt|Heart of the forest
 La forêt l’a fait pousser pour garder ce que la faille voulait lui voler.|The forest grew it to guard what the rift wanted to steal.

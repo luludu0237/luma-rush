@@ -11,7 +11,7 @@ const dir = n => { const d = path.join(tmp, n); fs.mkdirSync(d, { recursive: tru
 const published = dir('publie'), work = dir('travail'), future = dir('suivante');
 execSync(`git archive main | tar -x -C "${published}"`, { cwd: ROOT });
 for (const d of [work, future]) for (const n of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'assets', 'icons']) fs.cpSync(path.join(ROOT, n), path.join(d, n), { recursive: true });
-const NEW = require('../js/data.js').VERSION, SHORT = NEW.slice(0, 3);
+const NEW = require('../js/data.js').VERSION, SHORT = NEW.replace(/\.0$/, ''); // 4.4.0 → 4.4, 4.4.1 → 4.4.1 : un correctif change aussi le cache
 // Version « suivante » fictive, pour vérifier la mise à jour d'après.
 const edit = (f, a, b) => { const p = path.join(future, f), s = fs.readFileSync(p, 'utf8'); assert.ok(s.includes(a), f + ' : ' + a); fs.writeFileSync(p, s.split(a).join(b)); };
 edit('sw.js', `'luma-rush-${SHORT}'`, "'luma-rush-9.9'"); edit('js/data.js', `const VERSION = '${NEW}';`, "const VERSION = '9.9.0';"); edit('js/data.js', "const NEWS_ID = '", "const NEWS_ID = '9.9-"); // une mise à jour importante edit('index.html', `?v=${SHORT}`, '?v=9.9');
@@ -54,7 +54,8 @@ const cachesNow = "return (await caches.keys()).filter(k => k.startsWith('luma-r
     // 3. Parcours de l'ancien joueur : nouveautés, pseudo, menu.
     const on = id => `document.getElementById('${id}').classList.contains('on')`;
     await c.until(on('news'), 'page des nouveautés');
-    assert.deepEqual(await c.run("return [document.querySelectorAll('#newsList .news-card').length, document.querySelectorAll('#newsList .news-group').length, document.querySelector('#news h2').textContent, document.getElementById('newsOk').textContent];"), [await c.run('return LR.D.NEWS.length;'), 5, 'Bienvenue dans Luma Rush !', 'C’est parti !']);
+    // Un titre par version, plus « Versions précédentes » (repliées) : 4.4.1.
+    assert.deepEqual(await c.run("return [document.querySelectorAll('#newsList .news-card').length, document.querySelectorAll('#newsList .news-group').length, document.querySelector('#news h2').textContent, document.getElementById('newsOk').textContent];"), [await c.run('return LR.D.NEWS.length;'), await c.run('return LR.D.NEWS_GROUPS.length + 1;'), 'Bienvenue dans Luma Rush !', 'C’est parti !']);
     await c.run("document.getElementById('splash').style.display = 'none'; return 1;"); await c.sleep(900); await c.shot(path.join(process.env.SHOTS || tmp, 'chrome-news.png'));
     await c.run("document.getElementById('newsOk').click(); return 1;");
     await c.until(on('onboard'), 'page du pseudo');

@@ -801,6 +801,7 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .news-pix { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .news-group { margin: 10px 0 0; font: italic 900 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--cyan); }
 @media (orientation: landscape) and (max-height: 560px) { #newsArt { width: min(100%, 260px); } .news-hero .logo .l1 { font-size: 30px; } .news-hero .logo .l2 { font-size: 22px; } .news-hero { gap: 2px; margin: 0 0 8px; } .news-hero h2 { margin: 2px 0 0; font-size: 20px; } }
+.news-old { display: grid; gap: 10px; } .news-old > summary { cursor: pointer; list-style: none; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--edge); color: var(--muted); } .news-old > summary::after { content: ' ▾'; } .news-old[open] > summary::after { content: ' ▴'; }
 .news-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--edge); animation: news-in .45s ease-out both; }
 .news-card:nth-child(2) { animation-delay: .06s; } .news-card:nth-child(3) { animation-delay: .12s; } .news-card:nth-child(4) { animation-delay: .18s; } .news-card:nth-child(5) { animation-delay: .24s; } .news-card:nth-child(n+6) { animation-delay: .3s; }
 @keyframes news-in { from { opacity: 0; transform: translateY(14px); } }

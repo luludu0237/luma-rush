@@ -46,19 +46,19 @@ const duel = (opts, setup) => {
 };
 const hold = (g, e, x, secs) => run(g, secs, i => { Object.assign(e, { x, alt: 0, vx: 0, state: 'move', rollT: 99 }); g.PL.inv = 1e9; if (i % 40 === 0) g.Bt.pressAttack(); if (i % 40 === 5) g.Bt.releaseAttack(); });
 
-test('visée assistée : au tactile on touche un ennemi dans son dos, même en s’en éloignant ; au clavier rien ne change', () => {
+test('visée automatique : on touche un ennemi dans son dos, au tactile comme au clavier, même en s’en éloignant', () => {
   const a = duel({ touch: true }); put(a.g, 900, { facing: 1 }); hold(a.g, a.e, 760, 1.5);
   assert.ok(a.lost() > 30, 'tactile : ' + a.lost());
-  const k = duel({ touch: false }); hold(k.g, k.e, 760, 1.5); assert.equal(k.lost(), 0, 'clavier : comportement d’origine');
+  const k = duel({ touch: false }); hold(k.g, k.e, 760, 1.5); assert.ok(k.lost() > 30, 'clavier (4.4.1) : la visée se retourne aussi : ' + k.lost());
   const off = duel({ touch: true, assist: false }); hold(off.g, off.e, 760, 1.5); assert.equal(off.lost(), 0, 'réglage désactivé');
   // Fuite en tirant : le pouce pousse vers la droite, l'ennemi est à gauche.
   const kite = duel({ touch: true }); kite.g.Bt.setStick(1, 0); const x0 = kite.g.PL.x;
   run(kite.g, 1.5, i => { Object.assign(kite.e, { x: kite.g.PL.x - 150, alt: 0, vx: 0, state: 'move', rollT: 99 }); kite.g.PL.inv = 1e9; if (i % 40 === 0) kite.g.Bt.pressAttack(); if (i % 40 === 5) kite.g.Bt.releaseAttack(); });
   assert.ok(kite.g.PL.x - x0 > 200, 'il continue d’avancer'); assert.ok(kite.lost() > 30, 'et touche derrière lui : ' + kite.lost());
 });
-test('visée assistée : pas de demi-tour si un ennemi est devant, ni vers un ennemi hors de l’écran', () => {
+test('visée automatique : pas de demi-tour si l’ennemi de devant est le plus proche, ni vers un ennemi hors de l’écran', () => {
   const g = game({ touch: true }); wave(g, 2); put(g, 900, { facing: 1, inv: 1e9 }); g.W.cam.x = 700;
-  const front = g.Bt.spawnForTest('ronceux', 1100), back = g.Bt.spawnForTest('ronceux', 750);
+  const front = g.Bt.spawnForTest('ronceux', 1040), back = g.Bt.spawnForTest('ronceux', 750);
   for (const e of [front, back]) Object.assign(e, { born: 0, inside: true });
   g.Bt.pressAttack(); g.Bt.update(DT); assert.equal(g.PL.facing, 1);
   g.Bt.releaseAttack(); run(g, 0.5, () => { g.PL.inv = 1e9; });
@@ -176,4 +176,62 @@ test('héros et bureau validés le 30/11 : aucun pixel modifié', () => {
   const sum = list => { const x = crypto.createHash('sha256'); for (const s of list) x.update(JSON.stringify(s.d)); return x.digest('hex').slice(0, 16); };
   assert.equal(sum([...H.BODY.map(p => H.body(p)), ...H.FACES.map(f => H.portrait(f)), H.seated()]), '597b194e42d8d4df');
   assert.equal(sum([Bu.scene(), Bu.scene({ seated: true })]), '3b00f93af6ecf62d');
+});
+
+// ───────────── 4.4.1 : retours du test sur Mac ─────────────
+const withVfx = g => { load('js/vfx.js', g.LR); return g; };
+test('4.4.1 · le tir part du bout du canon (Luma et Luckenson), l’arme pointée vers la cible', () => {
+  for (const char of ['luma', 'luckenson']) {
+    const g = withVfx(game()); wave(g, 2);
+    if (char === 'luckenson') g.LR.G.mods = Object.assign(L.mods(g.LR.P.save, 'luckenson'), { ch: Object.assign({}, L.mods(g.LR.P.save, 'luckenson').ch, { attack: 'ranged' }) });
+    put(g, 900, { facing: 1, inv: 1e9 }); g.W.cam.x = 700;
+    const e = g.Bt.spawnForTest('ronceux', 1150); Object.assign(e, { born: 0, inside: true, hp: 1e6, maxHp: 1e6 });
+    g.Bt.pressAttack(); g.Bt.update(DT);
+    const b = g.W.bullets[0], mz = g.Bt.muzzle();
+    assert.ok(b, char + ' : un tir part');
+    assert.ok(b.x - g.PL.x > 24, `${char} : le tir naît devant la main (${(b.x - g.PL.x).toFixed(0)} px), pas au centre du corps`);
+    const back = [b.x - b.vx * DT, b.a - b.va * DT]; // une image de vol déjà faite
+    assert.ok(Math.hypot(back[0] - mz.x, back[1] - mz.a) < 3, `${char} : au bout du canon dessiné (écart ${Math.hypot(back[0] - mz.x, back[1] - mz.a).toFixed(1)} px)`);
+  }
+});
+test('4.4.1 · cible verrouillée stable entre plusieurs ennemis, et pas de tir dans le vide', () => {
+  const g = game(); wave(g, 2); put(g, 900, { facing: 1, inv: 1e9 }); g.W.cam.x = 700;
+  const a = g.Bt.spawnForTest('ronceux', 780), b = g.Bt.spawnForTest('ronceux', 1060);
+  for (const e of [a, b]) Object.assign(e, { born: 0, inside: true, hp: 1e6, maxHp: 1e6 });
+  const seen = new Set();
+  run(g, 1.2, i => { for (const [e, x] of [[a, 780], [b, 1060 - i * 0.05]]) Object.assign(e, { x, alt: 0, vx: 0, state: 'move', rollT: 99 }); g.PL.inv = 1e9; if (i % 30 === 0) g.Bt.pressAttack(); if (i % 30 === 5) g.Bt.releaseAttack(); if (g.Bt.target()) seen.add(g.Bt.target()); });
+  assert.equal(seen.size, 1, 'pas de va-et-vient entre deux ennemis à distance proche');
+  assert.ok(seen.has(a) && 1e6 - a.hp > 30, 'l’ennemi derrière, le plus proche, est visé et touché');
+  // Un nouvel ennemi nettement plus proche reprend la cible.
+  const c = g.Bt.spawnForTest('ronceux', 960); Object.assign(c, { born: 0, inside: true, hp: 1e6, maxHp: 1e6 });
+  run(g, 0.4, i => { Object.assign(c, { x: 960, alt: 0, vx: 0, state: 'move', rollT: 99 }); g.PL.inv = 1e9; if (i % 30 === 0) g.Bt.pressAttack(); if (i % 30 === 5) g.Bt.releaseAttack(); });
+  assert.equal(g.Bt.target(), c, 'changement de cible seulement si une autre est nettement plus proche');
+  assert.ok(1e6 - c.hp > 0, 'et elle est touchée');
+});
+test('4.4.1 · jetpack dessiné pour chaque personnage, sans erreur', () => {
+  const g = withVfx(game()), calls = [];
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && /^[a-z]/.test(k) ? (...a) => { calls.push(k); return ctx2(); } : undefined), set: (o, k, v) => { o[k] = v; return true; } });
+  function ctx2() { return { addColorStop() {} }; }
+  for (const ch of L.CHARACTERS) { const n = calls.length; g.LR.VFX.drawJetpack(ctx, ch.id, 100, 300, 1, 0.5, 1); g.LR.VFX.jetpackStrap(ctx, ch.id, 100, 300, -1); assert.ok(calls.length - n > 10, ch.id + ' : jetpack tracé'); }
+});
+test('4.4.1 · une cible verrouillée qu’on ne peut pas toucher est abandonnée : pas de tir dans le vide', () => {
+  const g = game(); wave(g, 2); put(g, 900, { facing: 1, inv: 1e9 }); g.W.cam.x = 700;
+  const up = g.Bt.spawnForTest('ronceux', 930), far = g.Bt.spawnForTest('ronceux', 1150);
+  for (const e of [up, far]) Object.assign(e, { born: 0, inside: true, hp: 1e6, maxHp: 1e6 });
+  const at = { up: [930, 200], far: [1150, 0] }, seen = [];
+  run(g, 3, i => { Object.assign(up, { x: at.up[0], alt: at.up[1], vx: 0, va: 0, state: 'move', rollT: 99 }); Object.assign(far, { x: at.far[0], alt: 0, vx: 0, state: 'move', rollT: 99 });
+    g.PL.inv = 1e9; g.PL.x = 900; if (i % 20 === 0) g.Bt.pressAttack(); if (i % 20 === 5) g.Bt.releaseAttack(); if (seen[seen.length - 1] !== g.Bt.target()) seen.push(g.Bt.target()); });
+  assert.equal(seen[1], up, 'd’abord la plus proche (au-dessus, hors d’atteinte)');
+  assert.equal(1e6 - up.hp, 0, 'elle n’est jamais touchée');
+  assert.equal(g.Bt.target(), far, 'puis la visée passe à une cible touchable');
+  assert.ok(1e6 - far.hp > 30, 'qui est touchée : ' + (1e6 - far.hp));
+});
+test('4.4.1 · un petit ennemi collé au joueur, devant ou derrière, est touché', () => {
+  for (const char of ['luma', 'luckenson']) for (const dx of [-7, -3, 0, 5, 12, 20]) {
+    const g = withVfx(game()); wave(g, 2);
+    if (char === 'luckenson') { const m = L.mods(g.LR.P.save, 'luckenson'); g.LR.G.mods = Object.assign(m, { ch: Object.assign({}, m.ch, { attack: 'ranged' }) }); } put(g, 900, { facing: 1, inv: 1e9 }); g.W.cam.x = 700;
+    const e = g.Bt.spawnForTest('scarab', 900 + dx); Object.assign(e, { born: 0, inside: true, hp: 1e6, maxHp: 1e6 });
+    run(g, 0.6, i => { Object.assign(e, { x: 900 + dx, alt: 0, vx: 0, state: 'move', rollT: 99 }); g.PL.x = 900; g.PL.inv = 1e9; if (i % 20 === 0) g.Bt.pressAttack(); if (i % 20 === 5) g.Bt.releaseAttack(); });
+    assert.ok(1e6 - e.hp > 0, `${char}, scarabée à ${dx} px : touché`);
+  }
 });

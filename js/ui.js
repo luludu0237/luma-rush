@@ -1126,10 +1126,15 @@
   function showNews(then) {
     drawNewsArt();
     const host = $('newsList'); host.textContent = '';
-    let group = -1;
+    // Par version, la plus récente d'abord ; à partir de la 4.2, les anciennes versions sont repliées (lisible sur téléphone).
+    let group = -1, box = host, old = null;
     for (const n of D.NEWS.slice().sort((x, y) => x.g - y.g)) {
-      if (n.g !== group) { group = n.g; host.append(el('h3', 'news-group', D.NEWS_GROUPS[group])); }
-      const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(newsIcon(n.icon), body); host.append(card);
+      if (n.g !== group) {
+        group = n.g;
+        if (group >= 3 && !old) { old = el('details', 'news-old'); old.append(el('summary', 'news-group', 'Versions précédentes')); host.append(old); }
+        box = old || host; box.append(el('h3', 'news-group', D.NEWS_GROUPS[group]));
+      }
+      const card = el('article', 'news-card'), body = el('div'); body.append(el('b', null, n.title), el('p', null, n.text)); card.append(newsIcon(n.icon), body); box.append(card);
     }
     // La mise à jour n'est marquée comme vue qu'une fois la fenêtre fermée par le joueur.
     $('newsOk').onclick = () => { E.unlockAudio(); E.sfx('click'); save.seenNews = D.NEWS_ID; save.seenVersion = D.VERSION; P.persist(); then(); };

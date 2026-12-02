@@ -2,48 +2,54 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '4.4.0';
+  const VERSION = '4.4.1';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.4-armes-luckenson';
-  const NEWS_GROUPS = ['Nouveautés', 'Armes et équipement', 'Jeu et combats', 'Corrections', 'Visuel et interface'];
+  const NEWS_ID = '4.4.1-visee-canon-jetpack';
+  // Groupes par version, la plus récente d'abord ; les versions 4.2 et plus anciennes sont repliées (OLD_FROM).
+  const NEWS_GROUPS = ['Correctifs 4.4.1', 'Version 4.4', 'Version 4.3', 'Version 4.2', 'Version 4.1', 'Version 4.0'];
   const NEWS = [
-    { g: 0, icon: 'gun:3,2', title: 'Armes redessinées', text: 'Les 15 armes ont un dessin plus détaillé, identique dans les menus et au combat. Esquive et glissade : le personnage se couche vraiment.' },
-    { g: 0, icon: 'rpg:25', title: 'Luckenson, le créateur', text: 'Pare-feu qui bloque un coup toutes les 15 s et ROLLBACK : une seconde vie spectaculaire, une fois par partie.' },
-    { g: 0, icon: 'rpg:57', title: 'Boss et mondes redessinés', text: 'Sept boss entièrement redessinés, chacun avec ses poses et sa propre mort ; les autres reçoivent leurs effets signature. Les quatre mondes gagnent des plans de décor : volcan en éruption, aurore boréale, galerie hantée…' },
-    { g: 1, icon: 'rpg:50', title: 'Aperçu des skins', text: 'En boutique et en collection, ▶ APERÇU montre le skin porté et animé ; les légendaires et mythiques ont une apparition spéciale.' },
-    { g: 0, icon: 'gun:4,0', title: 'Graphismes : armes, boss et skins', text: 'Chaque arme a son modèle, ses tirs, ses impacts et évolue avec la maîtrise. Les boss entrent en scène et meurent en explosions. Les skins deviennent de vraies tenues (démon, samouraï, mage, chevalier maudit…).' },
-    { g: 0, icon: 'rpg:33', title: 'COOP à deux', text: 'Dans le BATTLE MODE, bouton COOP À DEUX : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Chacun choisit son bonus entre les vagues.' },
-    { g: 0, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
-    { g: 1, icon: 'v:cryo', title: '2 nouvelles compétences', text: 'Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.' },
-    { g: 2, icon: 'rpg:61', title: 'Contrôles et tutoriel', text: 'RUN : nouveau mode « glisser le doigt » (Réglages). Un tutoriel du Battle Mode, à revoir dans Réglages → Aide. La Banquise est rééquilibrée.' },
-    { g: 2, icon: 'rpg:19', title: 'Sauvegarde en un code', text: 'Réglages : « Copier mon code de sauvegarde », puis « Restaurer avec un code » sur n’importe quel appareil.' },
-    { g: 0, icon: 'foret:ronceux:walk0', title: 'La Forêt des Murmures', text: 'Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.' },
-    { g: 0, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
-    { g: 0, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
-    { g: 0, icon: 'glace:ours:walk0', title: 'La Banquise du Titan', text: 'Vagues 21 à 30 : sol glissant, eau glacée, stalactites, Givrelins, Ours de gel, Éclats flottants et Lanciers, puis le Titan du givre.' },
-    { g: 0, icon: 'manoir:armure:walk0', title: 'Le Manoir des Ombres', text: 'Vagues 31 à 40 : planchers maudits, lustres qui tombent, Spectres-valets, Armures hantées, Gargouilles et Chandeliers, puis le Roi des ombres.' },
-    { g: 0, icon: 'rpg:33', title: 'Mode AVENTURE', text: '« Le Dernier Commit », chapitre 1 : un prologue au bureau, trois missions dans la faille, des dialogues et un boss inédit, le Mac possédé.' },
-    { g: 0, icon: 'rpg:57', title: 'Jusqu’à la vague 100', text: 'Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.' },
-    { g: 0, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
-    { g: 1, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
-    { g: 1, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
-    { g: 1, icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.' },
-    { g: 2, icon: 'rpg:19', title: 'Conseils mesurés', text: 'Entre les vagues, les conseils tiennent compte de ta partie : ce qui t’a blessé, le temps que mettent les ennemis à tomber et ton style de jeu.' },
-    { g: 1, icon: 'rpg:50', title: 'Apparence Stickman', text: 'Une nouvelle apparence rejoint la collection.' },
-    { g: 2, icon: 'effet:poison', title: 'Effets à surveiller', text: 'Poison, enracinement et ralentissement : une icône indique chaque effet et le temps restant.' },
-    { g: 2, icon: 'gun:2,3', title: 'Combats plus intenses', text: 'Séries d’éliminations, vagues parfaites, paliers, conseils entre les vagues, mode HARDCORE et nouvelles arènes toutes les 10 vagues.' },
-    { g: 2, icon: 'rpg:61', title: 'Confort sur téléphone', text: 'Visée assistée, joystick flottant, boutons plus grands et caméra tournée vers la menace.' },
-    { g: 2, icon: 'rpg:57', title: 'Sauvegarder et quitter', text: 'BATTLE et RUN se reprennent plus tard, même après avoir fermé le jeu.' },
-    { g: 3, icon: 'rpg:29', title: 'Équilibrage mesuré', text: 'Nocturne et Striker gagnent 1 PV ; Givre, Roquettes et Arc voltaïque frappent plus fort ; un tir rapide ne traverse plus un ennemi collé à toi.' },
-    { g: 3, icon: 'rpg:70', title: 'Ennemis et plateformes', text: 'Les ennemis restent à portée, et les plateformes ne sont plus un abri.' },
-    { g: 3, icon: 'gun:2,1', title: 'Animations et fin de partie', text: 'Squelettes et glissade du Stickman corrigés. En paysage, les boutons de fin de partie ne se superposent plus.' },
-    { g: 4, icon: 'rpg:46', title: 'Flèches et repères', text: 'De grandes flèches indiquent d’où arrivent les ennemis.' },
-    { g: 4, icon: 'rpg:38', title: 'Changer d’appareil', text: 'Deux boutons pour envoyer et récupérer ta sauvegarde, avec comparaison, copie de secours et annulation.' },
-    { g: 4, icon: 'rpg:33', title: 'Français et anglais', text: 'Tout le jeu est disponible dans les deux langues, avec des menus et un tutoriel revus.' },
+    { g: 0, icon: 'gun:3,2', title: 'Tirs depuis le canon', text: 'Chaque projectile part du bout de l’arme, qui pivote vers la cible : de Luckenson à tous les personnages à distance.' },
+    { g: 0, icon: 'rpg:61', title: 'Visée automatique', text: 'Au clavier comme au tactile : le héros vise l’ennemi le plus proche, même derrière lui, et garde sa cible au lieu d’hésiter entre deux.' },
+    { g: 0, icon: 'rpg:46', title: 'Saut et jetpack', text: 'Une vraie pose de saut et de chute. Le jetpack se voit enfin dans le dos de chaque personnage, avec sa flamme.' },
+    { g: 0, icon: 'rpg:25', title: 'Glissade de Luckenson', text: 'En RUN, Luckenson se baisse et glisse en avant, sans à-coups.' },
+    { g: 1, icon: 'gun:3,4', title: '15 armes redessinées', text: 'Un dessin plus détaillé pour chaque arme, identique dans les menus et en combat, avec la maîtrise visible.' },
+    { g: 1, icon: 'rpg:25', title: 'Luckenson, le créateur', text: 'PARE-FEU : un coup bloqué toutes les 15 s. ROLLBACK : une seconde vie, une fois par partie, en BATTLE comme en RUN.' },
+    { g: 1, icon: 'rpg:70', title: 'Esquive et glissade', text: 'Le personnage se couche vraiment, avec poussière et traînée ; la zone de collision ne change pas.' },
+    { g: 2, icon: 'rpg:57', title: 'Boss et mondes redessinés', text: 'Sept boss entièrement redessinés, chacun avec ses poses et sa propre mort ; les autres reçoivent leurs effets signature. Les quatre mondes gagnent des plans de décor : volcan en éruption, aurore boréale, galerie hantée…' },
+    { g: 2, icon: 'rpg:50', title: 'Aperçu des skins', text: 'En boutique et en collection, ▶ APERÇU montre le skin porté et animé ; les légendaires et mythiques ont une apparition spéciale.' },
+    { g: 3, icon: 'gun:4,0', title: 'Graphismes : armes, boss et skins', text: 'Chaque arme a son modèle, ses tirs, ses impacts et évolue avec la maîtrise. Les boss entrent en scène et meurent en explosions. Les skins deviennent de vraies tenues (démon, samouraï, mage, chevalier maudit…).' },
+    { g: 4, icon: 'rpg:33', title: 'COOP à deux', text: 'Dans le BATTLE MODE, bouton COOP À DEUX : crée une salle, donne le code, préparez chacun votre équipement, PRÊT, puis l’hôte lance. Chacun choisit son bonus entre les vagues.' },
+    { g: 4, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
+    { g: 4, icon: 'v:cryo', title: '2 nouvelles compétences', text: 'Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.' },
+    { g: 4, icon: 'rpg:61', title: 'Contrôles et tutoriel', text: 'RUN : nouveau mode « glisser le doigt » (Réglages). Un tutoriel du Battle Mode, à revoir dans Réglages → Aide. La Banquise est rééquilibrée.' },
+    { g: 4, icon: 'rpg:19', title: 'Sauvegarde en un code', text: 'Réglages : « Copier mon code de sauvegarde », puis « Restaurer avec un code » sur n’importe quel appareil.' },
+    { g: 5, icon: 'foret:ronceux:walk0', title: 'La Forêt des Murmures', text: 'Vagues 1 à 10 : une grande carte à explorer, avec branches, champignons rebondissants, ronces, spores et sa musique.' },
+    { g: 5, icon: 'foret:gardien:idle0', title: 'Le Gardien des Racines', text: 'Le boss de la vague 10, en trois phases. Aux vagues 5, 15, 25 et 35, les anciens boss reviennent en mini-boss.' },
+    { g: 5, icon: 'volcan:obsidien:guard', title: 'La Caldeira', text: 'Vagues 11 à 20 : lave, geysers de feu, Braisards, Salamandres, Obsidiens à carapace et Cendres volantes, puis le Colosse de lave.' },
+    { g: 5, icon: 'glace:ours:walk0', title: 'La Banquise du Titan', text: 'Vagues 21 à 30 : sol glissant, eau glacée, stalactites, Givrelins, Ours de gel, Éclats flottants et Lanciers, puis le Titan du givre.' },
+    { g: 5, icon: 'manoir:armure:walk0', title: 'Le Manoir des Ombres', text: 'Vagues 31 à 40 : planchers maudits, lustres qui tombent, Spectres-valets, Armures hantées, Gargouilles et Chandeliers, puis le Roi des ombres.' },
+    { g: 5, icon: 'rpg:33', title: 'Mode AVENTURE', text: '« Le Dernier Commit », chapitre 1 : un prologue au bureau, trois missions dans la faille, des dialogues et un boss inédit, le Mac possédé.' },
+    { g: 5, icon: 'rpg:57', title: 'Jusqu’à la vague 100', text: 'Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.' },
+    { g: 5, icon: 'foret:loupmousse:run0', title: '4 nouveaux ennemis', text: 'Ronceux, Loup-mousse, Sporeur et Guêpe-épine, qui peut aussi lancer son dard.' },
+    { g: 5, icon: 'gun:3,4', title: '8 nouvelles armes', text: 'Givre, foudre, disque, mortier, mines, tir chargé, onde sismique et rayon prisme : chacune a sa mécanique et une synergie.' },
+    { g: 5, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
+    { g: 5, icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.' },
+    { g: 5, icon: 'rpg:19', title: 'Conseils mesurés', text: 'Entre les vagues, les conseils tiennent compte de ta partie : ce qui t’a blessé, le temps que mettent les ennemis à tomber et ton style de jeu.' },
+    { g: 5, icon: 'rpg:50', title: 'Apparence Stickman', text: 'Une nouvelle apparence rejoint la collection.' },
+    { g: 5, icon: 'effet:poison', title: 'Effets à surveiller', text: 'Poison, enracinement et ralentissement : une icône indique chaque effet et le temps restant.' },
+    { g: 5, icon: 'gun:2,3', title: 'Combats plus intenses', text: 'Séries d’éliminations, vagues parfaites, paliers, conseils entre les vagues, mode HARDCORE et nouvelles arènes toutes les 10 vagues.' },
+    { g: 5, icon: 'rpg:61', title: 'Confort sur téléphone', text: 'Visée assistée, joystick flottant, boutons plus grands et caméra tournée vers la menace.' },
+    { g: 5, icon: 'rpg:57', title: 'Sauvegarder et quitter', text: 'BATTLE et RUN se reprennent plus tard, même après avoir fermé le jeu.' },
+    { g: 5, icon: 'rpg:29', title: 'Équilibrage mesuré', text: 'Nocturne et Striker gagnent 1 PV ; Givre, Roquettes et Arc voltaïque frappent plus fort ; un tir rapide ne traverse plus un ennemi collé à toi.' },
+    { g: 5, icon: 'rpg:70', title: 'Ennemis et plateformes', text: 'Les ennemis restent à portée, et les plateformes ne sont plus un abri.' },
+    { g: 5, icon: 'gun:2,1', title: 'Animations et fin de partie', text: 'Squelettes et glissade du Stickman corrigés. En paysage, les boutons de fin de partie ne se superposent plus.' },
+    { g: 5, icon: 'rpg:46', title: 'Flèches et repères', text: 'De grandes flèches indiquent d’où arrivent les ennemis.' },
+    { g: 5, icon: 'rpg:38', title: 'Changer d’appareil', text: 'Deux boutons pour envoyer et récupérer ta sauvegarde, avec comparaison, copie de secours et annulation.' },
+    { g: 5, icon: 'rpg:33', title: 'Français et anglais', text: 'Tout le jeu est disponible dans les deux langues, avec des menus et un tutoriel revus.' },
   ];
   const DEFAULT_NAME = 'Coursier';
   // 3 à 16 caractères : lettres (accents compris), chiffres, espace, _ - ’. Renvoie null si invalide.

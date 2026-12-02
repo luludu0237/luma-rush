@@ -404,14 +404,24 @@
     return p;
   };
   // pose : st ('idle','run','jump','fall','slide','hurt','attack','victory','dead'), t, runT, vy, squash, spin, ant, blink, alpha, facing, flash.
+  // Posture du héros (dessin validé jamais retouché : seulement incliné, étiré ou tassé), commune à l'Aventure et au personnage.
+  // Glissade : accroupi, buste penché vers l'avant, très tassé (comme un coureur qui passe sous un obstacle) ;
+  // saut : étiré et penché en avant à l'impulsion ; chute : penché en arrière ; atterrissage : tassement (squash).
+  E.heroPose = function (pose) {
+    const st = pose.st, sq = pose.squash || 0, out = { rot: 0, sx: 1 + sq * 0.1, sy: 1 - sq * 0.1, dx: 0 };
+    if (st === 'slide') { const k = Math.min(1, pose.slideK == null ? 1 : pose.slideK); out.rot = 0.22 * k; out.sx += 0.14 * k; out.sy -= 0.42 * k; out.dx = 4 * k; }
+    else if (st === 'jump') { const k = Math.min(1, Math.max(0.2, (pose.vy || 300) / 700)); out.rot = 0.12 * k; out.sx -= 0.06 * k; out.sy += 0.08 * k; }
+    else if (st === 'fall') { const k = Math.min(1, Math.max(0.2, -(pose.vy || -300) / 700)); out.rot = -0.1 * k; out.sx += 0.03; out.sy -= 0.03; }
+    return out;
+  };
   // Luckenson (débloqué en finissant l'Aventure) : le dessin validé du héros, sans aucune retouche.
   function drawHeroChar(g, x, y, pose, pal, a) {
     const st = pose.st, t = pose.t || 0;
-    const name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4) : st === 'jump' || st === 'fall' ? 'walk1' : 'idle' + (Math.floor(t * 2) % 2);
+    const name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4) : st === 'jump' ? 'walk0' : st === 'fall' ? 'walk2' : 'idle' + (Math.floor(t * 2) % 2);
     const img = LR.Pixel.image('heros:' + name, () => LR.Hero.body(name));
     g.save(); g.globalAlpha *= a; glowAt(g, pal.glow, x, y - 30, 40, 0.4);
-    const sk = st === 'slide' ? Math.min(1, pose.slideK == null ? 1 : pose.slideK) : 0, f = pose.facing || 1; // glissade : buste penché en arrière, plus bas
-    LR.Pixel.draw(g, img, x - f * 6 * sk, y + 3, 1.15, { flip: f < 0, rot: st === 'dead' ? -1.4 * Math.min(1, t * 3) * f : -0.36 * sk * f, sx: 1 + (pose.squash || 0) * 0.1 + 0.1 * sk, sy: 1 - (pose.squash || 0) * 0.1 - 0.3 * sk });
+    const T = E.heroPose(pose), f = pose.facing || 1;
+    LR.Pixel.draw(g, img, x + f * T.dx, y + 3, 1.15, { flip: f < 0, rot: st === 'dead' ? -1.4 * Math.min(1, t * 3) * f : T.rot * f, sx: T.sx, sy: T.sy });
     g.restore();
   }
   E.drawChar = function (g, charId, x, y, pose, pal) {
@@ -467,13 +477,20 @@
   const legs = (g, p, pal, x1, x2, w, h) => {
     g.fillStyle = pal.body2;
     if (p.st === 'run') { const s = Math.sin(p.runT); rr(g, x1 + s * 4, -h - Math.max(0, s) * 3, w, h, w / 2); g.fill(); rr(g, x2 - s * 4, -h - Math.max(0, -s) * 3, w, h, w / 2); g.fill(); }
-    else if (p.st === 'jump' || p.st === 'fall' || p.st === 'victory') { rr(g, x1 + 1, -h - 3, w, h - 3, w / 2); g.fill(); rr(g, x2, -h - 2, w, h - 3, w / 2); g.fill(); }
+    else if (p.st === 'jump') { // impulsion : jambes repliées sous le corps (plus en montée rapide)
+      const tuck = Math.min(1, Math.max(0.3, (p.vy || 300) / 600)); rr(g, x1 + 2, -h - 3 - 4 * tuck, w, h - 3 - 3 * tuck, w / 2); g.fill(); rr(g, x2 + 1, -h - 1 - 5 * tuck, w, h - 4 - 3 * tuck, w / 2); g.fill();
+    } else if (p.st === 'fall') { // descente : jambes tendues vers le sol, prêtes à l'atterrissage
+      rr(g, x1 - 1, -h + 2, w, h + 1, w / 2); g.fill(); rr(g, x2 + 1, -h + 1, w, h + 2, w / 2); g.fill();
+    } else if (p.st === 'victory') { rr(g, x1 + 1, -h - 3, w, h - 3, w / 2); g.fill(); rr(g, x2, -h - 2, w, h - 3, w / 2); g.fill(); }
     else { rr(g, x1, -h, w, h, w / 2); g.fill(); rr(g, x2, -h, w, h, w / 2); g.fill(); }
   };
   const bodyT = (g, p) => {
     const sq = p.squash || 0, hop = p.st === 'victory' ? -Math.abs(Math.sin(p.t * 6)) * 12 : p.st === 'idle' ? Math.sin(p.t * 3) * 1.2 : 0;
     g.translate(0, hop); g.scale(1 + sq * 0.3, 1 - sq * 0.3);
     if (p.spin > 0) { g.translate(0, -26); g.rotate((1 - p.spin) * Math.PI * 2); g.translate(0, 26); }
+    // Saut : étirement à l'impulsion, léger penché en avant ; chute : penché en arrière, tassement juste avant l'atterrissage.
+    if (p.st === 'jump') { const k = Math.min(1, Math.max(0, (p.vy || 300) / 700)); g.scale(1 - 0.06 * k, 1 + 0.08 * k); g.rotate(0.06 * k); }
+    if (p.st === 'fall') { const k = Math.min(1, Math.max(0, -(p.vy || -300) / 700)); g.rotate(-0.07 * k); g.scale(1 + 0.03 * k, 1 - 0.03 * k); }
     if (p.st === 'hurt') g.rotate(-0.25);
     if (p.st === 'attack') g.translate(3, 0);
     if (p.st === 'dead') { g.rotate(Math.min(1.5, p.t * 3)); }
