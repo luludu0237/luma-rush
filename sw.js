@@ -1,7 +1,7 @@
 /* Luma Rush — service worker : tout le jeu est mis en cache à l'installation, puis servi hors ligne.
    À chaque nouvelle version du jeu, changer VERSION (et le ?v= de index.html) pour que les joueurs reçoivent la mise à jour. */
 'use strict';
-const VERSION = 'luma-rush-4.5';
+const VERSION = 'luma-rush-4.6';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/input-core.js', 'js/controls.js', 'js/profile.js', 'js/data.js', 'js/build.js', 'js/engine.js', 'js/vfx.js', 'js/skins.js', 'js/progress.js', 'js/session.js', 'js/bosses.js', 'js/maps.js', 'js/camera.js', 'js/status.js', 'js/worlds.js', 'js/pixel.js', 'js/battle-hud.js', 'js/transfer.js', 'js/worlds/foret-art.js', 'js/worlds/foret.js', 'js/worlds/volcan-art.js', 'js/worlds/volcan.js', 'js/worlds/glace-art.js', 'js/worlds/glace.js', 'js/worlds/manoir-art.js', 'js/worlds/manoir.js', 'js/decor.js', 'js/art/hero.js', 'js/art/rooky.js', 'js/art/bureau.js', 'js/aventure.js', 'js/aventure-mac.js', 'js/aventure-boss.js', 'js/boss-art.js', 'js/coop.js', 'js/run.js', 'js/battle.js', 'js/lang-en.js', 'js/i18n.js', 'js/config.js', 'js/online.js', 'js/feedback.js', 'js/update.js', 'js/ui.js',

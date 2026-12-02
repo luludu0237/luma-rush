@@ -1701,6 +1701,17 @@ Chaton|Kitten
 Rôdeur|Prowler
 Gardien|Guardian
 Légende|Legend
+Luma Rush 4.6 — ROOKY|Luma Rush 4.6 — meet ROOKY
+ROOKY, compagnon légendaire|ROOKY, legendary companion
+En finissant l’Aventure, le chat roux du créateur te suit en BATTLE : son onde de choc frappe et repousse les ennemis. Améliore-le : il change d’apparence en 4 stades.|Finish the Adventure and the creator’s ginger cat follows you in BATTLE: his shockwave hits and pushes enemies back. Upgrade him: his look changes across 4 stages.
+Arme mythique de fin d’Aventure : sa comète marque la cible, explose en nova et libère des éclats qui traquent les autres ennemis.|Mythic weapon for finishing the Adventure: its comet brands the target, bursts into a nova and releases shards that hunt the other enemies.
+Réservée à Luckenson (touche V) : vitesse +35 % pendant 60 s… mais doucement : trop de Vody brouille la vue, puis c’est le malaise.|Luckenson only (V key): +35% speed for 60 s… but easy: too much Vody blurs your sight, then you get sick.
+4e compétence au niveau 20|4th skill at level 20
+Un quatrième emplacement de compétence, acquis d’office pour les joueurs déjà au niveau 20.|A fourth skill slot, granted right away to players already at level 20.
+2 armes au niveau 40|2 weapons at level 40
+Emporte deux armes en BATTLE et change en pleine partie (touche Q ou bouton ⇄), en solo comme en coop.|Carry two weapons in BATTLE and switch mid-game (Q key or ⇄ button), solo or co-op.
+Luckenson mieux animé|Better Luckenson animations
+Saut en plusieurs temps (préparation, impulsion, chute, atterrissage), vraie glissade jambe tendue et relevé progressif.|Multi-stage jump (wind-up, push-off, fall, landing), a real leg-out slide and a smooth get-up.
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
