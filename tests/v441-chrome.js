@@ -52,8 +52,8 @@ async function battleChecks(c, tag, keyboard) {
     // 0. NOUVEAUTÉS (4.5) : une seule grande mise à jour, le reste du jeu regroupé et replié ; aucune sous-version affichée.
     await c.run("LR.P.save.seenNews = ''; LR.P.persist(); return 1;"); await c.reload(); await c.until(`${$('news')}.classList.contains('on')`, 'nouveautés');
     const news = await c.run("const g = [...document.querySelectorAll('#newsList > .news-group')].map(h => h.textContent), d = document.querySelector('#newsList details.news-old'); return { g, folded: !!d && !d.open, old: d ? d.querySelectorAll('.news-card').length : 0, ver: LR.D.VERSION };");
-    assert.deepEqual(news.g, ['Dernière grande mise à jour — Luma Rush']); assert.ok(news.folded && news.old >= 5 && news.ver === LR_VERSION, JSON.stringify(news));
-    const main = await c.run("return [...document.querySelectorAll('#newsList > .news-card b')].map(b => b.textContent);");
+    assert.deepEqual(news.g, ['Luma Rush 4.6 — ROOKY']); // 4.6 : la grande mise à jour précédente passe dans les groupes repliés assert.ok(news.folded && news.old >= 5 && news.ver === LR_VERSION, JSON.stringify(news));
+    const main = await c.run("return [...document.querySelectorAll('#newsList .news-card b')].map(b => b.textContent);");
     for (const t of ['Les 4 mondes refaits', 'Boss améliorés', '15 armes redessinées', 'Animations', 'Jetpacks visibles', 'Luckenson, le créateur', 'PARE-FEU et ROLLBACK', 'Visée automatique', 'Skins animés', 'Coop à deux améliorée', 'Corrections et mobile']) assert.ok(main.includes(t), 'carte : ' + t);
     assert.ok(!(await c.run("return /\\b4\\.[0-4](\\.\\d)?\\b|Version 4/.test(document.getElementById('newsList').textContent);")), 'aucune sous-version affichée');
     assert.ok(!main.some(t => /en ligne/i.test(t)), 'la coop en ligne n’est pas annoncée avant d’être testée entre deux réseaux');

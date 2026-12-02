@@ -21,7 +21,7 @@ const $ = id => `document.getElementById('${id}')`;
     // 1. Armes : le menu de préparation et la boutique affichent le dessin du jeu (canvas), avec la maîtrise.
     await c.run(`while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); ${$('battleBtn')}.click(); return 1;`); await sleep(300);
     const prep = await c.run("return [...document.querySelectorAll('#prepWeapons button')].map(b => !!b.querySelector('canvas.wpn'));");
-    assert.equal(prep.length, 15); assert.ok(prep.every(Boolean), 'chaque arme du menu est le dessin du jeu');
+    assert.equal(prep.length, require('../js/data.js').WEAPONS.length); // 16 armes en 4.6 (Comète du Créateur) assert.ok(prep.every(Boolean), 'chaque arme du menu est le dessin du jeu');
     await c.shot(path.join(SHOTS, 'prep-armes.png'));
     const same = await c.run(`const id = 'railgun', a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = 80; a.height = b.height = 80;
       LR.VFX.drawWeaponIcon(a.getContext('2d'), id, 40, 40, 70, 3, 0.4); const g = b.getContext('2d'); g.translate(40 - 70 * 0.12, 40); LR.VFX.drawWeapon(g, id, 70 * 0.82, 3, 0.4, 0.6);
