@@ -106,8 +106,12 @@
       if (!editing && save.opts.floatStick !== false) { const zone = el('div', 'tc-zone'); zone.setAttribute('aria-hidden', 'true'); root.append(zone); bind('stick', zone, true); }
       const stick = el('div', 'tc-stick'); stick.append(el('div', 'knob')); stick.setAttribute('aria-label', 'Joystick de déplacement'); make('stick', stick);
       button('attack', 'tc-attack', '⚔', 'Attaque'); nodes.attack.append(el('small', null, 'ATTAQUE')); button('jump', 'tc-jump', 'SAUT', 'Saut'); button('dash', 'tc-dash', 'ESQUIVE', 'Esquive');
+      // 4.6 : changer d'arme (2 armes, niveau 40) et Canette de Vody (Luckenson) ; visibles seulement quand ils servent.
+      button('swap', 'tc-swap', '⇄', 'Changer d’arme'); nodes.swap.append(el('small', null, 'ARME'));
+      button('vody', 'tc-vody', '', 'Canette de Vody'); nodes.vody.append(el('i', 'vody-can'), el('small', null, 'VODY'));
+      if (!editing) { nodes.swap.hidden = !Bt.canSwap(); nodes.vody.hidden = G.charId !== 'luckenson'; }
     }
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const s = G.slots && G.slots[i], n = el('div', 'sk' + (s && s.passive ? ' passive' : '')), id = (kind === 'run' ? 'runSkill' : 'skill') + (i + 1);
       if (s) { n.append(E.iconEl(s.def.icon, 24, '#3ef2ff')); if (s.passive) n.append(el('small', null, 'AUTO')); }
       else if (editing) n.append(el('span', null, String(i + 1)));
@@ -144,6 +148,7 @@
   function pressControl(id) {
     if (id === 'runJump') Run.pressJump(); else if (id === 'runSlide') Run.pressSlide();
     else if (id === 'jump') Bt.pressJump(); else if (id === 'dash') Bt.dash(); else if (id === 'attack') Bt.pressAttack();
+    else if (id === 'swap') Bt.swapWeapon(); else if (id === 'vody') Bt.vody();
     else LR.UI.useSkill(skillIndex(id));
   }
   function releaseControl(id) {

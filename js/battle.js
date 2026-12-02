@@ -61,6 +61,8 @@
     const p = newPlayer(mods, PL.x + 60);
     Object.assign(p, { ally: true, name: spec.name, char: mods.ch.id, mods, weapon: D.byId(D.WEAPONS, spec.weapon) || D.WEAPONS[0], pal: t => E.palette(mods.ch.id, null, t),
       input: { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 }, coins: 0, reviveT: 0, boost: D.newBoost(), wlv: Math.max(0, Math.min(3, Math.floor(+spec.wlv) || 0)) });
+    const w2 = spec.weapon2 && spec.weapon2 !== p.weapon.id && D.byId(D.WEAPONS, spec.weapon2); // 2e arme de l'ami (niveau 40)
+    p.weapons = [p.weapon, w2 || null]; p.wlvs = [p.wlv, Math.max(0, Math.min(3, Math.floor(+spec.wlv2) || 0))]; p.wIdx = 0;
     PLS.push(p); return p;
   };
   Bt.as = as;
@@ -77,6 +79,10 @@
       log: LR.Build.newLog(), // mesures réelles pour les conseils de vague
     };
     PL = newPlayer(mods, E.VW * 0.3); PL.input = input; PL.boost = G.boost; PLS = [PL];
+    // 4.6 : deuxième arme (niveau 40), changée en pleine partie avec Bt.swapWeapon.
+    const w2id = D.weaponSlots(save()) >= 2 && save().weapon2;
+    PL.weapons = [W.weapon, (w2id && w2id !== W.weapon.id && D.byId(D.WEAPONS, w2id)) || null]; PL.wIdx = 0; PL.swapT = 0;
+    W.mods2 = PL.weapons[1] ? [weaponMods(W.weapon.id), weaponMods(PL.weapons[1].id)] : null;
     PL.wlv = (save().wlv || {})[(D.byId(D.WEAPONS, opts.weapon || save().weapon) || {}).id] || 0; // vu par l'ami en coop
     resetInput();
     B.clear();
@@ -86,12 +92,13 @@
   };
   // ───────────── Point de reprise : l'état au début de la vague qui commence ─────────────
   Bt.snapshot = wave => ({ wave, score: W.score, coins: W.coins, kills: W.kills, bossCount: W.bossCount, perfect: W.perfect, bestStreak: W.bestStreak, picks: W.picks.slice(),
-    boost: Object.assign({}, G.boost), hp: PL.hp, maxHp: PL.maxHp, second: G.second || 0, char: G.charId, weapon: W.weapon.id,
+    boost: Object.assign({}, G.boost), hp: PL.hp, maxHp: PL.maxHp, second: G.second || 0, char: G.charId, weapon: W.weapon.id, weapon2: (PL.weapons && PL.weapons[1 - (PL.wIdx || 0)] || {}).id || null,
     loadout: (G.slots || []).map(s => (s ? s.id : null)), relics: save().relics.slice(), rankStart: D.rankFor(save().completed), log: W.log });
   Bt.restore = function (c) {
     Object.assign(W, { wave: c.wave - 1, score: c.score, coins: c.coins, kills: c.kills, bossCount: c.bossCount, perfect: c.perfect || 0, bestStreak: c.bestStreak || 0, picks: (c.picks || []).slice() });
     W.log = LR.Build.logFrom(c.log);
     W.weapon = D.byId(D.WEAPONS, c.weapon) || W.weapon;
+    if (PL.weapons) { const other = c.weapon2 && c.weapon2 !== W.weapon.id && D.byId(D.WEAPONS, c.weapon2); PL.weapons = [W.weapon, other || PL.weapons.find(w => w && w !== W.weapon) || null]; PL.wIdx = 0; W.mods2 = PL.weapons[1] ? [weaponMods(W.weapon.id), weaponMods(PL.weapons[1].id)] : null; }
     Object.assign(G.boost, D.newBoost(), c.boost);
     PL.maxHp = c.maxHp; PL.hp = Math.min(c.maxHp, c.hp); PL.inv = 2; G.second = c.second || 0;
     const spot = levelFor(c.wave); setMap(spot.index, spot.level);
@@ -145,6 +152,24 @@
     const dir = keys || (Math.abs(input.ax) > 0.05 ? Math.sign(input.ax) : PL.facing); // clavier, puis joystick, puis regard
     LR.Build.logDash(W.log); PL.facing = dir; PL.dashT = 0.18; PL.dashCd = 0.85 * G.mods.dashCd; PL.inv = Math.max(PL.inv, 0.28);
     E.sfx('dash'); E.emit(PL.x, E.GY - PL.alt - 20, 12, { c: G.pal(E.clock).glow, sp: 200, life: 0.3, size: 8, ang: dir > 0 ? Math.PI : 0, spread: 0.5 });
+  };
+  // ───────────── 4.6 : deux armes (niveau 40) ─────────────
+  // Bonus liés à l'arme (synergies, reliques ciblées) : recalculés pour chacune des deux armes du joueur local.
+  const WEAPON_MODS = ['weaponDmg', 'chainBonus', 'slowBonus', 'splashK', 'stunBonus', 'mineBonus'];
+  function weaponMods(id) { const m = D.mods(save(), G.charId, null, id); return Object.fromEntries(WEAPON_MODS.filter(k => k in m).map(k => [k, m[k]])); }
+  // Coop, côté ami : sa 2e arme est connue de l'hôte par son profil ; ici on sait seulement s'il en a une.
+  Bt.canSwap = () => (Bt.mirror ? !!(D.weaponSlots(save()) >= 2 && save().weapon2 && save().weapon2 !== save().weapon) : !!(PL && PL.weapons && PL.weapons[1]));
+  Bt.swapWeapon = function () {
+    netOut.sw++;
+    if (Bt.mirror || !PL || PL.dead || !Bt.canSwap() || PL.swapT > 0.15) return false;
+    PL.wIdx = 1 - (PL.wIdx || 0);
+    const w = PL.weapons[PL.wIdx];
+    W.weapon = w; if (PL.ally) { PL.weapon = w; PL.wlv = (PL.wlvs || [])[PL.wIdx] || 0; }
+    else if (W.mods2) Object.assign(G.mods, W.mods2[PL.wIdx]);
+    // Changement propre : la charge en cours est perdue, un court délai avant le tir suivant, cadence de la nouvelle arme.
+    PL.chg = 0; PL.charging = false; PL.swapT = 0.32; PL.atkCd = Math.max(PL.atkCd || 0, 0.22); PL.recoil = 0;
+    E.sfx('click'); E.floatText('⇄ ' + w.name, PL.x, E.GY - PL.alt - 72, w.col || '#7df9ff', 15);
+    return true;
   };
   Bt.releaseAll = () => { resetInput(); if (PL) PL.held = false; };
   // Joystick : vers le bas = descendre d'une plateforme / chute rapide (avec hystérésis pour éviter les doubles déclenchements).
@@ -973,7 +998,7 @@
   // ───────────── Mise à jour ─────────────
   // ───────────── Coop en réseau : l'hôte simule, l'ami affiche ─────────────
   // Ce qui ne voyage pas : fonctions, ensembles, références croisées (cible d'une malédiction), objets du décor.
-  const SKIP = new Set(['def', 'swings', 'hit', 'source', 'input', 'mods', 'pal', 'weapon', 'plat', 'queue', 'slash', 'later', 'track']);
+  const SKIP = new Set(['def', 'swings', 'hit', 'source', 'input', 'mods', 'pal', 'weapon', 'weapons', 'wlvs', 'plat', 'queue', 'slash', 'later', 'track']);
   let ARTS = null; // dessins d'attaque nommés : la fonction ne voyage pas, son nom si
   const artName = fn => { if (!ARTS) { ARTS = new Map(); for (const k of ['ForetArt', 'VolcanArt', 'GlaceArt', 'ManoirArt']) for (const [n, f] of Object.entries(LR[k] || {})) if (typeof f === 'function') ARTS.set(f, k + '.' + n); } return ARTS.get(fn) || null; };
   const artFn = name => { if (!name) return undefined; const [k, n] = name.split('.'); return LR[k] && LR[k][n]; };
@@ -1038,8 +1063,8 @@
     E.stepFx(dt, 0);
   }
   // Commandes de l'ami, côté ami : ce qui part vers l'hôte.
-  const netOut = { jp: 0, dp: 0, jh: false, dn: false, sn: 0, sk: null, sd: 0 };
-  Bt.netInput = () => ({ t: 'in', as: !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd });
+  const netOut = { jp: 0, dp: 0, jh: false, dn: false, sn: 0, sk: null, sd: 0, sw: 0 };
+  Bt.netInput = () => ({ t: 'in', as: !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd, sw: netOut.sw });
   // Côté hôte : les commandes reçues pilotent le personnage de l'allié (appuis comptés : un saut n'est jamais perdu).
   Bt.applyAllyInput = function (ally, m) {
     if (!ally || !m) return;
@@ -1049,11 +1074,12 @@
       if (m.at) PL.atkBuf = Math.max(PL.atkBuf || 0, 0.05);
       if (+m.jp > last.jp) Bt.pressJump(); else if (!m.jh && last.jh) Bt.releaseJump();
       if (+m.dp > last.dp) Bt.dash();
+      if (+m.sw > (last.sw || 0)) Bt.swapWeapon(); // changement d'arme de l'ami (une fois par appui)
       if (m.dn && !last.dn) Bt.pressDown(); else if (!m.dn && last.dn) Bt.releaseDown();
       // Compétence de l'ami : une seule fois par appui, uniquement une compétence connue, durée bornée.
       if (+m.sn > (last.sn || 0) && !PL.dead && D.byId(D.SKILLS, m.sk) && !D.byId(D.SKILLS, m.sk).passive) { E.sfx('skill'); applySkill(m.sk, { dur: Math.max(0, Math.min(15, +m.sd || 0)) }); }
     });
-    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn, sn: +m.sn || 0 };
+    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn, sn: +m.sn || 0, sw: +m.sw || 0 };
   };
   Bt.update = function (dt) {
     if (Bt.mirror) { mirrorStep(dt); return; } // coop, côté ami : l'hôte fait le jeu
@@ -1061,7 +1087,7 @@
     if (W.freeze > 0) { W.freeze -= dt; return; }
     W.t += dt; E.bgX += 18 * dt;
     if (W.streakT > 0) W.streakT -= dt;
-    for (const p of PLS) { if (p.recoil > 0) p.recoil -= dt; if (p.dead) p.deadT += dt; if (p.aimHold > 0) p.aimHold -= dt; else if (p.aimRot) p.aimRot *= Math.exp(-dt * 10); } // l'arme revient à l'horizontale après le tir
+    for (const p of PLS) { if (p.swapT > 0) p.swapT -= dt; if (p.recoil > 0) p.recoil -= dt; if (p.dead) p.deadT += dt; if (p.aimHold > 0) p.aimHold -= dt; else if (p.aimRot) p.aimRot *= Math.exp(-dt * 10); } // l'arme revient à l'horizontale après le tir
     if (!living().length) { E.stepFx(dt, 0); return; } // tout le monde est à terre : la partie s'arrête
     G.step(dt);
     if (W.director) { if (W.director.update) W.director.update(dt, API); } // l'Aventure remplace les vagues
@@ -1437,7 +1463,8 @@
     // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
     if (!melee() && !PL.dead && st !== 'slide') {
       const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0, hp = hero || (G.mods.ch && G.mods.ch.kind === 'hero') ? heroGrip(st, clock, PL.runT) : { x: 15, y: 20, r: 0, s: 22 };
-      g.save(); g.translate(PL.x + PL.facing * (hp.x - kick), y - hp.y); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03 - clamp(PL.aimRot || 0, -1.75, 0.96)); // l'arme pointe vers la cible
+      const sw = PL.swapT > 0 ? Math.sin(Math.PI * Math.min(1, PL.swapT / 0.32)) : 0; // changement d'arme : l'arme s'abaisse puis remonte
+      g.save(); g.translate(PL.x + PL.facing * (hp.x - kick - sw * 6), y - hp.y + sw * 10); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03 - clamp(PL.aimRot || 0, -1.75, 0.96) + sw * 1.1); // l'arme pointe vers la cible
       if (w.col) glowAt(g, w.col, 0, 0, 14, 0.6);
       if (LR.VFX) LR.VFX.drawWeapon(g, w.id, hp.s + 6, wlv(), clock, PL.chg || 0); else E.drawIcon(g, `gun:${w.icon[0]},${w.icon[1]}`, 0, 0, hp.s);
       if (hp.hand) { g.fillStyle = '#6a4030'; g.beginPath(); g.arc(-hp.s * 0.18, hp.s * 0.2, 2.6, 0, Math.PI * 2); g.fill(); } // la main du héros sur la poignée

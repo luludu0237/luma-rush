@@ -1668,6 +1668,18 @@ Confort|Comfort
 Français et anglais, tutoriel, HARDCORE, menus revus, invitations entre amis, corrections de commandes.|French and English, tutorial, HARDCORE, new menus, friend invites, control fixes.
 ENREGISTRER|SAVE
 Niveau|Level
+4e emplacement de compétence|4th skill slot
+2e emplacement d’arme|2nd weapon slot
+4e EMPLACEMENT DE COMPÉTENCE|4th SKILL SLOT
+2e EMPLACEMENT D’ARME|2nd WEAPON SLOT
+Niveau 20 atteint : tu peux équiper 4 compétences (touche 4 au clavier).|Level 20 reached: you can equip 4 skills (key 4 on keyboard).
+Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (touche Q, ou le bouton ⇄).|Level 40 reached: carry two weapons in BATTLE and switch mid-game (Q key, or the ⇄ button).
+Compétence 4|Skill 4
+Changer d’arme|Switch weapon
+Canette de Vody|Vody can
+ARME|WEAPON
+VODY|VODY
+2e arme au niveau 40|2nd weapon at level 40
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
@@ -1724,7 +1736,7 @@ const PATTERNS = [
   [/^RECORD (\d.*)$/, 'BEST $1'], [/^RECORD BATTU$/, 'NEW BEST'], [/^BOSS À (.+)$/, 'BOSS AT $1'], [/^NIV\. (\d+)$/, 'LVL $1'], [/^(.+) XP$/, '$1 XP'],
   [/^🎁 Jour de jeu (\d+) — récupérer \+(\d+) ◆$/, '🎁 Play day $1 — claim +$2 ◆'], [/^🎁 Jour de jeu (\d+)$/, '🎁 Play day $1'], [/^Jour de jeu (\d+)$/, 'Play day $1'], [/^🎁 (\d+) jours? de jeu$/, '🎁 $1 play days'], [/^récupérer \+(\d+) ◆$/, 'claim +$1 ◆'], [/^🔥 Série de (\d+) jours?$/, '🔥 $1-day streak'], [/^reviens demain$/, 'come back tomorrow'],
   [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
-  [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^2e au niveau 12$/, '2nd at level 12'],
+  [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^4e au niveau 20$/, '4th at level 20'], [/^2 armes · (.+) ou ⇄ pour changer en partie$/, '2 weapons · $1 or ⇄ to switch in game'], [/^⇄ (.+)$/, '⇄ $1'], [/^2e au niveau 12$/, '2nd at level 12'],
   [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(.+) combat en mêlée : l’arme n’est pas utilisée$/, '$1 fights in melee: the weapon is not used'], [/^([\d.]+) dég\.$/, '$1 dmg'], [/^(.*?)(\d+) dégâts$/, '$1$2 damage'], [/^([\d.]+) tirs\/s$/, '$1 shots/s'],
   [/^([\d.]+) s$/, '$1 s'], [/^recharge (\d+) s$/, 'cooldown $1 s'], [/^Donne (\d+) vies supplémentaires pour le mode EASY : au lieu de perdre, tu repars\. (\d+) vies maximum par partie\.$/, 'Gives $1 extra lives for EASY mode: instead of losing, you carry on. $2 lives max per game.'],
   [/^Prix : (\d+) éclats$/, 'Price: $1 shards'], [/^Tes vies : (\d+) \/ (\d+)$/, 'Your lives: $1 / $2'], [/^Packs disponibles en réserve : (.+)$/, 'Packs in stock: $1'],

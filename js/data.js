@@ -487,8 +487,8 @@
     2: { coins: 150 }, 3: { skill: 'magnet' }, 4: { theme: 'galaxy' }, 5: { coins: 200, note: '3e emplacement de compétence' },
     6: { skin: 'glace' }, 7: { loot: 'rare' }, 8: { char: 'volt' }, 10: { theme: 'forest', loot: 'epic' },
     12: { skill: 'drone', note: '2e emplacement de relique' }, 15: { coins: 500, note: 'Nova disponible en boutique' }, 18: { loot: 'epic' },
-    20: { weapon: 'railgun', coins: 800 }, 25: { loot: 'legendary' }, 30: { skin: 'galaxie' }, 35: { loot: 'legendary', coins: 1500 },
-    40: { loot: 'mythic' }, 50: { coins: 5000 },
+    20: { weapon: 'railgun', coins: 800, note: '4e emplacement de compétence' }, 25: { loot: 'legendary' }, 30: { skin: 'galaxie' }, 35: { loot: 'legendary', coins: 1500 },
+    40: { loot: 'mythic', note: '2e emplacement d’arme' }, 50: { coins: 5000 },
   };
   const levelReward = L => LEVEL_REWARDS[L] || { coins: 60 + 15 * L };
   const MAX_LEVEL = 50;
@@ -498,7 +498,9 @@
     while (L < MAX_LEVEL && rest >= xpNeed(L)) { rest -= xpNeed(L); L++; }
     return { level: L, cur: rest, need: L < MAX_LEVEL ? xpNeed(L) : 0 };
   }
-  const skillSlots = save => (levelInfo(save.xp).level >= 5 ? 3 : 2);
+  // Emplacements calculés depuis l'XP (qui ne baisse jamais) : un joueur déjà au-delà du palier les a d'office, sans rien stocker.
+  const skillSlots = save => { const l = levelInfo(save.xp).level; return l >= 20 ? 4 : l >= 5 ? 3 : 2; };
+  const weaponSlots = save => (levelInfo(save.xp).level >= 40 ? 2 : 1);
   const relicSlots = save => (levelInfo(save.xp).level >= 12 ? 2 : 1);
 
   // ───────────── Ressources graphiques livrées et leur licence (vérifiées sur les pages d'origine) ─────────────
@@ -529,7 +531,7 @@
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
     VERSION, NEWS, NEWS_ID, NEWS_GROUPS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
-    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, relicSlots,
+    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, weaponSlots, relicSlots,
     STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
     // Palier de vitesse : un cran tous les +20 % par rapport à la vitesse de départ.
@@ -1022,11 +1024,12 @@
     s.items = ids(s.items, ITEMS);
     if (!s.chars.includes(s.char)) s.char = 'luma';
     if (!s.weapons.includes(s.weapon)) s.weapon = 'blaster';
+    if (!s.weapons.includes(s.weapon2) || s.weapon2 === s.weapon) s.weapon2 = null; // 2e arme (niveau 40)
     if (!s.themes.includes(s.theme)) s.theme = 'cyber';
     const sbc = s.skinByChar && typeof s.skinByChar === 'object' ? s.skinByChar : {};
     s.skinByChar = {}; for (const c in sbc) if (s.chars.includes(c) && s.skins.includes(sbc[c])) s.skinByChar[c] = sbc[c];
-    const lo = Array.isArray(s.loadout) ? s.loadout.slice(0, 3) : [];
-    s.loadout = [0, 1, 2].map(i => (s.skills.includes(lo[i]) && lo.indexOf(lo[i]) === i ? lo[i] : null));
+    const lo = Array.isArray(s.loadout) ? s.loadout.slice(0, 4) : [];
+    s.loadout = [0, 1, 2, 3].map(i => (s.skills.includes(lo[i]) && lo.indexOf(lo[i]) === i ? lo[i] : null));
     const rl = Array.isArray(s.relics) ? s.relics : [];
     s.relics = [0, 1].map(i => (s.items.includes(rl[i]) && rl.indexOf(rl[i]) === i ? rl[i] : null));
     const up = s.upgrades && typeof s.upgrades === 'object' ? s.upgrades : {};

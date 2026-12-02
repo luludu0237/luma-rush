@@ -5,16 +5,16 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   // ───────────── Clavier ─────────────
-  const SKILLS = [['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3']];
+  const SKILLS = [['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3'], ['skill4', 'Compétence 4']];
   I.ACTIONS = {
     run: [['jump', 'Sauter / double saut'], ['slide', 'Glisser / plonger'], ...SKILLS, ['pause', 'Pause']],
-    battle: [['left', 'Aller à gauche'], ['right', 'Aller à droite'], ['jump', 'Sauter'], ['down', 'Descendre / chute rapide'], ['attack', 'Attaquer'], ['dash', 'Esquive'], ...SKILLS, ['pause', 'Pause']],
+    battle: [['left', 'Aller à gauche'], ['right', 'Aller à droite'], ['jump', 'Sauter'], ['down', 'Descendre / chute rapide'], ['attack', 'Attaquer'], ['dash', 'Esquive'], ...SKILLS, ['swap', 'Changer d’arme'], ['vody', 'Canette de Vody'], ['pause', 'Pause']],
   };
-  const skillKeys = { skill1: ['Digit1', 'Numpad1'], skill2: ['Digit2', 'Numpad2'], skill3: ['Digit3', 'Numpad3'], pause: ['KeyP'] };
+  const skillKeys = { skill1: ['Digit1', 'Numpad1'], skill2: ['Digit2', 'Numpad2'], skill3: ['Digit3', 'Numpad3'], skill4: ['Digit4', 'Numpad4'], pause: ['KeyP'] };
   const DEFAULTS = {
     run: Object.assign({ jump: ['Space', 'ArrowUp', 'KeyW'], slide: ['ArrowDown', 'KeyS'] }, skillKeys),
     battle: Object.assign({ left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], jump: ['Space', 'ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
-      attack: ['KeyJ', 'KeyX', 'KeyF'], dash: ['ShiftLeft', 'ShiftRight', 'KeyK', 'KeyC'] }, skillKeys),
+      attack: ['KeyJ', 'KeyX', 'KeyF'], dash: ['ShiftLeft', 'ShiftRight', 'KeyK', 'KeyC'], swap: ['KeyQ', 'KeyE'], vody: ['KeyV'] }, skillKeys),
   };
   I.MAX_KEYS = 4;
   const copyMode = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.slice()]));
@@ -27,9 +27,21 @@
     return I.ACTIONS[mode].every(([a]) => Array.isArray(m[a]) && m[a].length >= 1 && m[a].length <= I.MAX_KEYS && m[a].every(c => !I.isReserved(c) && !seen.has(c) && (seen.add(c), true)));
   }
   // Une configuration invalide (touche vide, doublon, réservée) est remplacée par les touches par défaut du mode concerné uniquement.
+  // 4.6 : une configuration d'une version précédente n'a pas les nouvelles actions (compétence 4, changer d'arme, Vody) :
+  // on les complète avec leurs touches par défaut encore libres, pour garder les réglages du joueur.
+  function withNewActions(mode, m) {
+    if (!m || typeof m !== 'object') return m;
+    const used = new Set(Object.values(m).flat()), out = Object.assign({}, m);
+    for (const [a] of I.ACTIONS[mode]) if (!Array.isArray(out[a])) {
+      const free = DEFAULTS[mode][a].filter(c => !used.has(c));
+      out[a] = free.length ? free : [];
+      free.forEach(c => used.add(c));
+    }
+    return out;
+  }
   I.sanitizeKeys = function (raw) {
     const out = I.defaultKeys();
-    for (const mode in out) if (raw && validMode(mode, raw[mode])) out[mode] = Object.fromEntries(I.ACTIONS[mode].map(([a]) => [a, raw[mode][a].slice()]));
+    for (const mode in out) { const m = raw && withNewActions(mode, raw[mode]); if (validMode(mode, m)) out[mode] = Object.fromEntries(I.ACTIONS[mode].map(([a]) => [a, m[a].slice()])); }
     return out;
   };
   I.actionFor = (keys, mode, code) => { const m = keys[mode]; for (const a in m) if (m[a].includes(code)) return a; return null; };
@@ -118,8 +130,8 @@
   };
 
   // ───────────── Disposition des commandes tactiles (BATTLE et RUN) ─────────────
-  I.CONTROLS = [['stick', 'Joystick'], ['attack', 'Attaque'], ['jump', 'Saut'], ['dash', 'Esquive'], ['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3']];
-  I.RUN_CONTROLS = [['runSlide', 'Glisse'], ['runJump', 'Saut'], ['runSkill1', 'Compétence 1'], ['runSkill2', 'Compétence 2'], ['runSkill3', 'Compétence 3']];
+  I.CONTROLS = [['stick', 'Joystick'], ['attack', 'Attaque'], ['jump', 'Saut'], ['dash', 'Esquive'], ['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3'], ['skill4', 'Compétence 4'], ['swap', 'Changer d’arme'], ['vody', 'Canette de Vody']];
+  I.RUN_CONTROLS = [['runSlide', 'Glisse'], ['runJump', 'Saut'], ['runSkill1', 'Compétence 1'], ['runSkill2', 'Compétence 2'], ['runSkill3', 'Compétence 3'], ['runSkill4', 'Compétence 4']];
   I.controlsFor = mode => (mode === 'run' ? I.RUN_CONTROLS : I.CONTROLS);
   I.MIN_TARGET = 44; I.OPACITY = 0.75;
   const NO_SAFE = { t: 0, r: 0, b: 0, l: 0 };
@@ -132,9 +144,9 @@
     const sk = Math.round(clamp(clamp(Math.min(w, h) * 0.125, I.MIN_TARGET, 56) * scale, I.MIN_TARGET, 64)), gap = 10, side = 16;
     const bottom = h - safe.b - 12, left = safe.l + side, right = w - safe.r - side;
     const o = { runSlide: { x: left + d / 2, y: bottom - d / 2, d }, runJump: { x: right - d / 2, y: bottom - d / 2, d } };
-    const row = 3 * sk + 2 * gap, between = right - left - 2 * d - 2 * gap;
+    const row = 4 * sk + 3 * gap, between = right - left - 2 * d - 2 * gap;
     const y = between >= row ? bottom - sk / 2 : bottom - d - gap - sk / 2, start = (left + right - row) / 2;
-    for (let i = 0; i < 3; i++) o['runSkill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y, d: sk };
+    for (let i = 0; i < 4; i++) o['runSkill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y, d: sk };
     return o;
   }
   // scale : réglage « taille des boutons ». Sur un écran étroit, il est limité pour que rien ne se chevauche.
@@ -159,15 +171,22 @@
     // Portrait : l'esquive se place au-dessus, entre saut et attaque. Les trois boutons suivent l'arc du pouce
     // et le joystick garde toute sa place, même sur un écran de 320 px.
     if (h > w) o.dash = { x: o.attack.x - at / 2 - 2, y: o.attack.y - at / 2 - gap - da / 2 + 6, d: da };
-    const row = 3 * sk + 2 * gap, x0 = o.stick.x + st / 2 + gap, x1 = o.dash.x - da / 2 - gap;
+    const row = 4 * sk + 3 * gap, x0 = o.stick.x + st / 2 + gap, x1 = o.dash.x - da / 2 - gap;
+    let skTop;
     if (w > h && x1 - x0 >= row) { // paysage : les compétences au centre, entre les deux pouces
       const start = (x0 + x1 - row) / 2;
-      for (let i = 0; i < 3; i++) o['skill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y: bottom - sk / 2, d: sk };
+      for (let i = 0; i < 4; i++) o['skill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y: bottom - sk / 2, d: sk };
+      skTop = Math.min(o.attack.y - at / 2, o.jump.y - ju / 2);
     } else { // portrait (ou paysage étroit) : rangée au-dessus des boutons d'action
       const top = Math.min(bottom - Math.max(st, at + 4), o.dash.y - da / 2); // au-dessus de la plus haute commande
       const y = top - gap - sk / 2;
-      for (let i = 0; i < 3; i++) o['skill' + (i + 1)] = { x: right - sk / 2 - (2 - i) * (sk + gap), y, d: sk };
+      for (let i = 0; i < 4; i++) o['skill' + (i + 1)] = { x: right - sk / 2 - (3 - i) * (sk + gap), y, d: sk };
+      skTop = y - sk / 2;
     }
+    // 4.6 : changer d'arme (niveau 40) et Canette de Vody (Luckenson), petits boutons au-dessus, côté pouce droit.
+    const sm = sk, ys = skTop - gap - sm / 2;
+    o.swap = { x: right - sm / 2, y: ys, d: sm };
+    o.vody = { x: right - sm / 2 - sm - gap, y: ys, d: sm };
     return o;
   }
   // Applique les préférences du joueur (positions en fractions de l'écran) et garde chaque commande dans la zone sûre.
@@ -182,7 +201,8 @@
     return out;
   };
   // Hauteur occupée en bas par la disposition par défaut : le sol ne bouge pas quand le joueur déplace un bouton.
-  I.reservePx = (w, h, safe, mode, scale = 1) => h - Math.min(...Object.values(I.defaultLayout(w, h, safe, mode, scale)).map(p => p.y - p.d / 2)) + 4;
+  // swap et vody (boutons d'appoint, souvent absents) n'entrent pas dans le calcul : le sol ne remonte pas pour eux.
+  I.reservePx = (w, h, safe, mode, scale = 1) => h - Math.min(...Object.entries(I.defaultLayout(w, h, safe, mode, scale)).filter(([id]) => id !== 'swap' && id !== 'vody').map(([, p]) => p.y - p.d / 2)) + 4;
   I.overlaps = function (layout) {
     const ids = Object.keys(layout), out = [];
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {

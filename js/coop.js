@@ -14,7 +14,8 @@
   Co.STATS = { firewall: [0, 15], rollback: [0, 1], hp: [1, 12], dmg: [0.5, 3], melee: [0.5, 3], speed: [0.5, 2], rate: [0.5, 3], weaponDmg: [0.5, 3], chainBonus: [0, 3], slowBonus: [0, 3], splashK: [0.5, 3], stunBonus: [0, 2], mineBonus: [0, 3], airJumps: [1, 2], dashCd: [0.3, 2], dblBoost: [1, 2] };
   Co.profile = (save, D) => {
     const m = D ? D.mods(save, save.char, save.relics, save.weapon) : {};
-    return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon,
+    const w2 = D && D.weaponSlots(save) >= 2 && save.weapon2 && save.weapon2 !== save.weapon ? save.weapon2 : null; // 4.6 : 2e arme
+    return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon, weapon2: w2, wlv2: w2 ? (save.wlv || {})[w2] || 0 : 0,
       relics: (save.relics || []).filter(Boolean).length, level: D ? D.levelInfo(save.xp).level : 1, wlv: (save.wlv || {})[save.weapon] || 0,
       stats: Object.fromEntries(Object.keys(Co.STATS).map(k => [k, m[k]]).filter(([, v]) => Number.isFinite(v))) };
   };
@@ -22,6 +23,7 @@
   Co.cleanProfile = p => ({
     name: String((p && p.name) || 'Coursier').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 16) || 'Coursier',
     char: String((p && p.char) || 'luma').slice(0, 20), weapon: String((p && p.weapon) || 'blaster').slice(0, 20),
+    weapon2: p && typeof p.weapon2 === 'string' ? p.weapon2.slice(0, 20) : null, wlv2: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv2)) || 0)),
     relics: Math.max(0, Math.min(2, Math.floor(+(p && p.relics)) || 0)), wlv: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),
     // Capacités bornées : un appareil modifié ne peut pas se donner 1 000 PV.
     stats: Object.fromEntries(Object.entries(Co.STATS).map(([k, [lo, hi]]) => [k, +((p && p.stats) || {})[k]]).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Math.max(Co.STATS[k][0], Math.min(Co.STATS[k][1], v))])),

@@ -175,11 +175,19 @@
     let coins = 0;
     for (const r of got) {
       if (!r || r.kind === 'xp') continue;
-      if (r.kind === 'level') { P.reveals.push({ kind: 'levelup', level: r.level, source }); P.queue(r.got, 'Niveau ' + r.level); continue; }
+      if (r.kind === 'level') { P.reveals.push({ kind: 'levelup', level: r.level, source }); P.queue(r.got, 'Niveau ' + r.level); P.slotNotices(); continue; }
       if (r.kind === 'coins' && !r.dupe) { coins += r.amount; continue; }
       P.reveals.push(Object.assign({ source }, r));
     }
     if (coins && LR.UI) LR.UI.toast(source || 'Récompense', '+' + coins + ' ◆');
+  };
+  // 4.6 : emplacements gagnés aux niveaux 20 et 40, annoncés une seule fois (aussi aux joueurs déjà au-delà du palier).
+  P.slotNotices = function () {
+    const s = P.save, out = [];
+    if (D.skillSlots(s) >= 4 && !s.flags.slot4) { s.flags.slot4 = true; out.push({ kind: 'unlock', icon: 'skill', name: '4e EMPLACEMENT DE COMPÉTENCE', desc: 'Niveau 20 atteint : tu peux équiper 4 compétences (touche 4 au clavier).' }); }
+    if (D.weaponSlots(s) >= 2 && !s.flags.weapon2) { s.flags.weapon2 = true; out.push({ kind: 'unlock', icon: 'weapon', name: '2e EMPLACEMENT D’ARME', desc: 'Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (touche Q, ou le bouton ⇄).' }); }
+    if (out.length) { P.reveals.push(...out); P.persist(); }
+    return out.length;
   };
   P.reward = function (bundle, claimId, source) {
     const got = D.grant(save, bundle, claimId);

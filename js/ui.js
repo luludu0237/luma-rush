@@ -200,7 +200,7 @@
         onClick: () => { save.char = ch.id; P.persist(); E.sfx('click'); RENDER.prep(); } }));
     }
     const slots = D.skillSlots(save), sk = $('prepSkills'); sk.textContent = '';
-    $('prepSlots').textContent = `${save.loadout.filter(Boolean).length}/${slots} emplacements${slots < 3 ? ' · 3e au niveau 5' : ''}`;
+    $('prepSlots').textContent = `${save.loadout.slice(0, slots).filter(Boolean).length}/${slots} emplacements${slots < 3 ? ' · 3e au niveau 5' : slots < 4 ? ' · 4e au niveau 20' : ''}`;
     for (const s of D.SKILLS.filter(s => save.skills.includes(s.id))) {
       const idx = save.loadout.indexOf(s.id), b = el('button', 'chip' + (idx >= 0 ? ' on' : ''));
       b.append(E.iconEl(s.icon, 26, '#3ef2ff'), el('span', null, s.name));
@@ -218,10 +218,21 @@
     $('startBtn').textContent = prepCoop ? 'RETOUR AU SALON' : 'C’EST PARTI';
     if (prepCoop) $('prepTitle').textContent = 'COOP · MON ÉQUIPEMENT';
     $('prepWeaponNote').textContent = ch.attack === 'melee' ? `${ch.name} combat en mêlée : l’arme n’est pas utilisée` : '';
+    // 4.6 : au niveau 40, deux armes. Toucher une arme : elle devient l'arme 1 (l'ancienne passe en 2) ;
+    // toucher l'arme 1 échange les deux ; toucher l'arme 2 la retire.
+    const ws = D.weaponSlots(save);
+    $('prepWeaponSlots').textContent = ws >= 2 ? `2 armes · ${C.label(save.keys.battle.swap[0])} ou ⇄ pour changer en partie` : '2e arme au niveau 40';
     for (const w of D.WEAPONS.filter(w => save.weapons.includes(w.id))) {
-      const b = el('button', 'chip' + (save.weapon === w.id ? ' on' : ''));
+      const n = save.weapon === w.id ? 1 : ws >= 2 && save.weapon2 === w.id ? 2 : 0, b = el('button', 'chip' + (n ? ' on' : '') + (n === 2 ? ' second' : ''));
       b.append(weaponArt(w, 30), el('span', null, w.name), el('small', null, `${w.dmg} dég.`));
-      b.onclick = () => { save.weapon = w.id; P.persist(); E.sfx('click'); RENDER.prep(); };
+      if (n && ws >= 2) b.append(el('span', 'key', String(n)));
+      b.onclick = () => {
+        if (ws < 2) save.weapon = w.id;
+        else if (n === 1) { if (save.weapon2) [save.weapon, save.weapon2] = [save.weapon2, save.weapon]; }
+        else if (n === 2) save.weapon2 = null;
+        else { save.weapon2 = save.weapon; save.weapon = w.id; }
+        P.persist(); E.sfx('click'); RENDER.prep();
+      };
       wb.append(b);
     }
     const rs = D.relicSlots(save), rb = $('prepRelics'); rb.textContent = '';
@@ -241,7 +252,7 @@
   };
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const kbd = (m, a) => save.keys[m][a].map(c => `<kbd>${esc(C.label(c))}</kbd>`).join(' ');
-  const skillKbd = m => ['skill1', 'skill2', 'skill3'].map(a => `<kbd>${esc(C.label(save.keys[m][a][0]))}</kbd>`).join('');
+  const skillKbd = m => ['skill1', 'skill2', 'skill3', 'skill4'].map(a => `<kbd>${esc(C.label(save.keys[m][a][0]))}</kbd>`).join('');
   function helpHtml(m) {
     if (isTouch) {
       if (m === 'run') return { buttons: 'Bouton <b>SAUT</b> (maintiens = plus haut, 2ᵉ appui en l’air = double saut) · bouton <b>GLISSE</b> (maintiens pour rester au sol ; en l’air = plongeon) · compétences : boutons ronds',
@@ -525,6 +536,7 @@
     if (r.kind === 'skill') { const s = D.byId(D.SKILLS, r.id); return { art: E.iconEl(s.icon, 110, '#3ef2ff'), name: 'Compétence : ' + s.name, rarity: 'rare', desc: s.desc }; }
     if (r.kind === 'weapon') { const w = D.byId(D.WEAPONS, r.id); return { art: weaponArt(w, 120), name: w.name, rarity: w.rarity, desc: w.desc }; }
     if (r.kind === 'levelup') return { art: E.wingEl(Math.floor((r.level - 1) / 10), 130), name: 'NIVEAU ' + r.level, rarity: 'legendary', desc: (D.levelReward(r.level).note || 'Nouvelle récompense de palier !') };
+    if (r.kind === 'unlock') return { art: r.icon === 'weapon' ? weaponArt(D.byId(D.WEAPONS, save.weapon) || D.WEAPONS[0], 120) : E.iconEl('rpg:29', 110, '#3ef2ff'), name: r.name, rarity: 'legendary', desc: r.desc };
     if (r.kind === 'coins') return { art: E.iconEl('rpg:40', 110), name: `+${fmt(r.amount)} éclats`, rarity: r.rarity || 'common', desc: r.dupe ? 'Déjà possédé : compensation en éclats.' : 'Éclats ajoutés au portefeuille.' };
     return null;
   }
@@ -873,6 +885,7 @@
     if (a.startsWith('skill')) { useSkill(+a.slice(5) - 1); return; }
     if (m === 'run') { if (a === 'jump') Run.pressJump(); else if (a === 'slide') Run.pressSlide(); return; }
     if (a === 'jump') Bt.pressJump(); else if (a === 'down') Bt.pressDown(); else if (a === 'dash') Bt.dash(); else if (a === 'attack') Bt.pressAttack(); else if (a === 'left' || a === 'right') Bt.input[a] = true;
+    else if (a === 'swap') { if (state === 'play') Bt.swapWeapon(); } else if (a === 'vody') { if (state === 'play') Bt.vody(); }
   }
   function release(m, a) {
     if (m === 'run') { if (a === 'jump') Run.releaseJump(); else if (a === 'slide') Run.releaseSlide(); return; }
@@ -1188,6 +1201,7 @@
   function arrive() {
     RENDER.hub(); show('hub'); welcome();
     if (save.resume && save.resume.dead) { settleSaved(); RENDER.hub(); }
+    if (P.slotNotices()) setTimeout(() => { if (screen === 'hub') openReveals(); }, 600);
     openInvite();
   }
   function askName() {
