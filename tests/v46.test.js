@@ -150,3 +150,26 @@ t('Vody : l’effet retombé (75 s), le compteur repart de zéro ; l’ami Lucke
   const prof = Co.cleanProfile(Co.profile(s, L)), ally = g.Bt.addAlly(Object.assign({}, prof, { mods: prof.stats }));
   g.Bt.applyAllyInput(ally, { vd: 1 }); assert.ok(ally.vody && ally.vody.drinkT >= 0, 'l’hôte fait boire l’ami');
 });
+
+// ───────────── Comète du Créateur ─────────────
+t('Comète du Créateur : mythique, récompense de l’Aventure, cadence moyenne, puissance élevée mais pas hors norme', () => {
+  const c = L.byId(L.WEAPONS, 'comet');
+  assert.equal(c.rarity, 'mythic'); assert.equal(c.price, null); assert.deepEqual(c.req, { adventure: 'fork' });
+  assert.ok(c.rate >= 0.5 && c.rate <= 0.8, 'cadence moyenne');
+  const single = (c.dmg * 1.5) / c.rate, best = Math.max(...L.WEAPONS.filter(w => w.id !== 'comet').map(w => (w.dmg * (w.pellets || 1) * (w.focus ? 2 : 1)) / w.rate));
+  assert.ok(single > 90 && single < 1.6 * best, `dégâts par seconde sur une cible : ${Math.round(single)} (meilleure autre : ${Math.round(best)})`);
+  assert.equal(require('../js/aventure.js') && true, true);
+  const s = L.freshSave(); assert.equal(L.reqMet(s, c.req), false); s.adventure.done.fork = true; assert.equal(L.reqMet(s, c.req), true);
+});
+const foe46 = (id, x, extra = {}) => Object.assign({ id, type: 'scarab', def: L.ENEMIES.scarab, x, alt: 0, vx: 0, va: 0, hp: 500, maxHp: 500, facing: -1, t: 0, atkT: 9, state: 'move', stT: 0,
+  elite: false, mini: null, sc: 1, hitT: 0, dead: false, deadT: 0, swings: new Set(), life: 1e9, speed: 0, w: 34, h: 24, inside: true }, extra);
+t('Comète : la cible est marquée, la nova explose 0,5 s plus tard autour d’elle, 3 éclats chercheurs touchent d’autres ennemis', () => {
+  const g = battle(); g.W.weapon = L.byId(L.WEAPONS, 'comet'); g.W.phase = 'fight'; g.W.queue = []; g.PL.x = 200; g.PL.facing = 1;
+  const a = foe46(1, 330), b = foe46(2, 380), c = foe46(3, 600), d = foe46(4, 700); g.W.enemies.push(a, b, c, d);
+  g.Bt.api && g.Bt.pressAttack(); step(g, 0.3); g.Bt.releaseAttack();
+  assert.ok(a.hp < 500 && a.sigil, 'touchée et marquée'); const hpA = a.hp, hpB = b.hp;
+  step(g, 0.5); assert.ok(!a.sigil && a.hp < hpA, 'nova sur la cible'); assert.ok(b.hp < hpB, 'nova autour');
+  step(g, 1.2); assert.ok(c.hp < 500 && d.hp < 500, 'les éclats ont trouvé des ennemis éloignés');
+  assert.equal(g.W.bullets.filter(x => x.kind === 'shard').length, 0, 'éclats consommés');
+  JSON.parse(g.Bt.netState()); // coop : l'état (sceaux, éclats) reste transmissible
+});

@@ -202,6 +202,13 @@
     chargeShot: () => { tone('sawtooth', 1200, 200, 0.28, 0.09); noise(0.18, 0.18, 2600, 'bandpass', 0, sfxBus, 700); },
     quake: () => { noise(0.4, 0.3, 500, 'lowpass', 0, sfxBus, 60); tone('sine', 70, 40, 0.35, 0.2); },
     prism: () => tone('sine', 1800, 2400, 0.05, 0.03),
+    // 4.6 : Comète du Créateur (tir : souffle cristallin qui monte ; nova : cloche grave et scintillement), Vody, ROOKY.
+    comet: () => { tone('triangle', 520, 1560, 0.22, 0.08); tone('sine', 1560, 2340, 0.12, 0.04, 0.05); noise(0.16, 0.06, 5200, 'highpass', 0, sfxBus, 9000); },
+    nova: () => { tone('sine', 196, 98, 0.5, 0.14); tone('triangle', 1318, 1760, 0.3, 0.05, 0.04); noise(0.3, 0.12, 900, 'lowpass', 0, sfxBus, 200); },
+    vody: () => { noise(0.12, 0.12, 3800, 'highpass', 0, sfxBus, 7000); for (let i = 0; i < 3; i++) tone('sine', 300 - i * 30, 260 - i * 30, 0.09, 0.05, 0.25 + i * 0.16); },
+    sick: () => { tone('sawtooth', 160, 70, 0.6, 0.08); noise(0.5, 0.1, 400, 'lowpass', 0.2, sfxBus, 120); },
+    meow: () => { tone('triangle', 620, 900, 0.12, 0.06); tone('triangle', 900, 520, 0.22, 0.06, 0.12); },
+    rookyWave: () => { tone('sine', 110, 55, 0.4, 0.16); noise(0.35, 0.16, 700, 'lowpass', 0, sfxBus, 80); tone('triangle', 880, 1320, 0.1, 0.04); },
     slash: () => noise(0.12, 0.2, 4000, 'highpass', 0, sfxBus, 1500),
     hit: () => { tone('square', 260, 120, 0.08, 0.08); noise(0.06, 0.12, 2000, 'lowpass'); },
     hurt: () => { tone('sawtooth', 220, 80, 0.25, 0.14); noise(0.2, 0.2, 1200, 'lowpass'); },

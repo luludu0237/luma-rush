@@ -185,7 +185,7 @@
     if (Bt.mirror || !PL || PL.dead || G.charId !== 'luckenson') return false;
     const v = vodyOf(PL);
     if (v.drinkT >= 0 || v.sickT >= 0 || v.since < VODY.cd) { E.sfx('nope'); return false; }
-    v.drinkT = 0; PL.chg = 0; PL.charging = false; E.sfx('minePlace'); // « pschitt » de l'ouverture
+    v.drinkT = 0; PL.chg = 0; PL.charging = false; E.sfx('vody'); // « pschitt » de l'ouverture, puis gorgées
     return true;
   };
   // Renvoie le multiplicateur de vitesse du joueur courant (0 pendant le malaise).
@@ -209,7 +209,7 @@
       if (v.n >= VODY.sickAt) {
         v.n = 0; v.boost = 0; v.sickT = 0; v.blurT = VODY.blurSick; PL.vx = 0;
         PL.hp = Math.max(1, PL.hp - Math.round(PL.maxHp * 0.9)); PL.hurtT = 0; // 90 % des PV max, jamais mortel
-        E.sfx('hurt'); E.shake = Math.max(E.shake || 0, 0.25);
+        E.sfx('sick'); E.shake(6, 0.4);
         return 0;
       }
       v.boost = VODY.boost; E.sfx('power');
@@ -401,12 +401,13 @@
         if (w.charge) Object.assign(shot, { dmg: shot.dmg * (1 + 3.5 * k), pierce: k >= 1 ? 99 : 0, big: k });
         if (w.quake && !air) Object.assign(shot, { a: groundUnder() + 6, va: 0, life: 1.1, stun: w.quake + (m.stunBonus || 0) });
         if (w.focus) shot.focus = 1;
+        if (w.sigil) Object.assign(shot, { sigil: w.sigil, shards: w.shards, life: 1.6 });
         if (w.boomer) shot.life = 2.4;
         W.bullets.push(shot);
         if (i === 0 && LR.VFX) LR.VFX.muzzle(w.id, mz.x, E.GY - mz.a, PL.facing, shot.lv);
       }
       PL.recoil = w.charge ? 0.1 + 0.2 * k : 0.1;
-      E.sfx(w.lob ? 'dash' : w.chain ? 'laser' : w.charge ? (k >= 1 ? 'chargeShot' : 'shoot') : w.quake ? 'quake' : w.focus ? 'prism' : 'shoot');
+      E.sfx(w.sigil ? 'comet' : w.lob ? 'dash' : w.chain ? 'laser' : w.charge ? (k >= 1 ? 'chargeShot' : 'shoot') : w.quake ? 'quake' : w.focus ? 'prism' : 'shoot');
       E.emit(PL.x + PL.facing * 22, E.GY - PL.alt - 26, 3, { c: G.pal(E.clock).glow, sp: 120, life: 0.15, size: 8 });
     }
   }
@@ -469,6 +470,35 @@
     if (LR.VFX) LR.VFX.explosion(x, E.GY - a, radius, col || HZ2); else { E.emit(x, E.GY - a, 1, { c: col || HZ2, life: 0.35, size: radius, kind: 2 }); E.emit(x, E.GY - a, 14, { c: col || HZ2, sp: 300, life: 0.45, size: 9 }); }
     E.sfx('boom'); E.shake(4, 0.15);
   }
+  // ───────────── 4.6 : Comète du Créateur — sceau, nova et éclats chercheurs ─────────────
+  const COMET = { nova: 0.5, shard: 0.25, radius: 72, shardSpeed: 620 };
+  function brand(e, b) { e.sigil = { t: b.sigil, max: b.sigil, dmg: b.dmg, n: b.shards || 0, col: b.col, lv: b.lv || 0 }; E.sfx('chargeFull'); }
+  const centerOf = e => (e === W.boss ? B.center(e) : { x: e.x, a: e.alt + (e.def.fly ? 0 : e.h / 2) });
+  function detonate(e) {
+    const s = e.sigil; e.sigil = null;
+    const c = centerOf(e), dmg = s.dmg * COMET.nova;
+    if (e === W.boss) { if (W.boss.state === 'fight') hitBoss(dmg); blast(c.x, c.a, COMET.radius, dmg, null, s.col); }
+    else { if (!e.dead) hurtEnemy(e, dmg, 1); blast(c.x, c.a, COMET.radius, dmg, e, s.col); }
+    if (LR.VFX) LR.VFX.cometNova(c.x, E.GY - c.a, COMET.radius, s.col);
+    E.sfx('nova');
+    // Éclats : chacun vers un ennemi différent (jamais la cible marquée) ; sans autre cible, ils se dispersent.
+    const others = W.enemies.filter(o => !o.dead && o !== e).sort((p, q) => Math.hypot(p.x - c.x, p.alt - c.a) - Math.hypot(q.x - c.x, q.alt - c.a));
+    for (let i = 0; i < s.n; i++) {
+      const tg = others[i % Math.max(1, others.length)], a = -Math.PI / 2 + (i - (s.n - 1) / 2) * 0.9;
+      W.bullets.push({ x: c.x, a: c.a, vx: Math.cos(a) * 260, va: -Math.sin(a) * 260, dmg: s.dmg * COMET.shard, pierce: 0, splash: 0, kind: 'shard', col: s.col, lv: s.lv, t: 0, life: tg ? 1.4 : 0.45,
+        home: tg ? tg.id : -1, chain: 0, slow: 0, boomer: 0, back: false, g: 0, hit: new Set(e === W.boss ? [] : [e]), bossHit: e === W.boss }); // jamais la cible d'origine
+    }
+  }
+  function homeIn(b, dt) {
+    const tg = b.home >= 0 && W.enemies.find(o => o.id === b.home && !o.dead);
+    if (!tg) return;
+    const c = centerOf(tg), dx = c.x - b.x, da = c.a - b.a, d = Math.hypot(dx, da) || 1, k = Math.min(1, dt * (3 + b.t * 10));
+    b.vx += ((dx / d) * COMET.shardSpeed - b.vx) * k; b.va += ((da / d) * COMET.shardSpeed - b.va) * k;
+  }
+  function tickSigils(dt) {
+    for (const e of W.enemies) if (e.sigil && (e.sigil.t -= dt) <= 0) detonate(e);
+    if (W.boss && W.boss.sigil && (W.boss.sigil.t -= dt) <= 0) detonate(W.boss);
+  }
   // Un projectile du joueur, une image. Renvoie true quand il disparaît.
   function stepShot(b, dt) {
     b.t += dt; b.life -= dt;
@@ -493,6 +523,7 @@
         if (d < 26) return true;
       }
     }
+    if (b.home != null) homeIn(b, dt);
     if (b.g) b.va -= b.g * dt;
     const px = b.sx != null ? b.sx : b.x, pa = b.sa != null ? b.sa : b.a; // trajet de l'image : un tir rapide ne traverse plus un ennemi sans le toucher
     b.sx = b.sa = null;
@@ -504,13 +535,15 @@
     // Sorti de l'écran ou arrivé au sol : on vérifie quand même ce que le trajet de cette image a touché (tir vers le bas, ennemi au contact).
     const gone = !b.boomer && !b.g && (!onScreen(b.x, 20) || b.a < 0);
     for (const e of W.enemies) {
-      if (e.dead || b.hit.has(e)) continue;
+      if (e.dead || b.hit.has(e) || (b.home != null && e.id !== b.home)) continue; // un éclat ne touche que sa proie
       if (!crosses(ebox(e))) continue;
       if (b.stun && e.def.fly) continue; // l'onde reste au sol
       b.hit.add(e);
       if (LR.VFX) LR.VFX.impact(b, e.x, E.GY - e.alt - (e.def.fly ? 0 : e.h / 2));
       if (b.stun) { e.stunT = Math.max(e.stunT || 0, b.stun); E.emit(e.x, E.GY - e.alt - e.h, 6, { c: b.col, sp: 120, life: 0.4, size: 6 }); }
       if (b.focus) { hurtEnemy(e, b.dmg * focusK(e), Math.sign(b.vx) || 1); return true; }
+      if (b.sigil) { hurtEnemy(e, b.dmg, Math.sign(b.vx) || 1); brand(e, b); return true; }
+      if (b.home != null) { hurtEnemy(e, b.dmg, Math.sign(b.vx) || 1); return true; }
       if (b.slow) { e.slowT = b.slow; E.emit(e.x, E.GY - e.alt - e.h / 2, 5, { c: b.col, sp: 90, life: 0.5, size: 6 }); }
       hurtEnemy(e, b.dmg, Math.sign(b.vx) || 1);
       if (b.chain) chainFrom(b, e);
@@ -519,7 +552,7 @@
     }
     if (W.boss && W.boss.state === 'fight' && !b.bossHit) {
       const bb = B.box(W.boss);
-      if (crosses(bb)) { if (LR.VFX) LR.VFX.impact(b, b.x, E.GY - b.a); hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
+      if (crosses(bb)) { if (LR.VFX) LR.VFX.impact(b, b.x, E.GY - b.a); hitBoss(b.focus ? b.dmg * focusK(W.boss) : b.dmg); if (b.sigil) brand(W.boss, b); if (!b.boomer && !b.stun) return true; b.bossHit = true; }
     }
     return gone;
   }
@@ -1208,6 +1241,7 @@
     W.enemies = W.enemies.filter(e => !e.dead || e.deadT < CORPSE);
     // Projectiles du joueur
     for (let i = W.bullets.length - 1; i >= 0; i--) if (stepShot(W.bullets[i], dt)) W.bullets.splice(i, 1);
+    tickSigils(dt);
     for (let i = W.arcs.length - 1; i >= 0; i--) if ((W.arcs[i].t -= dt) <= 0) W.arcs.splice(i, 1);
     // Butin au sol
     const magR = W.magnet > 0 ? G.mods.magnetR + 120 : 90;
@@ -1266,6 +1300,7 @@
       else { glowAt(g, GOLD, d.x, y - 6, 22, 0.5 + 0.2 * Math.sin(d.t * 6)); E.drawIcon(g, DROP_ICON[d.k], d.x, y - 6 + Math.sin(d.t * 4) * 3, 22); }
     }
     for (const e of W.enemies) drawEnemy(g, e, clock);
+    if (W.boss && W.boss.sigil && LR.VFX) { const c = B.center(W.boss); LR.VFX.drawSigil(g, c.x, E.GY - c.a, W.boss.sigil.t, W.boss.sigil.max || 0.5, clock); }
     if (W.director && W.director.draw) W.director.draw(g, API, clock); // Aventure : objets de mission (fragments)
     if (W.boss) B.draw(g, W.boss, clock);
     B.drawHazards(g, clock);
@@ -1431,6 +1466,7 @@
     g.save(); g.globalAlpha = f;
     if (e.born > 0 && !e.dead) { const k = Math.max(0, 1 - e.born / 0.3), cx = e.x, cy = yb - (e.def.fly ? 0 : e.h / 2); g.translate(cx, cy); g.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); g.translate(-cx, -cy); }
     if (e.slowT > 0 && !e.dead) glowAt(g, '#9fe6ff', e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 1.1, 0.75);
+    if (e.sigil && !e.dead && LR.VFX) LR.VFX.drawSigil(g, e.x, yb - (e.def.fly ? 0 : e.h / 2), e.sigil.t, e.sigil.max || 0.5, clock); // sceau de la Comète
     if (e.stunT > 0 && !e.dead) { g.fillStyle = '#ffd34d'; for (let i = 0; i < 3; i++) { const a = clock * 6 + i * 2.094; g.fillRect(e.x + Math.cos(a) * 14 - 2, yb - e.h - 10 + Math.sin(a) * 4 - 2, 4, 4); } }
     if (e.elite || e.type === 'goldbat') glowAt(g, GOLD, e.x, yb - e.h / 2, e.w * 1.2, 0.5 + 0.2 * Math.sin(clock * 6));
     else glowAt(g, e.type === 'skel' || e.type === 'bat' ? '#a66bff' : HZ, e.x, yb - (e.def.fly ? 0 : e.h / 2), e.w * 0.9, 0.3); // lisibilité sur le décor

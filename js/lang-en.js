@@ -1683,6 +1683,9 @@ VODY|VODY
 VODY ! VITESSE +35 %|VODY! SPEED +35%
 Doucement sur la Vody…|Easy on the Vody…
 Je te l’avais dit !|Told you so!
+Comète du Créateur|Creator’s Comet
+Marque sa cible d’un sceau stellaire : 0,5 s plus tard, nova (50 % des dégâts autour) et 3 éclats qui traquent d’autres ennemis (25 % chacun).|Brands its target with a star seal: 0.5 s later, a nova (50% damage around it) and 3 shards that hunt other enemies (25% each).
+Aventure terminée|Adventure completed
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).

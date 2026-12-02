@@ -282,6 +282,10 @@
     { id: 'quake', name: 'Marteau sismique', rarity: 'epic', price: 2200, icon: [4, 1], dmg: 30, rate: 0.7, speed: 620, quake: 0.6, pierce: 99, shot: 'quake', col: '#ffb14d', desc: 'Une onde court au sol, traverse les ennemis et les étourdit 0,6 s. Contre un volant, elle part en tir direct, sans étourdir.' },
     { id: 'prism', name: 'Rayon prisme', rarity: 'legendary', price: 2800, icon: [2, 4], dmg: 5, rate: 0.12, speed: 1600, focus: 1, shot: 'prism', col: '#ff9df5', desc: 'Plus tu restes sur la même cible, plus il brûle : jusqu’à 2 fois les dégâts. Changer de cible remet à zéro.' },
     { id: 'mortar', name: 'Mortier à gravité', rarity: 'legendary', price: 2700, icon: [4, 2], dmg: 52, rate: 1.15, speed: 520, lob: 1100, splash: 95, shot: 'mortar', col: '#c77dff', desc: 'Tir en cloche qui retombe et explose : atteint ce qui est en contrebas ou derrière une file.' },
+    // 4.6 : arme mythique, récompense de l'Aventure. Seule arme à retardement et à tête chercheuse : la comète marque sa
+    // cible ; 0,5 s plus tard la marque explose en nova (50 % des dégâts autour) et libère 3 éclats qui traquent d'autres ennemis.
+    { id: 'comet', name: 'Comète du Créateur', rarity: 'mythic', price: null, req: { adventure: 'fork' }, icon: [5, 4], dmg: 42, rate: 0.62, speed: 780, sigil: 0.5, shards: 3, shot: 'comet', col: '#ffe27a',
+      desc: 'Marque sa cible d’un sceau stellaire : 0,5 s plus tard, nova (50 % des dégâts autour) et 3 éclats qui traquent d’autres ennemis (25 % chacun).' },
   ];
 
   // ───────────── Objets rares (icônes du pack RPG 16x16, index = ligne*8 + colonne) ─────────────

@@ -24,6 +24,7 @@
     quake: { c: '#ffb14d', d: '#3a2a22', l: '#ffe0b0', a: '#8c5a2a' },
     prism: { c: '#ff9df5', d: '#2a1840', l: '#ffffff', a: '#7df9ff' },
     mortar: { c: '#c77dff', d: '#2a1e3a', l: '#e6ccff', a: '#ffd34d' },
+    comet: { c: '#ffe27a', d: '#191233', l: '#fffbe6', a: '#7df9ff' }, // 4.6 : or stellaire et cyan, sur métal nuit
   };
   V.COLORS = W;
   V.col = id => (W[id] || W.blaster).c;
@@ -48,6 +49,8 @@
   const lamp = (g, col, x, y, r) => { g.save(); g.globalCompositeOperation = 'lighter'; E.glowAt(g, col, x, y, r * 3, 0.9); g.restore(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r * 0.55, 0, TAU); g.fill(); };
   const grip = (g, p, x, y, h = 7, tilt = -2) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4.5, y); g.lineTo(x + 4.5 + tilt, y + h); g.lineTo(x + tilt, y + h); g.closePath(); const base = mix(p.d, 'k', 0.25), gr = g.createLinearGradient(x, 0, x + 4.5, 0); gr.addColorStop(0, mix(base.startsWith('rgb') ? p.d : p.d, 'w', 0.12)); gr.addColorStop(1, mix(p.d, 'k', 0.5)); g.fillStyle = gr; g.fill(); g.stroke(); lines(g, 'rgba(0,0,0,0.4)', [[x + 1, y + 2, x + 3.5, y + 2], [x + 0.8, y + 4, x + 3.3, y + 4]], 0.6); lines(g, p.c, [[x + 4.2, y + 0.8, x + 4.2 + tilt * 0.5, y + h * 0.6]], 0.7); }; // poignée sombre, liseré d'énergie
   const guard = (g, x, y) => { g.save(); g.lineWidth = 0.9; g.beginPath(); g.arc(x + 3, y + 1.5, 2.4, 0, Math.PI); g.stroke(); g.restore(); };
+  const star = (g, x, y, R, r, col) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r : R; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } g.closePath(); g.fillStyle = col; g.fill(); };
+  V.star = star;
   const MODELS = {
     // Blaster néon : carénage arrondi, bobine d'énergie, évents sur le canon, aileron arrière.
     blaster(g, p, t) {
@@ -158,6 +161,20 @@
       for (let i = 0; i < 3; i++) { g.strokeStyle = `hsla(${(i * 110 + t * 200) % 360},100%,65%,0.9)`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-2, -3 + i * 3); g.lineTo(5, 0); g.stroke(); }
       g.restore();
     },
+    // 4.6 · Comète du Créateur : crosse fendue, noyau d'étoile en cage dans un anneau qui tourne, deux lames-guides
+    // qui pincent une petite étoile au bout du canon. Silhouette unique (anneau + fourche), lisible même minuscule.
+    comet(g, p, t) {
+      grip(g, p, -6, 2.5, 7, -2.5); guard(g, -2, 2.5);
+      box(g, -11, -3.5, 5, 6, p.d, 1.5); lines(g, p.a, [[-10, -1.5, -7, -1.5], [-10, 0.5, -7, 0.5]], 0.8);
+      box(g, -6, -4.5, 13, 8, p.d, 3);
+      g.save(); g.translate(3, -0.5); g.rotate(t * 2.4);
+      g.strokeStyle = p.c; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 0, 6.2, 6.2, 0, 0, TAU); g.stroke();
+      g.fillStyle = p.a; for (let i = 0; i < 4; i++) { const a = (i * TAU) / 4; g.beginPath(); g.arc(Math.cos(a) * 6.2, Math.sin(a) * 6.2, 0.9, 0, TAU); g.fill(); }
+      g.restore();
+      lamp(g, p.c, 3, -0.5, 2.3 + Math.sin(t * 6) * 0.35);
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(8, d * 1.2 - 0.5); g.lineTo(19, d * 3.6 - 0.5); g.lineTo(20.5, d * 2 - 0.5); g.lineTo(9, d * 0.2 - 0.5); g.closePath(); g.fillStyle = mix(p.l, 'k', 0.15); g.fill(); g.stroke(); }
+      g.save(); g.translate(18.5, -0.5); g.rotate(-t * 3); star(g, 0, 0, 2.6, 1.1, '#ffffff'); g.restore();
+    },
     // Mortier à gravité : plaque de base, tube incliné à bagues, viseur gradué.
     mortar(g, p) {
       box(g, -12, 4, 18, 3.5, mix(p.d, 'w', 0.15), 1); grip(g, p, -4, 2, 5, -1);
@@ -180,7 +197,7 @@
 
   // Bout du canon de chaque modèle (unités du modèle : x vers l'avant, y vers le bas) : les tirs partent de là (4.4.1).
   V.MUZZLE = { blaster: [18, -0.5], smg: [18, -0.8], revolver: [19.5, -2.2], shotgun: [20, -1.5], laser: [19, -1.2], railgun: [25, -0.6], rocket: [21, -0.5], frost: [18, -0.5],
-    voltarc: [17.5, 1.5], disc: [16, -1], mines: [15.5, -1], charge: [18.5, -0.5], quake: [24, 0], prism: [18, -0.3], mortar: [14, -10.5] };
+    voltarc: [17.5, 1.5], disc: [16, -1], mines: [15.5, -1], charge: [18.5, -0.5], quake: [24, 0], prism: [18, -0.3], mortar: [14, -10.5], comet: [19.5, -0.5] };
   V.muzzleOf = (id, size) => { const m = V.MUZZLE[id] || V.MUZZLE.blaster, s = size / 26; return [m[0] * s, m[1] * s]; };
   // Icône de menu : EXACTEMENT le modèle dessiné en jeu (même fonction), centré dans un petit canvas.
   V.drawWeaponIcon = function (g, id, x, y, size, lv = 0, t = 0.4) { g.save(); g.translate(x - size * 0.12, y); V.drawWeapon(g, id, size * 0.82, lv, t, 0.6); g.restore(); };
@@ -215,6 +232,13 @@
     prism(g, b, p, t) { trail(g, b, 24, 3, `hsl(${(t * 600) % 360},100%,75%)`, 0.6); g.rotate(ang(b)); g.fillStyle = '#fff'; g.strokeStyle = p.c; g.lineWidth = 2; g.beginPath(); g.moveTo(-9, 0); g.lineTo(0, -3); g.lineTo(9, 0); g.lineTo(0, 3); g.closePath(); g.fill(); g.stroke(); },
     mortar(g, b, p, t) { trail(g, b, 18, 5, p.c, 0.4); g.rotate(t * 6); g.fillStyle = W.mortar.d; g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.strokeStyle = p.c; g.lineWidth = 2; g.stroke(); g.fillStyle = p.c; g.beginPath(); g.arc(0, 0, 3 + Math.sin(t * 20), 0, TAU); g.fill(); },
   };
+  // Comète : étoile tournante, chevelure en éventail et poussière d'or ; éclat chercheur : petite étoile cyan à queue courbe.
+  SHOTS.comet = function (g, b, p, t) {
+    trail(g, b, 54, 9, p.c, 0.45); trail(g, b, 30, 4, '#ffffff', 0.6);
+    g.save(); g.globalCompositeOperation = 'lighter'; E.glowAt(g, p.a, 0, 0, 16, 0.5); g.restore();
+    g.rotate(t * 9); star(g, 0, 0, 9, 3.8, p.c); star(g, 0, 0, 5, 2.2, '#ffffff');
+  };
+  SHOTS.shard = function (g, b, p, t) { trail(g, b, 18, 3, p.a, 0.7); g.rotate(t * 14); star(g, 0, 0, 4.5, 1.8, '#e8feff'); };
   SHOTS.volt = SHOTS.volt; SHOTS.voltarc = SHOTS.volt;
   // Projectile du joueur. Les armes maîtrisées ont un halo plus large (niveau 2) puis des étincelles (niveau 3).
   V.drawShot = function (g, b, y, clock) {
@@ -228,7 +252,7 @@
 
   // ───────────── Éclair de tir, impacts, explosions ─────────────
   V.muzzle = function (id, x, y, dir, lv) {
-    const p = W[id] || W.blaster, big = id === 'revolver' || id === 'railgun' || id === 'rocket' || id === 'shotgun' || id === 'mortar';
+    const p = W[id] || W.blaster, big = id === 'revolver' || id === 'railgun' || id === 'rocket' || id === 'shotgun' || id === 'mortar' || id === 'comet';
     E.emit(x, y, 1, { c: p.c, life: 0.08, size: big ? 26 : 14 });
     if (V.level() > 0) E.emit(x, y, n(big ? 6 : 3), { c: p.l, sp: big ? 260 : 160, life: 0.18, size: 5, ang: dir > 0 ? 0 : Math.PI, spread: 0.5, kind: 1 });
     if ((id === 'revolver' || id === 'rocket' || id === 'mortar') && V.level() === 2) E.emit(x, y, 3, { c: '#6a6478', sp: 40, life: 0.6, size: 9, g: -40, kind: 3 });
@@ -240,8 +264,22 @@
     if (id === 'volt' || id === 'voltarc') { E.emit(x, y, n(5), { c, sp: 260, life: 0.2, size: 6, kind: 1 }); return; }
     if (id === 'railgun' || id === 'laser') { E.emit(x, y, 1, { c, life: 0.18, size: 22, kind: 2 }); E.emit(x, y, n(4), { c: '#fff', sp: 220, life: 0.2, size: 5, kind: 1 }); return; }
     if (id === 'revolver') { E.emit(x, y, 1, { c, life: 0.2, size: 26, kind: 2 }); E.emit(x, y, n(7), { c, sp: 300, life: 0.3, size: 6, kind: 1 }); return; }
+    if (id === 'comet' || id === 'shard') { E.emit(x, y, 1, { c: id === 'shard' ? '#7df9ff' : '#ffe27a', life: 0.18, size: id === 'shard' ? 14 : 26, kind: 2 }); E.emit(x, y, n(id === 'shard' ? 3 : 6), { c: '#fffbe6', sp: 220, life: 0.3, size: 5, kind: 1 }); return; }
     if (id === 'prism') { E.emit(x, y, n(3), { c: `hsl(${(E.clock * 600) % 360},100%,70%)`, sp: 160, life: 0.25, size: 5 }); return; }
     E.emit(x, y, n(id === 'shotgun' ? 3 : 4), { c, sp: 180, life: 0.22, size: 5, kind: id === 'smg' ? 1 : 0 });
+  };
+  // 4.6 : nova du sceau stellaire — double anneau or/cyan et étoiles qui jaillissent (en plus de l'explosion de zone).
+  V.cometNova = function (x, y, radius, col) {
+    E.emit(x, y, 1, { c: '#ffffff', life: 0.12, size: radius * 0.6, kind: 2 });
+    E.emit(x, y, 1, { c: '#7df9ff', life: 0.45, size: radius * 1.3, kind: 2 });
+    if (V.level() > 0) E.emit(x, y, n(10), { c: col || '#ffe27a', sp: 340, life: 0.5, size: 6, kind: 1 });
+  };
+  // Sceau stellaire posé sur un ennemi : étoile qui tourne et se resserre jusqu'à l'explosion.
+  V.drawSigil = function (g, x, y, left, total, t) {
+    const k = Math.max(0, Math.min(1, left / total)), R = 10 + 10 * k;
+    g.save(); g.translate(x, y); g.rotate(t * 6); g.globalAlpha = 0.85;
+    g.strokeStyle = '#ffe27a'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, TAU * (1 - k) + 0.01); g.stroke();
+    star(g, 0, 0, 7, 3, '#ffe27a'); star(g, 0, 0, 3.5, 1.5, '#ffffff'); g.restore();
   };
   // Explosion en couches : éclair blanc, anneau coloré, braises, fumée (si les effets le permettent).
   V.explosion = function (x, y, radius, col) {

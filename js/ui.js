@@ -1216,7 +1216,7 @@
   function arrive() {
     RENDER.hub(); show('hub'); welcome();
     if (save.resume && save.resume.dead) { settleSaved(); RENDER.hub(); }
-    if (P.slotNotices()) setTimeout(() => { if (screen === 'hub') openReveals(); }, 600);
+    if (P.unlockNotices()) setTimeout(() => { if (screen === 'hub') openReveals(); }, 600);
     openInvite();
   }
   function askName() {
