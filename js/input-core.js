@@ -134,6 +134,7 @@
   I.RUN_CONTROLS = [['runSlide', 'Glisse'], ['runJump', 'Saut'], ['runSkill1', 'Compétence 1'], ['runSkill2', 'Compétence 2'], ['runSkill3', 'Compétence 3'], ['runSkill4', 'Compétence 4']];
   I.controlsFor = mode => (mode === 'run' ? I.RUN_CONTROLS : I.CONTROLS);
   I.MIN_TARGET = 44; I.OPACITY = 0.75;
+  I.extras = {}; // { swap, vody } : boutons d'appoint de la partie en cours (posé par l'interface avant la mise en page)
   const NO_SAFE = { t: 0, r: 0, b: 0, l: 0 };
   I.orientationOf = (w, h) => (w > h ? 'landscape' : 'portrait');
   // Disposition par défaut en pixels CSS : { id: { x, y (centre), d (diamètre) } }.
@@ -171,22 +172,23 @@
     // Portrait : l'esquive se place au-dessus, entre saut et attaque. Les trois boutons suivent l'arc du pouce
     // et le joystick garde toute sa place, même sur un écran de 320 px.
     if (h > w) o.dash = { x: o.attack.x - at / 2 - 2, y: o.attack.y - at / 2 - gap - da / 2 + 6, d: da };
-    const row = 4 * sk + 3 * gap, x0 = o.stick.x + st / 2 + gap, x1 = o.dash.x - da / 2 - gap;
-    let skTop;
+    // 4.6 : changer d'arme (niveau 40) et Canette de Vody (Luckenson) prolongent la rangée des compétences — seulement
+    // pour les joueurs qui en ont l'usage (I.extras) : pour les autres, rien ne bouge, ni les boutons ni le sol.
+    const extra = ['swap', 'vody'].filter(id => I.extras[id]), n = 4 + extra.length;
+    const row = 4 * sk + 3 * gap, full = n * sk + (n - 1) * gap, x0 = o.stick.x + st / 2 + gap, x1 = o.dash.x - da / 2 - gap;
+    const ids = ['skill1', 'skill2', 'skill3', 'skill4', ...extra];
     if (w > h && x1 - x0 >= row) { // paysage : les compétences au centre, entre les deux pouces
-      const start = (x0 + x1 - row) / 2;
-      for (let i = 0; i < 4; i++) o['skill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y: bottom - sk / 2, d: sk };
-      skTop = Math.min(o.attack.y - at / 2, o.jump.y - ju / 2);
-    } else { // portrait (ou paysage étroit) : rangée au-dessus des boutons d'action
+      const len = x1 - x0 >= full ? n : 4, start = (x0 + x1 - (len * sk + (len - 1) * gap)) / 2;
+      for (let i = 0; i < len; i++) o[ids[i]] = { x: start + sk / 2 + i * (sk + gap), y: bottom - sk / 2, d: sk };
+      // Pas la place : au-dessus de la fin de la rangée (plus bas que les boutons d'action, le sol remonte à peine).
+      const last = o['skill' + len];
+      ids.slice(len).forEach((id, i) => { o[id] = { x: last.x - i * (sk + gap), y: last.y - sk - gap, d: sk }; });
+    } else { // portrait (ou paysage étroit) : rangée au-dessus des boutons d'action, alignée à droite
       const top = Math.min(bottom - Math.max(st, at + 4), o.dash.y - da / 2); // au-dessus de la plus haute commande
-      const y = top - gap - sk / 2;
-      for (let i = 0; i < 4; i++) o['skill' + (i + 1)] = { x: right - sk / 2 - (3 - i) * (sk + gap), y, d: sk };
-      skTop = y - sk / 2;
+      const y = top - gap - sk / 2, len = right - left >= full ? n : 4;
+      for (let i = 0; i < len; i++) o[ids[i]] = { x: right - sk / 2 - (len - 1 - i) * (sk + gap), y, d: sk };
+      ids.slice(len).forEach((id, i) => { o[id] = { x: right - sk / 2 - i * (sk + gap), y: y - sk - gap, d: sk }; });
     }
-    // 4.6 : changer d'arme (niveau 40) et Canette de Vody (Luckenson), petits boutons au-dessus, côté pouce droit.
-    const sm = sk, ys = skTop - gap - sm / 2;
-    o.swap = { x: right - sm / 2, y: ys, d: sm };
-    o.vody = { x: right - sm / 2 - sm - gap, y: ys, d: sm };
     return o;
   }
   // Applique les préférences du joueur (positions en fractions de l'écran) et garde chaque commande dans la zone sûre.
@@ -194,6 +196,7 @@
     const base = I.defaultLayout(w, h, safe, mode, scale), mine = (saved && saved[I.orientationOf(w, h)]) || {}, out = {};
     for (const [id] of I.controlsFor(mode)) {
       const b = base[id], u = mine[id] || {};
+      if (!b) continue; // bouton d'appoint absent de cette partie
       const s = clamp(u.s == null ? 1 : u.s, 0.7, 1.5), d = Math.max(I.MIN_TARGET, Math.round(b.d * s));
       const x = u.x == null ? b.x : u.x * w, y = u.y == null ? b.y : u.y * h;
       out[id] = { x: clamp(x, safe.l + 4 + d / 2, w - safe.r - 4 - d / 2), y: clamp(y, safe.t + 4 + d / 2, h - safe.b - 4 - d / 2), d, s, o: clamp(u.o == null ? I.OPACITY : u.o, 0.25, 1) };
@@ -201,8 +204,7 @@
     return out;
   };
   // Hauteur occupée en bas par la disposition par défaut : le sol ne bouge pas quand le joueur déplace un bouton.
-  // swap et vody (boutons d'appoint, souvent absents) n'entrent pas dans le calcul : le sol ne remonte pas pour eux.
-  I.reservePx = (w, h, safe, mode, scale = 1) => h - Math.min(...Object.entries(I.defaultLayout(w, h, safe, mode, scale)).filter(([id]) => id !== 'swap' && id !== 'vody').map(([, p]) => p.y - p.d / 2)) + 4;
+  I.reservePx = (w, h, safe, mode, scale = 1) => h - Math.min(...Object.values(I.defaultLayout(w, h, safe, mode, scale)).map(p => p.y - p.d / 2)) + 4;
   I.overlaps = function (layout) {
     const ids = Object.keys(layout), out = [];
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {

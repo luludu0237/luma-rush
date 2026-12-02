@@ -33,13 +33,23 @@ t('touches : une configuration 4.5 personnalisée est conservée et complétée 
   assert.deepEqual(k.battle.swap, ['KeyQ']); assert.deepEqual(k.battle.vody, ['KeyV']); assert.deepEqual(k.battle.skill4, ['Digit4', 'Numpad4']); assert.deepEqual(k.run.skill4, ['Digit4', 'Numpad4']);
 });
 
-t('tactile : 4 compétences, ⇄ et Vody sans chevauchement en portrait et paysage, sol inchangé', () => {
-  for (const [w, h] of [[320, 568], [390, 844], [568, 320], [844, 390], [1024, 768], [1366, 1024]]) for (const mode of ['battle', 'run']) {
-    const o = I.defaultLayout(w, h, { t: 0, r: 0, b: 0, l: 0 }, mode);
-    assert.deepEqual(I.overlaps(o), [], `${mode} ${w}×${h}`);
-    for (const p of Object.values(o)) assert.ok(p.x - p.d / 2 >= 0 && p.x + p.d / 2 <= w && p.y - p.d / 2 >= 0 && p.y + p.d / 2 <= h, `${mode} ${w}×${h} dans l’écran`);
-    if (mode === 'battle') assert.ok(o.skill4 && o.swap && o.vody); else assert.ok(o.runSkill4);
+t('tactile : 4 compétences, ⇄ et Vody seulement pour qui s’en sert, sans chevauchement ni empiéter sur l’arène', () => {
+  for (const extras of [{}, { swap: true }, { vody: true }, { swap: true, vody: true }]) {
+    I.extras = extras;
+    for (const [w, h] of [[320, 568], [390, 844], [568, 320], [844, 390], [1024, 768], [1366, 1024]]) for (const mode of ['battle', 'run']) {
+      const safe = { t: 0, r: 0, b: 0, l: 0 }, o = I.resolveLayout(null, w, h, safe, mode), tag = `${mode} ${w}×${h} ${JSON.stringify(extras)}`;
+      assert.deepEqual(I.overlaps(o), [], tag);
+      const m = I.viewMetrics(w, h, I.reservePx(w, h, safe, mode)), ground = m.GY * m.S;
+      for (const [id, p] of Object.entries(o)) {
+        assert.ok(p.x - p.d / 2 >= 0 && p.x + p.d / 2 <= w && p.y - p.d / 2 >= 0 && p.y + p.d / 2 <= h, `${tag} ${id} dans l’écran`);
+        assert.ok(p.y - p.d / 2 >= ground - 0.5, `${tag} ${id} sous le sol`);
+      }
+      if (mode === 'battle') { assert.ok(o.skill4); assert.equal(!!o.swap, !!extras.swap); assert.equal(!!o.vody, !!extras.vody); } else assert.ok(o.runSkill4 && !o.swap);
+    }
   }
+  I.extras = {};
+  const Z = { t: 0, r: 0, b: 0, l: 0 };
+  assert.deepEqual([[390, 844], [844, 390], [320, 568], [568, 320]].map(([w, h]) => I.reservePx(w, h, Z, 'battle')), [232, 130, 204, 110], 'sans bouton d’appoint : sol identique à la 4.5');
 });
 
 function armed(lvl, w2 = 'railgun') {

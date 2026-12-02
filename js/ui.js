@@ -627,6 +627,9 @@
     G.begin(m); if (!resume && !adv && !coopGame) P.startGame(m, easy);
     LR.Online.begin(easy || hard || resume || adv || coopGame ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
     resumed = !!resume;
+    // 4.6 : boutons d'appoint de cette partie (2e arme au niveau 40, Vody pour Luckenson), avant la mise en page.
+    const ranged = (D.byId(D.CHARACTERS, save.char) || {}).attack !== 'melee';
+    I.extras = m === 'battle' ? { swap: ranged && D.weaponSlots(save) >= 2 && !!save.weapon2 && save.weapon2 !== save.weapon, vody: save.char === 'luckenson' } : {};
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && (save.runControls === 'tap' || save.runControls === 'swipe'); // saut toujours complet : pas de petits sauts imposés
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI, LR.Worlds) : lastOpts);
@@ -679,7 +682,7 @@
     if (coop.room) { clearInterval(coop.poll); if (coop.link) coop.link.close(); if (coop.lobby && coop.lobby.host) coop.room.close(); store(RETOUR, null); Object.assign(coop, { room: null, link: null, lobby: null, ally: null, playing: false }); Bt.mirror = false; Bt.netHost(false); }
     Bt.partner = null; $('advGoal').hidden = true; $('dlg').classList.remove('on'); advDlg = null;
     clearFx();
-    C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
+    C.unmount(); I.extras = {}; if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
     blurKey = ''; E.cvs.style.filter = ''; E.cvs.style.transform = ''; // fin de partie : plus aucun flou de Vody
     mode = null; state = 'menu'; Run.start(true); E.override = null; E.setZone(0, true); E.music.hot = false; E.music.boss = false;
@@ -1002,11 +1005,12 @@
   // ───────────── Éditeur des commandes tactiles ─────────────
   function openTouchEditor(m) {
     G.begin(m); mode = m; state = 'preview';
+    I.extras = m === 'battle' ? { swap: true, vody: true } : {}; // l'éditeur montre tous les boutons à placer
     E.touchMode = m; E.battleView = m === 'battle'; E.resize(); if (m === 'battle') Bt.preview(); else Run.start(true); E.clearFx();
     $('hud').classList.remove('on'); show('touchedit'); C.mount(true, m);
   }
   function closeTouchEditor() {
-    C.unmount(); P.persist(); E.touchMode = null; E.battleView = false; E.resize();
+    C.unmount(); P.persist(); I.extras = {}; E.touchMode = null; E.battleView = false; E.resize();
     mode = null; state = 'menu'; Run.start(true); LR.B.clear(); go('settings');
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); autoSave(); E.suspendAudio(); P.flush(); } else E.unlockAudio(); });

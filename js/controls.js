@@ -107,9 +107,8 @@
       const stick = el('div', 'tc-stick'); stick.append(el('div', 'knob')); stick.setAttribute('aria-label', 'Joystick de déplacement'); make('stick', stick);
       button('attack', 'tc-attack', '⚔', 'Attaque'); nodes.attack.append(el('small', null, 'ATTAQUE')); button('jump', 'tc-jump', 'SAUT', 'Saut'); button('dash', 'tc-dash', 'ESQUIVE', 'Esquive');
       // 4.6 : changer d'arme (2 armes, niveau 40) et Canette de Vody (Luckenson) ; visibles seulement quand ils servent.
-      button('swap', 'tc-swap', '⇄', 'Changer d’arme'); nodes.swap.append(el('small', null, 'ARME'));
-      button('vody', 'tc-vody', '', 'Canette de Vody'); nodes.vody.append(el('i', 'vody-can'), el('small', null, 'VODY'));
-      if (!editing) { nodes.swap.hidden = !Bt.canSwap(); nodes.vody.hidden = G.charId !== 'luckenson'; }
+      if (I.extras.swap) { button('swap', 'tc-swap', '⇄', 'Changer d’arme'); nodes.swap.append(el('small', null, 'ARME')); }
+      if (I.extras.vody) { button('vody', 'tc-vody', '', 'Canette de Vody'); nodes.vody.append(el('i', 'vody-can'), el('small', null, 'VODY')); }
     }
     for (let i = 0; i < 4; i++) {
       const s = G.slots && G.slots[i], n = el('div', 'sk' + (s && s.passive ? ' passive' : '')), id = (kind === 'run' ? 'runSkill' : 'skill') + (i + 1);
