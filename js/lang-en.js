@@ -1686,6 +1686,21 @@ Je te l’avais dit !|Told you so!
 Comète du Créateur|Creator’s Comet
 Marque sa cible d’un sceau stellaire : 0,5 s plus tard, nova (50 % des dégâts autour) et 3 éclats qui traquent d’autres ennemis (25 % chacun).|Brands its target with a star seal: 0.5 s later, a nova (50% damage around it) and 3 shards that hunt other enemies (25% each).
 Aventure terminée|Adventure completed
+ROOKY|ROOKY
+Le chat du créateur. Il te suit en partie et repousse les ennemis d’une onde de choc.|The creator’s cat. He follows you in game and pushes enemies back with a shockwave.
+Stade ultime atteint : ailes de lumière et auréole.|Final stage reached: wings of light and a halo.
+ACTIVÉ|ON
+DÉSACTIVÉ|OFF
+Portée de l’onde|Wave range
+L’onde de choc va plus loin autour de toi.|The shockwave reaches further around you.
+Puissance de l’onde|Wave power
+Plus de dégâts et un recul plus fort.|More damage and a stronger knockback.
+ROOKY, COMPAGNON LÉGENDAIRE|ROOKY, LEGENDARY COMPANION
+Il te suit en BATTLE et lance une onde de choc autour de toi. Améliore sa portée et sa puissance en boutique (onglet ROOKY) : son apparence évolue.|He follows you in BATTLE and sends a shockwave around you. Upgrade his range and power in the shop (ROOKY tab): his look evolves.
+Chaton|Kitten
+Rôdeur|Prowler
+Gardien|Guardian
+Légende|Legend
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
@@ -1742,7 +1757,7 @@ const PATTERNS = [
   [/^RECORD (\d.*)$/, 'BEST $1'], [/^RECORD BATTU$/, 'NEW BEST'], [/^BOSS À (.+)$/, 'BOSS AT $1'], [/^NIV\. (\d+)$/, 'LVL $1'], [/^(.+) XP$/, '$1 XP'],
   [/^🎁 Jour de jeu (\d+) — récupérer \+(\d+) ◆$/, '🎁 Play day $1 — claim +$2 ◆'], [/^🎁 Jour de jeu (\d+)$/, '🎁 Play day $1'], [/^Jour de jeu (\d+)$/, 'Play day $1'], [/^🎁 (\d+) jours? de jeu$/, '🎁 $1 play days'], [/^récupérer \+(\d+) ◆$/, 'claim +$1 ◆'], [/^🔥 Série de (\d+) jours?$/, '🔥 $1-day streak'], [/^reviens demain$/, 'come back tomorrow'],
   [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
-  [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^4e au niveau 20$/, '4th at level 20'], [/^2 armes · (.+) ou ⇄ pour changer en partie$/, '2 weapons · $1 or ⇄ to switch in game'], [/^⇄ (.+)$/, '⇄ $1'], [/^2e au niveau 12$/, '2nd at level 12'],
+  [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^4e au niveau 20$/, '4th at level 20'], [/^2 armes · (.+) ou ⇄ pour changer en partie$/, '2 weapons · $1 or ⇄ to switch in game'], [/^⇄ (.+)$/, '⇄ $1'], [/^ROOKY · (.+)$/, 'ROOKY · $1'], [/^Stade suivant \((.+)\) à (\d) améliorations au total\.$/, 'Next stage ($1) at $2 upgrades in total.'], [/^Onde : (\d+) de portée · (\d+) dégâts · toutes les (\d+) s$/, 'Wave: $1 range · $2 damage · every $3 s'], [/^(\d+) → (\d+)$/, '$1 → $2'], [/^(\d+) \(max\)$/, '$1 (max)'], [/^ROOKY évolue : (.+) !$/, 'ROOKY evolves: $1!'], [/^2e au niveau 12$/, '2nd at level 12'],
   [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(.+) combat en mêlée : l’arme n’est pas utilisée$/, '$1 fights in melee: the weapon is not used'], [/^([\d.]+) dég\.$/, '$1 dmg'], [/^(.*?)(\d+) dégâts$/, '$1$2 damage'], [/^([\d.]+) tirs\/s$/, '$1 shots/s'],
   [/^([\d.]+) s$/, '$1 s'], [/^recharge (\d+) s$/, 'cooldown $1 s'], [/^Donne (\d+) vies supplémentaires pour le mode EASY : au lieu de perdre, tu repars\. (\d+) vies maximum par partie\.$/, 'Gives $1 extra lives for EASY mode: instead of losing, you carry on. $2 lives max per game.'],
   [/^Prix : (\d+) éclats$/, 'Price: $1 shards'], [/^Tes vies : (\d+) \/ (\d+)$/, 'Your lives: $1 / $2'], [/^Packs disponibles en réserve : (.+)$/, 'Packs in stock: $1'],

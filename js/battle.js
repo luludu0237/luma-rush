@@ -63,6 +63,7 @@
       input: { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 }, coins: 0, reviveT: 0, boost: D.newBoost(), wlv: Math.max(0, Math.min(3, Math.floor(+spec.wlv) || 0)) });
     const w2 = spec.weapon2 && spec.weapon2 !== p.weapon.id && D.byId(D.WEAPONS, spec.weapon2); // 2e arme de l'ami (niveau 40)
     p.weapons = [p.weapon, w2 || null]; p.wlvs = [p.wlv, Math.max(0, Math.min(3, Math.floor(+spec.wlv2) || 0))]; p.wIdx = 0;
+    if (spec.rooky) p.rk = newRooky(p, spec.rooky); // ROOKY de l'ami (niveaux bornés par son profil)
     PLS.push(p); return p;
   };
   Bt.as = as;
@@ -83,6 +84,7 @@
     const w2id = D.weaponSlots(save()) >= 2 && save().weapon2;
     PL.weapons = [W.weapon, (w2id && w2id !== W.weapon.id && D.byId(D.WEAPONS, w2id)) || null]; PL.wIdx = 0; PL.swapT = 0;
     W.mods2 = PL.weapons[1] ? [weaponMods(W.weapon.id), weaponMods(PL.weapons[1].id)] : null;
+    if (D.rookyOn(save())) PL.rk = newRooky(PL, save().rooky); // 4.6 : compagnon ROOKY
     PL.wlv = (save().wlv || {})[(D.byId(D.WEAPONS, opts.weapon || save().weapon) || {}).id] || 0; // vu par l'ami en coop
     resetInput();
     B.clear();
@@ -295,6 +297,7 @@
     else if (!melee() && W.weapon.charge) chargeTick(dt);
     else if (input.attack || PL.atkBuf > 0) attack();
     if (PL.atkBuf > 0) PL.atkBuf -= dt;
+    if (PL.rk) rookyTick(PL.rk, dt);
   }
   // Champignon : rebond haut, quel que soit le bouton tenu ; les sauts en l'air sont rendus.
   const BOUNCE_V = 1010;
@@ -469,6 +472,66 @@
     for (const o of W.enemies) if (!o.dead && o !== skip && Math.hypot(o.x - x, o.alt + (o.def.fly ? 0 : o.h / 2) - a) < radius) hurtEnemy(o, dmg, Math.sign(o.x - x) || 1);
     if (LR.VFX) LR.VFX.explosion(x, E.GY - a, radius, col || HZ2); else { E.emit(x, E.GY - a, 1, { c: col || HZ2, life: 0.35, size: radius, kind: 2 }); E.emit(x, E.GY - a, 14, { c: col || HZ2, sp: 300, life: 0.45, size: 9 }); }
     E.sfx('boom'); E.shake(4, 0.15);
+  }
+  // ───────────── 4.6 : ROOKY, le compagnon légendaire ─────────────
+  // Il suit son joueur (derrière lui, à sa hauteur), s'assoit quand tout est calme et, rechargé, lance une onde de choc
+  // circulaire autour du joueur dès qu'un ennemi est à portée : dégâts, recul, court étourdissement. Le boss subit les
+  // dégâts sans recul. État en nombres simples : il part tel quel vers l'ami en coop.
+  function newRooky(p, lv) {
+    const r = Math.max(0, Math.min(D.ROOKY.max, Math.floor(+lv.r) || 0)), d = Math.max(0, Math.min(D.ROOKY.max, Math.floor(+lv.d) || 0));
+    return { x: p.x - 40, alt: 0, vy: 0, facing: 1, walkT: 0, moving: false, cd: 2.5, castT: -1, ringT: -1, r, d, stage: D.ROOKY.stage(r, d),
+      radius: D.ROOKY.radius(r), dmg: D.ROOKY.dmg(d), push: D.ROOKY.push(d) };
+  }
+  Bt.rooky = () => (PL && PL.rk) || null;
+  function rookyTick(k, dt) {
+    const tx = PL.x - PL.facing * 42, dx = tx - k.x;
+    k.moving = Math.abs(dx) > 6;
+    if (k.moving) { k.x += Math.sign(dx) * Math.min(Math.abs(dx), (140 + Math.abs(dx) * 4) * dt); k.facing = Math.sign(dx); k.walkT += dt * (6 + Math.abs(dx) / 20); }
+    else k.facing = PL.facing;
+    k.alt += (PL.alt - k.alt) * Math.min(1, dt * 8); // il saute sur la même plateforme que son joueur
+    if (k.ringT >= 0 && (k.ringT += dt) > 0.55) k.ringT = -1;
+    if (k.castT >= 0) {
+      const was = k.castT; k.castT += dt;
+      if (was < 0.15 && k.castT >= 0.15) rookyWave(k);
+      if (k.castT > 0.5) k.castT = -1;
+      return;
+    }
+    if (k.cd > 0) { k.cd -= dt; return; }
+    const cx = PL.x, ca = PL.alt + 24, near = W.enemies.some(e => !e.dead && Math.hypot(e.x - cx, e.alt - ca) < k.radius) || (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - cx) < k.radius + 40);
+    if (near) { k.castT = 0; E.sfx('meow'); }
+  }
+  function rookyWave(k) {
+    k.cd = D.ROOKY.cd; k.ringT = 0;
+    const cx = PL.x, ca = PL.alt + 24;
+    for (const e of W.enemies) {
+      if (e.dead) continue;
+      const dist = Math.hypot(e.x - cx, e.alt - ca); if (dist >= k.radius) continue;
+      const dir = Math.sign(e.x - cx) || 1;
+      hurtEnemy(e, k.dmg * dmgMul(), dir);
+      if (!e.def.boss) { e.push = (e.push || 0) + dir * k.push * (1 - dist / k.radius * 0.5); e.stunT = Math.max(e.stunT || 0, 0.4); }
+    }
+    if (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - cx) < k.radius + 40) hitBoss(k.dmg * dmgMul());
+    E.sfx('rookyWave'); E.shake(3, 0.15);
+    E.emit(cx, E.GY - ca, 1, { c: k.stage >= 2 ? '#7df9ff' : '#ffb15c', life: 0.4, size: k.radius * 2, kind: 2 });
+    if (LR.VFX && LR.VFX.level() > 0) E.emit(cx, E.GY - ca, 16, { c: k.stage >= 3 ? '#ffd34d' : '#ffd29a', sp: k.radius * 2.4, life: 0.4, size: 6, kind: 1 });
+  }
+  // Dessin : l'image de son stade, la marche, l'assise au calme et l'anneau de l'onde (qui s'élargit jusqu'à sa portée).
+  function drawRooky(g, k, clock) {
+    if (!LR.Rooky || !LR.Pixel) return;
+    const y = E.GY - k.alt, st = D.ROOKY.stage(k.r, k.d), sc = LR.Rooky.STAGES[st].scale;
+    if (k.ringT >= 0) {
+      const u = k.ringT / 0.55, R = k.radius * (0.25 + 0.75 * Math.sqrt(u)), cy = E.GY - PL.alt - 24;
+      g.save(); g.globalAlpha = 1 - u; g.strokeStyle = st >= 2 ? '#7df9ff' : '#ffb15c'; g.lineWidth = 6 * (1 - u) + 2;
+      g.beginPath(); g.ellipse(PL.x, cy, R, R * 0.8, 0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(PL.x, cy, R * 0.82, R * 0.66, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+    }
+    const pose = k.castT >= 0 ? 'cast' : k.moving ? 'walk' + (Math.floor(k.walkT) % 4) : 'sit';
+    const img = LR.Pixel.image('rooky:' + pose + st, () => LR.Rooky.side(pose, st));
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(k.x, E.GY + 2, 14 * sc, 3, 0, 0, Math.PI * 2); g.fill();
+    if (st >= 3) glowAt(g, '#ffd34d', k.x, y - 18, 30, 0.35); else if (st >= 2) glowAt(g, '#7df9ff', k.x, y - 16, 24, 0.25);
+    const ready = k.cd <= 0 && k.castT < 0, bob = pose === 'sit' ? Math.sin(clock * 2) * 0.4 : 0;
+    LR.Pixel.draw(g, img, k.x, y + 2 + bob, 0.8 * sc, { flip: k.facing < 0 });
+    if (ready && st >= 1) glowAt(g, st >= 2 ? '#7df9ff' : '#ffd34d', k.x + k.facing * 14 * sc, y - 30 * sc, 8, 0.6 + Math.sin(clock * 6) * 0.2); // prêt : son médaillon brille
   }
   // ───────────── 4.6 : Comète du Créateur — sceau, nova et éclats chercheurs ─────────────
   const COMET = { nova: 0.5, shard: 0.25, radius: 72, shardSpeed: 620 };
@@ -1226,6 +1289,7 @@
       if (e.born > 0) e.born -= dt;
       e.age = (e.age || 0) + dt;
       if (e.portal && e.born > 0) continue; // portail intérieur : ni action ni contact avant la fin de l'avertissement
+      if (e.push) { const m = e.push * Math.min(1, dt * 9); e.x += m; e.push = Math.abs(e.push - m) < 1 ? 0 : e.push - m; } // recul (onde de ROOKY)
       if (e.stunT > 0) e.stunT -= dt; // étourdi (onde sismique) : ni action ni contact
       else as(nearest(e.x, e.alt), () => enemyAI(e, e.slowT > 0 ? dt * 0.55 : dt));
       keepInside(e);
@@ -1551,6 +1615,7 @@
   }
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
+    if (PL.rk) drawRooky(g, PL.rk, clock);
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.dashT > 0 || (PL.slideK || 0) > 0.45 ? 'slide' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';

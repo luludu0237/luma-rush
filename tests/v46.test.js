@@ -173,3 +173,49 @@ t('Comète : la cible est marquée, la nova explose 0,5 s plus tard autour d’e
   assert.equal(g.W.bullets.filter(x => x.kind === 'shard').length, 0, 'éclats consommés');
   JSON.parse(g.Bt.netState()); // coop : l'état (sceaux, éclats) reste transmissible
 });
+
+// ───────────── ROOKY ─────────────
+const Rk = require('../js/art/rooky.js');
+t('ROOKY : débloqué en finissant l’Aventure, améliorations achetées et gardées, stade visuel selon le total', () => {
+  const s = L.freshSave(); s.coins = 1e5;
+  assert.equal(L.rookyOn(s), false); assert.equal(L.buy(s, 'rooky', 'r').ok, false, 'pas avant la fin de l’Aventure');
+  s.adventure.done.fork = true; assert.equal(L.rookyOn(s), true);
+  for (let i = 0; i < 4; i++) assert.equal(L.buy(s, 'rooky', 'r').ok, true);
+  assert.equal(L.buy(s, 'rooky', 'r').ok, false, 'portée au maximum'); assert.equal(L.buy(s, 'rooky', 'x').ok, false);
+  assert.equal(s.coins, 1e5 - 600 - 1200 - 2000 - 3200);
+  assert.deepEqual([[0, 0], [1, 1], [2, 2], [4, 3], [4, 4]].map(([r, d]) => L.ROOKY.stage(r, d)), [0, 1, 2, 3, 3]);
+  const c = L.sanitize(JSON.parse(JSON.stringify(Object.assign(s, { rooky: { r: 9, d: -3, on: false, futur: 1 } }))));
+  assert.deepEqual([c.rooky.r, c.rooky.d, c.rooky.on, c.rooky.futur], [4, 0, false, 1], 'bornés, choix gardé, champs d’une version future conservés');
+  assert.ok(L.ROOKY.radius(4) > L.ROOKY.radius(0) && L.ROOKY.dmg(4) > L.ROOKY.dmg(0));
+});
+t('ROOKY : 4 stades visuels réellement différents (forme, détails, effets), poses animées dans leur grille', () => {
+  const sig = st => Rk.side('walk0', st).d.join();
+  assert.equal(new Set([0, 1, 2, 3].map(sig)).size, 4);
+  for (const st of [0, 1, 2, 3]) for (const p of Rk.SIDE) {
+    const g = Rk.side(p, st); let l = g.w, r = 0, b = 0;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (g.d[y * g.w + x]) { l = Math.min(l, x); r = Math.max(r, x); b = Math.max(b, y); }
+    assert.ok(l > 0 && r < g.w - 1 && b < g.h, `${p} stade ${st}`);
+  }
+  assert.ok(Rk.STAGES[3].scale > Rk.STAGES[0].scale, 'il grandit');
+});
+function withRooky(r = 0, d = 0) {
+  const g = battle(), s = g.LR.P.save; s.adventure.done.fork = true; s.rooky = { r, d, on: true };
+  g.Bt.start(); g.W = g.Bt.get(); g.PL = g.Bt.player(); g.W.phase = 'fight'; g.W.queue = []; return g;
+}
+t('ROOKY en partie : il suit le joueur, son onde touche et repousse les ennemis proches seulement, puis recharge 8 s', () => {
+  const off = battle(); assert.equal(off.Bt.rooky(), null, 'absent sans l’Aventure');
+  const g = withRooky(); const k = g.Bt.rooky(); assert.ok(k);
+  g.PL.x = 300; step(g, 1); assert.ok(Math.abs(k.x - (300 - 42 * g.PL.facing)) < 10, 'derrière son joueur');
+  const near = foe46(10, 360), far = foe46(11, 600); g.W.enemies.push(near, far); k.cd = 0;
+  step(g, 0.3);
+  assert.ok(near.hp < 500 && far.hp === 500, 'seulement à portée'); assert.ok(near.x > 360 + 20, 'repoussé');
+  const hp = near.hp; near.x = 330; step(g, 3); assert.equal(near.hp, hp, 'recharge');
+  const big = withRooky(4, 4), kb = big.Bt.rooky(); assert.ok(kb.radius > k.radius && kb.dmg > k.dmg); assert.equal(kb.stage, 3);
+  const st = JSON.parse(big.Bt.netState()); assert.equal(st.players[0].rk.stage, 3, 'coop : ROOKY visible chez l’ami');
+});
+t('ROOKY en coop : profil borné, l’ami a son propre ROOKY', () => {
+  const Co = require('../js/coop.js'), s = L.freshSave(); s.adventure.done.fork = true; s.rooky = { r: 2, d: 1, on: true };
+  const p = Co.cleanProfile(JSON.parse(JSON.stringify(Co.profile(s, L)))); assert.deepEqual(p.rooky, { r: 2, d: 1 });
+  assert.deepEqual(Co.cleanProfile({ rooky: { r: 99, d: -1 } }).rooky, { r: 4, d: 0 });
+  const g = withRooky(), ally = g.Bt.addAlly(Object.assign({}, p, { mods: p.stats })); assert.equal(ally.rk.r, 2);
+});

@@ -2,7 +2,8 @@
 // partie du projet) : roux tigré à poil court, « M » sur le front, tête très ronde et joues larges, corps trapu,
 // yeux ambre-or mi-clos au regard boudeur, truffe rose brique, longues moustaches blanches, intérieur d'oreilles rose
 // avec une pointe de poils, menton et bout des pattes plus clairs, queue épaisse et touffue à anneaux.
-// APERÇU À VALIDER : pas chargé par le jeu, pas intégré comme personnage ni comme boss tant que le joueur n'a pas validé.
+// 4.6 : ROOKY devient le compagnon légendaire (débloqué en finissant l'Aventure). Vue de profil animée pour le jeu
+// (marche, assis, onde de choc) en 4 stades qui changent sa silhouette et ses détails selon ses améliorations.
 (function (root) {
   'use strict';
   const P = typeof module !== 'undefined' && module.exports ? require('../pixel.js') : root.LR.Pixel;
@@ -68,7 +69,60 @@
     head(g, 32, 34, mood === 'attentif' ? 0 : mood === 'endormi' ? 2 : 1);
     return g.outline(C.ink);
   }
-  const api = { body, portrait, colors: C, POSES: ['assis', 'patte', 'bouche', 'boule'], MOODS: ['boudeur', 'attentif', 'endormi'] };
+  // ───────────── Compagnon de jeu, de profil (tourné vers la droite) ─────────────
+  // pose : 'walk0'…'walk3', 'sit', 'cast' (onde de choc). stage : 0 chaton, 1 collier, 2 armure, 3 légende.
+  const N = { neon: '#7df9ff', neonD: '#2fb8d0', gold: '#ffd34d', goldD: '#b8862a', steel: '#3a4560', steelL: '#6c7a9c', red: '#e0344f', wing: '#bff9ff' };
+  function side(pose, stage = 0) {
+    const g = P.make(66, 48, 2, 3), walk = pose.startsWith('walk') ? +pose.slice(4) : -1, sit = pose === 'sit', cast = pose === 'cast';
+    const big = stage >= 3 ? 2 : stage >= 2 ? 1 : 0, rx = 12 + big * 1.5, low = cast ? 3 : 0;
+    const stripe = stage >= 3 ? N.neon : C.stripe;
+    if (stage >= 3) { // ailes de lumière (derrière le corps)
+      g.poly([[24, 20 + low], [10, 4], [16, 16], [6, 12], [20, 24 + low]], N.wing).poly([[26, 20 + low], [18, 6], [22, 16]], N.neon);
+    }
+    // Queue épaisse à anneaux : dressée en marche, droite pendant l'onde, enroulée au sol assis
+    const tailPts = sit ? [[22, 38], [14, 40], [10, 36], [14, 33]] : cast ? [[16, 26 + low], [12, 16], [12, 6]] : [[16, 26], [9, 20], [8, 11], [12, 6 + (walk % 2)]];
+    for (let i = 0; i < tailPts.length - 1; i++) g.line(tailPts[i][0], tailPts[i][1], tailPts[i + 1][0], tailPts[i + 1][1], i % 2 ? stripe : C.fur, 5, 5);
+    const te = tailPts[tailPts.length - 1]; g.ellipse(te[0], te[1], 2.5, 2.5, stage >= 2 ? N.neon : C.furD);
+    if (sit) {
+      g.ellipse(24, 34, 9, 8, C.fur).ellipse(31, 28, 8, 11, C.fur).ellipse(33, 31, 4, 7, C.cream); // hanche, buste, poitrail
+      for (const y of [24, 29]) g.line(26, y, 30, y + 1, stripe);
+      g.line(34, 34, 34, 41, C.fur, 4, 3.5).line(30, 35, 30, 41, C.furD, 4, 3.5); paw(g, 35, 41); paw(g, 22, 41);
+    } else {
+      // Pattes : arrière (hanche 19) et avant (épaule 37), la paire du fond plus sombre
+      const sw = walk >= 0 ? [[3, -2], [1, 2], [-3, 2], [-1, -2]][walk] : cast ? [-3, 4] : [0, 0];
+      for (const [hx, d, col] of [[19, -sw[1], C.furD], [37, -sw[0], C.furD], [21, sw[0], C.fur], [39, sw[1], C.fur]]) {
+        g.line(hx, 30 + low, hx + d * 0.5, 36, col, 4.5, 4).line(hx + d * 0.5, 36, hx + d + (cast && hx > 30 ? 4 : 0), 41, col, 4, 3.5);
+        g.ellipse(hx + d + (cast && hx > 30 ? 4 : 0), 41, 2.5, 1.6, C.cream);
+      }
+      g.ellipse(29, 27 + low, rx, 8, C.fur).paint(C.fur, C.furD, (x, y) => y > 31 + low); // corps trapu
+      g.ellipse(31, 32 + low, 9, 3.5, C.cream);
+      for (const x of [22, 27, 32]) g.line(x, 20 + low, x + 1, 26 + low, stripe, stage >= 3 ? 2 : 1);
+      if (cast) for (const x of [20, 25, 30]) g.line(x, 19 + low, x - 1, 16 + low, C.furL); // poils hérissés
+    }
+    // Armure (stade 2+) : plaque d'épaule et dossière à liseré lumineux
+    if (stage >= 2 && !sit) { g.poly([[20, 19 + low], [36, 19 + low], [38, 23 + low], [19, 23 + low]], N.steel).line(20, 22 + low, 37, 22 + low, N.neon).rect(33, 20 + low, 4, 2, N.steelL); }
+    if (stage >= 2 && sit) g.poly([[26, 19], [36, 19], [37, 23], [26, 23]], N.steel).line(27, 22, 36, 22, N.neon);
+    // Tête de profil : ronde, joue large, museau clair, oreilles avec pointe de poils
+    const hx = sit ? 39 : 45, hy = (sit ? 15 : 18) + low;
+    g.poly([[hx - 5, hy - 6], [hx - 3, hy - 15], [hx + 1, hy - 7]], C.fur).poly([[hx - 4, hy - 7], [hx - 3, hy - 12], [hx - 1, hy - 7]], C.pink);
+    g.poly([[hx + 1, hy - 7], [hx + 5, hy - 14], [hx + 7, hy - 5]], C.fur).poly([[hx + 2, hy - 7], [hx + 5, hy - 11], [hx + 6, hy - 6]], C.pink);
+    if (stage >= 2) g.set(hx - 3, hy - 16, N.neon).set(hx + 5, hy - 15, N.neon); // pointes d'oreilles lumineuses
+    g.ellipse(hx, hy, 9, 8, C.fur).ellipse(hx - 2, hy + 4, 7, 4, C.fur);
+    g.ellipse(hx + 6, hy + 4, 4, 3, C.cream);
+    g.line(hx - 4, hy - 5, hx - 2, hy - 8, stripe).line(hx, hy - 5, hx + 1, hy - 8, stripe).line(hx - 7, hy + 1, hx - 3, hy + 1, stripe);
+    const eye = stage >= 2 ? N.neon : C.eye;
+    g.ellipse(hx + 3, hy - 1, 2.4, 2, eye).rect(hx + 3, hy - 2, 1, 3, C.pupil);
+    if (!cast) g.rect(hx + 1, hy - 3, 5, 1, C.lid); // paupière boudeuse
+    g.poly([[hx + 9, hy + 2], [hx + 10, hy + 3], [hx + 8, hy + 4]], C.nose);
+    if (cast) g.ellipse(hx + 7, hy + 6, 2, 1.6, C.ink).set(hx + 6, hy + 5, C.whisker); // gueule ouverte, croc
+    for (const k of [0, 2]) g.line(hx + 7, hy + 4 + k * 0.5, hx + 14, hy + 2 + k * 1.5, C.whisker);
+    // Collier (stade 1+) : bande et médaille dorée ; cyan au stade 2+
+    if (stage >= 1) { g.line(hx - 6, hy + 5, hx - 2, hy + 8, stage >= 2 ? N.neonD : N.red, 2).ellipse(hx - 3, hy + 10, 1.6, 1.6, N.gold); }
+    if (stage >= 3) { g.ellipse(hx, hy - 17, 6, 1.6, N.gold); g.ellipse(hx, hy - 17, 4, 0.6, null); } // auréole
+    return g.outline(C.ink);
+  }
+  const STAGES = [{ id: 0, name: 'Chaton', scale: 0.78 }, { id: 1, name: 'Rôdeur', scale: 0.86 }, { id: 2, name: 'Gardien', scale: 0.94 }, { id: 3, name: 'Légende', scale: 1.02 }];
+  const api = { body, portrait, side, STAGES, colors: C, POSES: ['assis', 'patte', 'bouche', 'boule'], SIDE: ['walk0', 'walk1', 'walk2', 'walk3', 'sit', 'cast'], MOODS: ['boudeur', 'attentif', 'endormi'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LR = Object.assign(root.LR || {}, { Rooky: api });
 })(typeof window !== 'undefined' ? window : globalThis);

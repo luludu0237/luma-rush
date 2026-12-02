@@ -505,6 +505,14 @@
   // Emplacements calculés depuis l'XP (qui ne baisse jamais) : un joueur déjà au-delà du palier les a d'office, sans rien stocker.
   const skillSlots = save => { const l = levelInfo(save.xp).level; return l >= 20 ? 4 : l >= 5 ? 3 : 2; };
   const weaponSlots = save => (levelInfo(save.xp).level >= 40 ? 2 : 1);
+
+  // ───────────── 4.6 : ROOKY, compagnon légendaire (débloqué en finissant l'Aventure) ─────────────
+  // Onde de choc circulaire autour du joueur toutes les 8 s quand un ennemi est à portée : dégâts et recul.
+  // Deux améliorations (portée r, puissance d), 4 niveaux chacune ; leur total fixe son stade visuel (0 à 3).
+  const ROOKY = { req: { adventure: 'fork' }, max: 4, prices: [600, 1200, 2000, 3200], cd: 8,
+    radius: lv => 110 + 22 * lv, dmg: lv => Math.round(30 * (1 + 0.3 * lv)), push: lv => 70 + 12 * lv,
+    stage: (r, d) => { const t = (r || 0) + (d || 0); return t >= 7 ? 3 : t >= 4 ? 2 : t >= 2 ? 1 : 0; } };
+  const rookyOn = save => !!(save.rooky && save.rooky.on !== false && save.adventure && save.adventure.done && save.adventure.done.fork);
   const relicSlots = save => (levelInfo(save.xp).level >= 12 ? 2 : 1);
 
   // ───────────── Ressources graphiques livrées et leur licence (vérifiées sur les pages d'origine) ─────────────
@@ -535,7 +543,7 @@
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
     VERSION, NEWS, NEWS_ID, NEWS_GROUPS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
-    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, weaponSlots, relicSlots,
+    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, weaponSlots, relicSlots, ROOKY, rookyOn,
     STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
     // Palier de vitesse : un cran tous les +20 % par rapport à la vitesse de départ.
@@ -635,6 +643,7 @@
     if (kind === 'upgrade') return upgradePrice(id, save.upgrades[id] || 0);
     if (kind === 'mastery') { const lv = (save.wlv || {})[id] || 0; return save.weapons.includes(id) && lv < MASTERY.max ? MASTERY.prices[lv] : null; }
     if (kind === 'capsule') return 450;
+    if (kind === 'rooky') { const lv = (save.rooky || {})[id] || 0; return (id === 'r' || id === 'd') && lv < ROOKY.max ? ROOKY.prices[lv] : null; }
     if (kind === 'lifepack') return LIFE_PACK.price;
     if (kind === 'boost') return BOOST.price;
     const def = byId(KINDS[kind][1], id);
@@ -645,7 +654,8 @@
     if (kind === 'lifepack' && save.lives + LIFE_PACK.lives > LIFE_PACK.max) return { ok: false, reason: 'Réserve de vies pleine' };
     if (kind === 'boost' && save.boosts >= BOOST.max) return { ok: false, reason: 'Réserve de jetons pleine' };
     if (kind === 'mastery' && !save.weapons.includes(id)) return { ok: false, reason: 'Arme non possédée' };
-    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost' && kind !== 'mastery') {
+    if (kind === 'rooky' && !L.reqMet(save, ROOKY.req)) return { ok: false, reason: L.reqText(ROOKY.req) };
+    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost' && kind !== 'mastery' && kind !== 'rooky') {
       const def = byId(KINDS[kind][1], id);
       if (!def) return { ok: false, reason: 'Objet inconnu' };
       if (L.owns(save, kind, id)) return { ok: false, reason: 'Déjà possédé' };
@@ -659,6 +669,7 @@
     save.coins -= price;
     if (kind === 'upgrade') save.upgrades[id] = (save.upgrades[id] || 0) + 1;
     else if (kind === 'mastery') save.wlv = Object.assign({}, save.wlv, { [id]: (save.wlv && save.wlv[id] || 0) + 1 });
+    else if (kind === 'rooky') save.rooky = Object.assign({}, save.rooky, { [id]: (save.rooky[id] || 0) + 1 });
     else if (kind === 'capsule') applyLoot(save, got);
     else if (kind === 'lifepack') save.lives += LIFE_PACK.lives;
     else if (kind === 'boost') save.boosts += 1;
@@ -897,7 +908,7 @@
     return {
       v: 2, coins: 0, xp: 0, levelClaimed: 1, best: 0, bestDist: 0, bestWave: 0, completed: 0, missions: [],
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
-      upgrades: {}, wlv: {}, adventure: { done: {} }, history: [], charBest: {}, weapons: ['blaster'], weapon: 'blaster', items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
+      upgrades: {}, wlv: {}, adventure: { done: {} }, history: [], charBest: {}, weapons: ['blaster'], weapon: 'blaster', weapon2: null, rooky: { r: 0, d: 0, on: true }, items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
@@ -1029,6 +1040,8 @@
     if (!s.chars.includes(s.char)) s.char = 'luma';
     if (!s.weapons.includes(s.weapon)) s.weapon = 'blaster';
     if (!s.weapons.includes(s.weapon2) || s.weapon2 === s.weapon) s.weapon2 = null; // 2e arme (niveau 40)
+    const rk = isObj(s.rooky) ? s.rooky : {}; // ROOKY : niveaux achetés, toujours gardés (bornés)
+    s.rooky = Object.assign({}, rk, { r: Math.min(ROOKY.max, num(rk.r)), d: Math.min(ROOKY.max, num(rk.d)), on: rk.on !== false });
     if (!s.themes.includes(s.theme)) s.theme = 'cyber';
     const sbc = s.skinByChar && typeof s.skinByChar === 'object' ? s.skinByChar : {};
     s.skinByChar = {}; for (const c in sbc) if (s.chars.includes(c) && s.skins.includes(sbc[c])) s.skinByChar[c] = sbc[c];

@@ -279,8 +279,25 @@
     if (onOk) onOk();
     RENDER.shop();
   }
+  // 4.6 : ROOKY, compagnon légendaire — son stade (dessin), activation, deux améliorations de son onde de choc.
+  const rookyArt = (stage, size, pose = 'sit') => { const c = LR.Pixel.toCanvas(LR.Rooky.side(pose, stage)); c.className = 'pxi rooky-art'; c.style.width = size + 'px'; c.style.height = Math.round(size * c.height / c.width) + 'px'; return c; };
+  function renderRookyShop(grid) {
+    const R = D.ROOKY, open = D.reqMet(save, R.req), rk = save.rooky, st = R.stage(rk.r, rk.d), stage = LR.Rooky.STAGES[st];
+    if (!open) { grid.append(card({ art: rookyArt(0, 96), name: 'ROOKY', rarity: 'legendary', desc: 'Le chat du créateur. Il te suit en partie et repousse les ennemis d’une onde de choc.', cls: 'locked', status: D.reqText(R.req), onClick: c => refuse(c) })); return; }
+    const evo = el('div', 'rooky-evo'); LR.Rooky.STAGES.forEach((x, i) => { const a = rookyArt(i, 44, i === st ? 'cast' : 'sit'); if (i > st) a.classList.add('dim'); evo.append(a); });
+    const next = LR.Rooky.STAGES[st + 1], need = st === 0 ? 2 : st === 1 ? 4 : 7;
+    grid.append(card({ art: evo, name: `ROOKY · ${stage.name}`, rarity: 'legendary', desc: next ? `Stade suivant (${next.name}) à ${need} améliorations au total.` : 'Stade ultime atteint : ailes de lumière et auréole.',
+      perk: `Onde : ${R.radius(rk.r)} de portée · ${R.dmg(rk.d)} dégâts · toutes les ${R.cd} s`, cls: rk.on ? 'eq' : '', status: rk.on ? 'ACTIVÉ' : 'DÉSACTIVÉ',
+      onClick: () => { rk.on = !rk.on; P.persist(); E.sfx(rk.on ? 'meow' : 'click'); RENDER.shop(); } }));
+    for (const [id, name, desc, now, nxt] of [['r', 'Portée de l’onde', 'L’onde de choc va plus loin autour de toi.', R.radius(rk.r), R.radius(rk.r + 1)], ['d', 'Puissance de l’onde', 'Plus de dégâts et un recul plus fort.', R.dmg(rk.d), R.dmg(rk.d + 1)]]) {
+      const lv = rk[id], price = D.priceOf(save, 'rooky', id);
+      grid.append(card({ art: E.iconEl(id === 'r' ? 'v:cryo' : 'rpg:61', 52, '#ffb15c'), name, desc, perk: price == null ? `${now} (max)` : `${now} → ${nxt}`, levels: [lv, R.max],
+        cls: price != null && save.coins >= price ? 'buyable' : lv >= R.max ? 'eq' : '', status: price == null ? 'NIVEAU MAX' : 'AMÉLIORER', price,
+        onClick: c => (price == null ? refuse(c) : tryBuy('rooky', id, c, () => { const ns = R.stage(rk.r, rk.d); if (ns > st) { E.sfx('rare'); UI.toast(`ROOKY évolue : ${LR.Rooky.STAGES[ns].name} !`, '★'); } })) }));
+    }
+  }
   RENDER.shop = function () {
-    tabs($('shopTabs'), [['life', 'VIES & BOOSTS'], ['char', 'PERSONNAGES'], ['skill', 'COMPÉTENCES'], ['upgrade', 'AMÉLIORATIONS'], ['weapon', 'ARMES'], ['skin', 'SKINS'], ['theme', 'THÈMES'], ['capsule', 'CAPSULES']], shopTab, t => { shopTab = t; RENDER.shop(); });
+    tabs($('shopTabs'), [['life', 'VIES & BOOSTS'], ['char', 'PERSONNAGES'], ['skill', 'COMPÉTENCES'], ['upgrade', 'AMÉLIORATIONS'], ['weapon', 'ARMES'], ['skin', 'SKINS'], ['theme', 'THÈMES'], ['capsule', 'CAPSULES'], ['rooky', 'ROOKY']], shopTab, t => { shopTab = t; RENDER.shop(); });
     const grid = $('shopGrid'); grid.textContent = '';
     const status = (kind, def) => { const owned = D.owns(save, kind, def.id), price = D.priceOf(save, kind, def.id), met = D.reqMet(save, def.req); return { owned, price, met, text: owned ? 'POSSÉDÉ' : !met ? D.reqText(def.req) : price == null ? D.reqText(def.req) || 'Récompense' : null }; };
     if (shopTab === 'char') for (const ch of D.CHARACTERS) {
@@ -295,6 +312,7 @@
       grid.append(card({ art: E.iconEl(sk.icon, 56, '#3ef2ff'), name: sk.name, desc: sk.desc, perk: info, cls: s.owned ? 'eq' : s.price != null && save.coins >= s.price ? 'buyable' : '',
         status: s.text || 'ACHETER', price: s.text ? null : s.price, onClick: c => (s.owned || s.text ? refuse(c) : tryBuy('skill', sk.id, c)) }));
     }
+    if (shopTab === 'rooky') renderRookyShop(grid);
     if (shopTab === 'upgrade') for (const u of D.UPGRADES) {
       const lv = save.upgrades[u.id] || 0, price = D.upgradePrice(u.id, lv);
       grid.append(card({ art: E.iconEl(UPICON[u.id], 52, '#3ef2ff'), name: u.name, desc: u.desc, levels: [lv, u.max], cls: price != null && save.coins >= price ? 'buyable' : lv >= u.max ? 'eq' : '',
@@ -536,6 +554,7 @@
     if (r.kind === 'skill') { const s = D.byId(D.SKILLS, r.id); return { art: E.iconEl(s.icon, 110, '#3ef2ff'), name: 'Compétence : ' + s.name, rarity: 'rare', desc: s.desc }; }
     if (r.kind === 'weapon') { const w = D.byId(D.WEAPONS, r.id); return { art: weaponArt(w, 120), name: w.name, rarity: w.rarity, desc: w.desc }; }
     if (r.kind === 'levelup') return { art: E.wingEl(Math.floor((r.level - 1) / 10), 130), name: 'NIVEAU ' + r.level, rarity: 'legendary', desc: (D.levelReward(r.level).note || 'Nouvelle récompense de palier !') };
+    if (r.kind === 'unlock' && r.icon === 'rooky') return { art: rookyArt(0, 150, 'cast'), name: r.name, rarity: 'legendary', desc: r.desc };
     if (r.kind === 'unlock') return { art: r.icon === 'weapon' ? weaponArt(D.byId(D.WEAPONS, save.weapon) || D.WEAPONS[0], 120) : E.iconEl('rpg:29', 110, '#3ef2ff'), name: r.name, rarity: 'legendary', desc: r.desc };
     if (r.kind === 'coins') return { art: E.iconEl('rpg:40', 110), name: `+${fmt(r.amount)} éclats`, rarity: r.rarity || 'common', desc: r.dupe ? 'Déjà possédé : compensation en éclats.' : 'Éclats ajoutés au portefeuille.' };
     return null;
@@ -689,6 +708,7 @@
     clearBanner(); UI.bossBar(null); LR.B.clear();
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on');
     RENDER.hub(); show('hub');
+    if (P.unlockNotices()) openReveals(); // fin de l'Aventure : ROOKY, ou palier atteint
   }
   // Une partie peut-elle être sauvegardée ? (ni le tutoriel ni la salle cachée)
   const savable = () => !!(mode && P.game && !P.game.ended && tutoStep < 0 && !(mode === 'battle' && Bt.get().secret));

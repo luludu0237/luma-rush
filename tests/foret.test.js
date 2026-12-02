@@ -196,7 +196,7 @@ test('pixel art : chaque pose est dessinée dans sa grille, sans être rognée a
   }
 });
 
-test('héros et bureau : poses et expressions distinctes, aucune pose rognée ; chargés pour l’Aventure, pas ROOKY (aperçu à valider)', () => {
+test('héros et bureau : poses et expressions distinctes, aucune pose rognée ; chargés pour l’Aventure ; ROOKY chargé comme compagnon (4.6)', () => {
   const Hero = require('../js/art/hero.js'), Bureau = require('../js/art/bureau.js');
   assert.equal(new Set(Hero.FACES.map(f => Hero.portrait(f).d.join())).size, Hero.FACES.length);
   assert.ok(new Set(Hero.BODY.map(p => Hero.body(p).d.join())).size >= 6);
@@ -204,7 +204,7 @@ test('héros et bureau : poses et expressions distinctes, aucune pose rognée ; 
   assert.notEqual(Bureau.scene().d.join(), Bureau.scene({ seated: true }).d.join());
   const page = read('index.html');
   assert.ok(page.includes('js/art/hero.js') && page.includes('js/art/bureau.js'), 'héros et bureau validés : chargés pour l’Aventure');
-  assert.ok(!page.includes('js/art/rooky.js'), 'ROOKY : pas avant validation');
+  assert.ok(page.includes('js/art/rooky.js'), 'ROOKY : compagnon (4.6)');
 });
 
 test('joueur collé au bord : aucun ennemi ne reste hors du niveau (vague toujours finissable)', () => {

@@ -927,3 +927,7 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 @media (orientation: landscape) and (max-height: 500px) { .skin-show canvas { max-height: 46vh; width: auto; margin: 0 auto; } }
 .card-pv { display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 900; letter-spacing: .08em; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .06); cursor: pointer; }
 .card-pv:hover { border-color: var(--theme); }
+/* 4.6 : ROOKY en boutique (évolution en 4 stades) */
+.rooky-art { image-rendering: pixelated; display: block; }
+.rooky-evo { display: flex; gap: 4px; align-items: flex-end; justify-content: center; }
+.rooky-evo .dim { filter: grayscale(1) brightness(.45); opacity: .7; }

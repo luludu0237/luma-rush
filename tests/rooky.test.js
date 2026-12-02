@@ -1,4 +1,4 @@
-// ROOKY, le chat du joueur : aperçu en attente de validation. Il n'est ni chargé par le jeu ni intégré comme boss.
+// ROOKY, le chat du joueur : poses de l'aperçu, puis (4.6, demandé par le créateur) compagnon légendaire chargé par le jeu.
 'use strict';
 const test = require('node:test'), assert = require('node:assert');
 const { read } = require('./helpers.js');
@@ -14,6 +14,6 @@ test('aperçu de ROOKY : poses et expressions distinctes, rien de rogné', () =>
   R.MOODS.forEach((m, i) => assert.equal(cut(grids[R.POSES.length + i], []), 0, 'portrait ' + m));
 });
 
-test('ROOKY n’est pas intégré au jeu tant que l’aperçu n’est pas validé', () => {
-  for (const f of ['index.html', 'sw.js']) assert.ok(!read(f).includes('art/rooky.js'), f);
+test('4.6 : ROOKY est chargé par le jeu (page et hors-ligne) comme compagnon', () => {
+  for (const f of ['index.html', 'sw.js']) assert.ok(read(f).includes('art/rooky.js'), f);
 });
