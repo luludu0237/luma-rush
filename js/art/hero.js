@@ -22,8 +22,61 @@
   }
 
   // ───────────── Personnage de jeu, de profil (tourné vers la droite) ─────────────
-  // pose : 'idle0', 'idle1', 'walk0'…'walk3', 'surprise', 'back' (assis de dos, au bureau).
+  // pose : 'idle0', 'idle1', 'walk0'…'walk3', 'surprise', 'back' (assis de dos, au bureau) — dessins validés, inchangés.
+  // 4.6 : poses animées (RIG) construites avec exactement le même buste, la même tête et les mêmes jambes,
+  // seulement articulés autrement : saut en 6 temps, glissade, canette de Vody, malaise.
+  const CAN = { body: '#4a1fb8', bodyL: '#7b4dff', top: '#d9dde3', stripe: '#b6ff3b', ink: '#0a0708' };
+  const SICK = '#5f5a36', SICKD = '#454127'; // teint verdâtre du malaise
+
+  function leg(g, hx, hy, kx, ky, fx, fy, col) {
+    g.line(hx, hy, kx, ky, col, 5, 4.5).line(kx, ky, fx, fy, col, 4.5, 4);
+    g.line(hx - 1, hy + 2, kx - 1, ky, col === C.pant ? C.pantL : C.pant); // reflet le long de la cuisse
+    g.rect(fx - 2, fy, 6, 3, C.shoe).rect(fx - 2, fy + 2, 7, 1, C.shoeD);
+  }
+  // Canette de Vody : violet profond, bande vert acide, couvercle argent (design original).
+  function can(g, x, y, tilt) {
+    if (tilt) { g.line(x - 2, y + 2, x + 2, y - 2, CAN.body, 3.2, 3.2).line(x - 1, y + 1, x + 1, y - 1, CAN.stripe).set(x + 3, y - 3, CAN.top).set(x + 2, y - 3, CAN.top); return; }
+    g.rect(x - 1, y - 3, 3, 6, CAN.body).rect(x - 1, y - 4, 3, 1, CAN.top).set(x - 1, y - 2, CAN.bodyL).set(x, y, CAN.stripe).set(x + 1, y, CAN.stripe);
+  }
+  // Buste, bras et tête (commun à toutes les poses). o : { y, b (respiration), arm, shock, mouth, ill }.
+  function upper(g, o) {
+    const y = o.y, breath = o.b || 0, shock = !!o.shock, arm = o.arm;
+    g.rect(10, 31, 11, 5, C.pant).line(19, 33, 18, 38, C.pantD);
+    // Ceinture à double rangée d'œillets
+    g.rect(10, 30, 11, 4, C.belt); for (let x = 11; x < 19; x += 2) g.set(x, 31, C.eyelet).set(x, 33, C.eyelet); g.rect(19, 30, 2, 4, C.zip);
+    // Buste : col montant, veste courte ouverte, capuche dans le dos
+    g.poly([[11, y + 1], [19, y], [21, y + 6], [21, 30], [10, 30], [9, y + 5]], C.coat);
+    g.poly([[17, y + 1], [20, y + 2], [21, y + 8], [20, 29], [17, 29]], C.neck);
+    g.line(17, y + 2, 16, 28, C.zip).line(21, y + 4, 21, 27, C.zipD);
+    g.ellipse(9, y + 3, 4, 4, C.coat).line(7, y + 2, 10, y + 7, C.coatL).line(10, y + 8, 11, 29, C.coatD, 2);
+    g.rect(10, 29, 8, 2, C.coatD);
+    // Bras
+    g.line(arm[0][0], arm[0][1], arm[1][0], arm[1][1], C.coatL, 4.5, 4).line(arm[1][0], arm[1][1], arm[2][0], arm[2][1], C.coatL, 4, 3.5);
+    g.ellipse(arm[2][0], arm[2][1] + (shock ? -1 : 1), 1.8, 1.8, C.skin);
+    // Cou et tête de profil
+    g.rect(14, y - 3, 5, 5, C.neck);
+    g.ellipse(17, 8 + breath, 5.5, 6, C.skin).poly([[19, 5 + breath], [23, 10 + breath], [21, 11 + breath], [22, 13 + breath], [18, 15 + breath], [14, 13 + breath]], C.skin);
+    g.paint(C.skin, C.skinD, (px, py) => py > 12 + breath && px < 17);
+    g.set(23, 10 + breath, C.skinL).rect(20, 12 + breath, 2, 1, C.lip);
+    if (shock || o.mouth === 'open') g.rect(20, 12 + breath, 2, 2, C.ink);
+    // Lunettes transparentes
+    g.rect(18, 6 + breath, 5, 1, C.frame).rect(18, 9 + breath, 5, 1, C.frame).rect(18, 6 + breath, 1, 4, C.frame).rect(22, 6 + breath, 1, 4, C.frame);
+    g.line(14, 8 + breath, 18, 7 + breath, C.frame);
+    g.set(20, 7 + breath, C.eye).set(21, 7 + breath, C.iris).set(21, 8 + breath, shock ? C.eye : C.skinD);
+    if (o.ill) g.rect(20, 7 + breath, 2, 1, C.skinD); // paupière lourde
+    if (shock) g.rect(19, 4 + breath, 4, 1, C.ink); else g.rect(19, 5 + breath, 4, 1, C.hair);
+    // Oreille et clous
+    g.ellipse(13, 10 + breath, 1.4, 2, C.skinL).set(13, 12 + breath, C.stud).set(14, 12 + breath, C.studD);
+    // Locks courtes
+    g.ellipse(15, 3 + breath, 7, 4, C.hair).ellipse(11, 6 + breath, 4, 4, C.hair);
+    for (const [x0, y0, x1, y1] of [[17, 1, 25, 5], [15, 0, 21, -2], [12, 0, 10, -2], [11, 2, 4, 3], [11, 3, 4, 9], [11, 5, 6, 14], [12, 6, 9, 17], [13, 7, 12, 16], [19, 2, 22, 7], [10, 1, 5, -1]]) lock(g, x0, y0 + breath, x1, y1 + breath, 1.9);
+    for (const [px, py] of [[13, 1], [16, 3], [11, 4], [18, 1], [9, 8]]) g.set(px, py + breath, C.hairL);
+    if (o.ill) { g.paint(C.skin, SICK, (px, py) => py < 16 + breath); g.paint(C.skinD, SICKD, (px, py) => py < 16 + breath); } // visage seulement
+    if (o.can) can(g, o.can[0], o.can[1], o.can[2]);
+  }
+
   function body(pose) {
+    if (RIG[pose]) return rigged(pose);
     const g = P.make(36, 58, 2, 3);
     const walk = pose.startsWith('walk') ? +pose.slice(4) : -1, breath = pose === 'idle1' ? 1 : 0, shock = pose === 'surprise';
     const stride = [[6, -5], [2, -1], [-5, 6], [-1, 2]][walk] || (shock ? [-4, 4] : [-1, 2]);
@@ -33,39 +86,45 @@
       g.line(x - 1, 36, x - 1 + dx * 0.9, 49, col === C.pant ? C.pantL : C.pant);
       g.rect(x + dx - 2, 50, 6, 3, C.shoe).rect(x + dx - 2, 52, 7, 1, C.shoeD);
     });
-    g.rect(10, 31, 11, 5, C.pant).line(19, 33, 18, 38, C.pantD);
-    // Ceinture à double rangée d'œillets
-    g.rect(10, 30, 11, 4, C.belt); for (let x = 11; x < 19; x += 2) g.set(x, 31, C.eyelet).set(x, 33, C.eyelet); g.rect(19, 30, 2, 4, C.zip);
-    // Buste : col montant, veste courte ouverte, capuche dans le dos
     const y = 15 + breath;
-    g.poly([[11, y + 1], [19, y], [21, y + 6], [21, 30], [10, 30], [9, y + 5]], C.coat);
-    g.poly([[17, y + 1], [20, y + 2], [21, y + 8], [20, 29], [17, 29]], C.neck);
-    g.line(17, y + 2, 16, 28, C.zip).line(21, y + 4, 21, 27, C.zipD);
-    g.ellipse(9, y + 3, 4, 4, C.coat).line(7, y + 2, 10, y + 7, C.coatL).line(10, y + 8, 11, 29, C.coatD, 2);
-    g.rect(10, 29, 8, 2, C.coatD);
-    // Bras
     const arm = shock ? [[14, y + 4], [21, y + 9], [24, y + 1]] : walk >= 0 ? [[13, y + 3], [13 - stride[1] * 0.45, y + 9], [13 - stride[1] * 0.8, y + 13]] : [[13, y + 3], [11, y + 9], [12, y + 13 + breath]];
-    g.line(arm[0][0], arm[0][1], arm[1][0], arm[1][1], C.coatL, 4.5, 4).line(arm[1][0], arm[1][1], arm[2][0], arm[2][1], C.coatL, 4, 3.5);
-    g.ellipse(arm[2][0], arm[2][1] + (shock ? -1 : 1), 1.8, 1.8, C.skin);
-    // Cou et tête de profil
-    g.rect(14, y - 3, 5, 5, C.neck);
-    g.ellipse(17, 8 + breath, 5.5, 6, C.skin).poly([[19, 5 + breath], [23, 10 + breath], [21, 11 + breath], [22, 13 + breath], [18, 15 + breath], [14, 13 + breath]], C.skin);
-    g.paint(C.skin, C.skinD, (px, py) => py > 12 + breath && px < 17);
-    g.set(23, 10 + breath, C.skinL).rect(20, 12 + breath, 2, 1, C.lip);
-    if (shock) g.rect(20, 12 + breath, 2, 2, C.ink);
-    // Lunettes transparentes
-    g.rect(18, 6 + breath, 5, 1, C.frame).rect(18, 9 + breath, 5, 1, C.frame).rect(18, 6 + breath, 1, 4, C.frame).rect(22, 6 + breath, 1, 4, C.frame);
-    g.line(14, 8 + breath, 18, 7 + breath, C.frame);
-    g.set(20, 7 + breath, C.eye).set(21, 7 + breath, C.iris).set(21, 8 + breath, shock ? C.eye : C.skinD);
-    if (shock) g.rect(19, 4 + breath, 4, 1, C.ink); else g.rect(19, 5 + breath, 4, 1, C.hair);
-    // Oreille et clous
-    g.ellipse(13, 10 + breath, 1.4, 2, C.skinL).set(13, 12 + breath, C.stud).set(14, 12 + breath, C.studD);
-    // Locks courtes
-    g.ellipse(15, 3 + breath, 7, 4, C.hair).ellipse(11, 6 + breath, 4, 4, C.hair);
-    for (const [x0, y0, x1, y1] of [[17, 1, 25, 5], [15, 0, 21, -2], [12, 0, 10, -2], [11, 2, 4, 3], [11, 3, 4, 9], [11, 5, 6, 14], [12, 6, 9, 17], [13, 7, 12, 16], [19, 2, 22, 7], [10, 1, 5, -1]]) lock(g, x0, y0 + breath, x1, y1 + breath, 1.9);
-    for (const [px, py] of [[13, 1], [16, 3], [11, 4], [18, 1], [9, 8]]) g.set(px, py + breath, C.hairL);
+    upper(g, { y, b: breath, arm, shock });
     return g.outline(C.ink);
   }
+
+  // Poses articulées. d : abaissement du buste (px), x : décalage du buste ; legs : [genou x, y, pied x, y] pour la jambe
+  // arrière (hanche 13) puis avant (hanche 17), hanches abaissées de d ; arm : épaule, coude, main (repère du buste).
+  const Y = 15;
+  const RIG = {
+    crouch: { d: 4, legs: [[16, 43, 11, 50], [23, 42, 19, 50]], arm: [[13, Y + 3], [17, Y + 8], [20, Y + 11]] }, // préparation, relevé de glissade
+    land: { d: 7, legs: [[17, 46, 10, 50], [25, 45, 20, 50]], arm: [[13, Y + 3], [18, Y + 7], [23, Y + 6]] }, // atterrissage amorti
+    takeoff: { d: -1, legs: [[11, 41, 6, 48], [23, 38, 21, 45]], arm: [[13, Y + 3], [18, Y - 1], [21, Y - 5]] }, // impulsion
+    rise: { d: 0, legs: [[19, 38, 14, 44], [24, 37, 20, 44]], arm: [[13, Y + 3], [17, Y + 7], [21, Y + 5]] }, // décollage, genoux repliés
+    apex: { d: 0, legs: [[17, 40, 13, 47], [22, 40, 20, 48]], arm: [[13, Y + 3], [9, Y + 7], [6, Y + 4]] }, // phase aérienne
+    fall: { d: 0, legs: [[12, 42, 9, 50], [19, 42, 21, 50]], arm: [[13, Y + 3], [9, Y + 1], [8, Y - 4]] }, // chute, jambes tendues vers le sol
+    // Glissade : buste bas et un peu en arrière, jambe avant allongée au ras du sol, jambe arrière repliée dessous, main d'appui.
+    slide: { d: 14, x: -3, legs: [[9, 50, 15, 50], [23, 50, 30, 50]], arm: [[13, Y + 3], [8, Y + 10], [5, Y + 17]] },
+    slideIn: { d: 9, x: -1, legs: [[13, 48, 12, 50], [24, 47, 28, 50]], arm: [[13, Y + 3], [10, Y + 9], [7, Y + 14]] },
+    // Canette de Vody : sortie, vers la bouche, bue tête en arrière, fin.
+    drink0: { d: 0, legs: [[13, 42, 12, 50], [18, 42, 19, 50]], arm: [[13, Y + 3], [15, Y + 9], [17, Y + 13]], can: [18, Y + 10] },
+    drink1: { d: 0, legs: [[13, 42, 12, 50], [18, 42, 19, 50]], arm: [[13, Y + 3], [20, Y + 8], [21, Y + 2]], can: [22, Y - 1] },
+    drink2: { d: -1, legs: [[12, 42, 11, 50], [18, 42, 20, 50]], arm: [[13, Y + 3], [20, Y + 3], [22, Y - 4]], can: [23, Y - 6, 1], mouth: 'open' },
+    drink3: { d: 0, legs: [[13, 42, 12, 50], [18, 42, 19, 50]], arm: [[13, Y + 3], [18, Y + 9], [20, Y + 7]], can: [21, Y + 6] },
+    // Malaise : main sur le ventre, puis plié en deux (vomissement), puis récupération en s'essuyant la bouche.
+    sick0: { d: 2, legs: [[15, 43, 11, 50], [20, 43, 20, 50]], arm: [[13, Y + 3], [17, Y + 8], [20, Y + 12]], ill: true },
+    sick1: { d: 6, x: 2, legs: [[17, 44, 11, 50], [23, 44, 21, 50]], arm: [[13, Y + 3], [17, Y + 10], [19, Y + 15]], ill: true, mouth: 'open' },
+    sick2: { d: 2, legs: [[14, 43, 11, 50], [20, 43, 20, 50]], arm: [[13, Y + 3], [19, Y + 7], [21, Y - 1]], ill: true },
+  };
+  // Grille un peu plus large (jambe tendue en glissade), centrée au même endroit que les poses validées.
+  function rigged(pose) {
+    const r = RIG[pose], g = P.make(42, 58, 5, 3), U = P.make(42, 58, 5, 3), d = r.d, ux = r.x || 0;
+    leg(g, 13 + ux, 34 + d, r.legs[0][0], r.legs[0][1], r.legs[0][2], r.legs[0][3], C.pantD);
+    leg(g, 17 + ux, 34 + d, r.legs[1][0], r.legs[1][1], r.legs[1][2], r.legs[1][3], C.pant);
+    upper(U, { y: Y, arm: r.arm, mouth: r.mouth, ill: r.ill, can: r.can });
+    g.blit(U, ux - 5, d - 3);
+    return g.outline(C.ink);
+  }
+  const RIG_POSES = Object.keys(RIG);
 
   // Assis, vu de dos : premier plan de la cinématique du bureau.
   function seated() {
@@ -132,7 +191,7 @@
     return g.outline(C.ink);
   }
 
-  const api = { body, seated, portrait, colors: C, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
+  const api = { body, seated, portrait, colors: C, CAN, RIG_POSES, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.LR = root.LR || {}).Hero = api;
 })(typeof window !== 'undefined' ? window : globalThis);

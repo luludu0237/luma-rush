@@ -76,3 +76,67 @@ t('coop : l’ami change d’arme une fois par appui, l’hôte applique, sa 2e 
   assert.equal(g.W.weapon.id, 'blaster', 'l’arme de l’hôte ne change pas');
   const st = JSON.parse(g.Bt.netState()); assert.equal(st.players[1].weaponId, 'blaster'); assert.ok(!('weapons' in st.players[1]), 'liste d’armes non envoyée');
 });
+
+// ───────────── Animations de Luckenson ─────────────
+const H = require('../js/art/hero.js');
+const E0 = { VODY_DRINK: 1.3, SICK_TIME: 2.8 };
+const frame = (() => { // E.heroFrame lu dans le vrai moteur, sans navigateur
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/engine.js'), 'utf8');
+  const a = src.indexOf('  E.VODY_DRINK'), b = src.indexOf('  // Luckenson (débloqué');
+  const E = {}; new Function('E', src.slice(a, b))(E); return E.heroFrame;
+})();
+t('poses de Luckenson : chaque pose articulée tient dans sa grille, pieds au sol, poses validées inchangées', () => {
+  for (const p of H.RIG_POSES) {
+    const g = H.body(p); let bottom = 0, left = g.w, right = 0;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (g.d[y * g.w + x]) { bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); }
+    assert.ok(left > 0 && right < g.w - 1, p + ' non rognée');
+    if (!['takeoff', 'rise', 'apex'].includes(p)) assert.ok(bottom >= 55 && bottom <= 56, p + ' pieds au sol (' + bottom + ')');
+    else assert.ok(bottom < 56, p + ' en l’air');
+  }
+  for (const p of H.BODY) assert.equal(H.body(p).w, 36, 'dessins validés : même gabarit');
+});
+t('saut en 7 temps, glissade progressive, Vody et malaise : enchaînement des images sans saut brutal', () => {
+  const names = poses => poses.map(p => frame(p).name);
+  assert.deepEqual(names([{ st: 'jump', squash: -0.3, vy: 700 }, { st: 'jump', squash: -0.12, vy: 650 }, { st: 'jump', squash: 0, vy: 400 }, { st: 'jump', squash: 0, vy: 50 },
+    { st: 'fall', vy: -60 }, { st: 'fall', vy: -500 }, { st: 'idle', squash: 0.3 }, { st: 'idle', squash: 0.08 }, { st: 'idle', squash: 0, t: 0 }]),
+  ['crouch', 'takeoff', 'rise', 'apex', 'apex', 'fall', 'land', 'crouch', 'idle0']);
+  assert.deepEqual(names([{ st: 'slide', slideK: 0.3 }, { st: 'slide', slideK: 1 }, { st: 'run', slideK: 0.3, runT: 0 }, { st: 'run', slideK: 0, runT: 0 }]), ['slideIn', 'slide', 'crouch', 'walk0']);
+  assert.deepEqual(names([0, 0.3, 0.7, 1.2].map(u => ({ st: 'idle', act: 'drink', actT: u }))), ['drink0', 'drink1', 'drink2', 'drink3']);
+  assert.deepEqual(names([0.2, 1, 2.2, 2.7].map(u => ({ st: 'idle', act: 'sick', actT: u }))), ['sick0', 'sick1', 'sick2', 'idle0']);
+  for (const n of ['crouch', 'takeoff', 'rise', 'apex', 'fall', 'land', 'slide', 'slideIn', 'drink0', 'drink2', 'sick1']) assert.ok(H.body(n).count() > 700, n);
+  assert.ok(frame({ st: 'idle', act: 'sick', actT: 1 }).rot > 0.3, 'plié en deux pendant le vomissement');
+});
+
+// ───────────── Canette de Vody ─────────────
+function lk46() {
+  const g = battle(); g.LR.E.VODY_DRINK = E0.VODY_DRINK; g.LR.E.SICK_TIME = E0.SICK_TIME; g.LR.G.charId = 'luckenson';
+  g.W.phase = 'fight'; g.W.queue = []; g.PL.maxHp = g.PL.hp = 6; return g;
+}
+const step = (g, s) => { for (let i = 0; i < Math.round(s * 60); i++) g.Bt.update(1 / 60); };
+const drink = g => { assert.equal(g.Bt.vody(), true); step(g, 1.35); };
+t('Vody : réservée à Luckenson, 1,3 s mains prises, puis vitesse +35 % pendant 60 s', () => {
+  const other = battle(); other.LR.G.charId = 'luma'; assert.equal(other.Bt.vody(), false);
+  const g = lk46(); g.Bt.vody(); step(g, 0.5);
+  assert.ok(g.PL.vody.drinkT > 0); g.PL.atkBuf = 1; step(g, 0.05); assert.equal(g.W.bullets.length, 0, 'pas de tir en buvant');
+  step(g, 0.9); assert.equal(g.PL.vody.boost > 59, true); assert.equal(g.Bt.blur(), 0, 'première canette : vision nette');
+  g.Bt.input.right = true; step(g, 0.5); const fast = Math.abs(g.PL.vx);
+  step(g, 60); const slow = Math.abs(g.PL.vx); assert.ok(fast > slow * 1.3, `plus rapide sous Vody (${fast} contre ${slow})`);
+});
+t('Vody répétée : flou progressif et avertissements, puis malaise : −90 % des PV sans mourir, boost fini, flou 30 s', () => {
+  const g = lk46(); drink(g); step(g, 3.1); drink(g);
+  assert.ok(g.Bt.blur() > 0, 'flou dès la 2e'); assert.equal(g.PL.say, 'Doucement sur la Vody…'); const b2 = g.Bt.blur();
+  step(g, 3.1); drink(g); assert.ok(g.Bt.blur() > b2, 'flou plus fort à la 3e');
+  step(g, 3.1); g.Bt.vody(); step(g, 1.35);
+  assert.ok(g.PL.vody.sickT >= 0, 'malaise'); assert.equal(g.PL.hp, 1, '6 PV − 90 % (5) = 1, jamais mortel'); assert.equal(g.PL.dead, false);
+  assert.equal(g.PL.vody.boost, 0, 'boost terminé'); assert.equal(g.Bt.vody(), false, 'pas de canette pendant le malaise');
+  g.Bt.input.right = true; const x0 = g.PL.x; step(g, 1); assert.equal(g.PL.x, x0, 'immobile pendant le malaise');
+  step(g, 2); assert.equal(g.PL.say, 'Je te l’avais dit !'); assert.ok(g.Bt.blur() > 0);
+  step(g, 28); assert.equal(g.Bt.blur(), 0, 'vision nette après 30 s');
+  const h = lk46(); h.PL.hp = 2; for (let i = 0; i < 4; i++) { h.Bt.vody(); step(h, 4.5); } assert.equal(h.PL.hp, 1, 'même à 2 PV : survit avec 1 PV');
+});
+t('Vody : l’effet retombé (75 s), le compteur repart de zéro ; l’ami Luckenson boit en coop', () => {
+  const g = lk46(); drink(g); step(g, 3.1); drink(g); step(g, 80); drink(g); assert.equal(g.PL.vody.n, 1);
+  const Co = require('../js/coop.js'), s = L.freshSave(); s.char = 'luckenson'; s.chars.push('luckenson');
+  const prof = Co.cleanProfile(Co.profile(s, L)), ally = g.Bt.addAlly(Object.assign({}, prof, { mods: prof.stats }));
+  g.Bt.applyAllyInput(ally, { vd: 1 }); assert.ok(ally.vody && ally.vody.drinkT >= 0, 'l’hôte fait boire l’ami');
+});

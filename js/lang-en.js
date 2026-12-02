@@ -1680,6 +1680,9 @@ Canette de Vody|Vody can
 ARME|WEAPON
 VODY|VODY
 2e arme au niveau 40|2nd weapon at level 40
+VODY ! VITESSE +35 %|VODY! SPEED +35%
+Doucement sur la Vody…|Easy on the Vody…
+Je te l’avais dit !|Told you so!
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).

@@ -17,7 +17,7 @@ t('lot 1 · bug 1 : le joystick se reprend après un relâchement perdu, répond
   const byId = {}, $ = id => byId[id] || (byId[id] = node());
   const LR = load('js/controls.js', { E: { $, W: 390, H: 844, safe: { t: 0, r: 0, b: 0, l: 0 }, iconEl: () => node(), sfx() {} }, I: require('../js/input-core.js'),
     P: { save: L.freshSave(), persist() {}, touch() {} }, G: { slots: [] }, UI: { state: () => state }, Run: absorb(),
-    Battle: { setStick: (x, y) => { stick = { x, y }; }, pressJump: () => log.push('saut+'), releaseJump: () => log.push('saut-'), pressAttack() {}, releaseAttack() {}, dash() {} } },
+    Battle: { setStick: (x, y) => { stick = { x, y }; }, pressJump: () => log.push('saut+'), releaseJump: () => log.push('saut-'), pressAttack() {}, releaseAttack() {}, dash() {}, canSwap: () => false } },
     { document: { createElement: node }, navigator: { language: 'fr' } });
   LR.C.mount(false, 'battle');
   const find = id => nodes.find(x => x.dataset.id === id);

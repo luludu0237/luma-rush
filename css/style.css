@@ -364,6 +364,14 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
 .tc-attack { font-size: 28px; border-color: var(--theme); }
 .tc-jump { font-size: 13px; }
 .tc-dash { font-size: 9.5px; }
+/* 4.6 : changer d'arme et Canette de Vody (jauge du boost en anneau) */
+.tc-swap { font-size: 20px; border-color: #7df9ff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.tc-swap small, .tc-vody small { font-size: 7.5px; letter-spacing: .08em; margin-top: 2px; }
+.tc-vody { border-color: #b6ff3b; display: flex; flex-direction: column; align-items: center; justify-content: center; --p: 0; }
+.tc-vody.active { background: conic-gradient(rgba(10, 4, 30, .7) calc(var(--p) * 360deg), rgba(182, 255, 59, .45) 0); box-shadow: 0 0 14px rgba(182, 255, 59, .6); }
+.vody-can { display: block; width: 11px; height: 18px; border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, #2c0f78, #7b4dff 45%, #4a1fb8); border-top: 2px solid #d9dde3; position: relative; }
+.vody-can::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 3px; background: #b6ff3b; }
+#prepWeapons .chip.second { outline: 2px dashed rgba(125, 249, 255, .6); outline-offset: -3px; }
 .tc-btn.press { background: rgba(255, 255, 255, .3); transform: scale(.94); }
 #touchBattle .sk.tc { border-radius: 50%; }
 #touchBattle .sk.tc small { bottom: -2px; left: 50%; transform: translateX(-50%); font-size: 8px; }

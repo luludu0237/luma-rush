@@ -681,6 +681,7 @@
     clearFx();
     C.unmount(); if (E.touchMode || E.battleView) { E.touchMode = null; E.battleView = false; E.resize(); }
     tutoStep = -1; $('tuto').hidden = true;
+    blurKey = ''; E.cvs.style.filter = ''; E.cvs.style.transform = ''; // fin de partie : plus aucun flou de Vody
     mode = null; state = 'menu'; Run.start(true); E.override = null; E.setZone(0, true); E.music.hot = false; E.music.boss = false;
     clearBanner(); UI.bossBar(null); LR.B.clear();
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on');
@@ -862,6 +863,7 @@
         for (let i = 0; i < h.maxHp; i++) host.append(E.heartEl(i < h.hp, 24));
       }
     }
+    vodyView();
     for (const s of G.slots) if (s && s.btn) {
       s.btn.style.setProperty('--p', s.passive ? (G.second > 0 ? 0 : 1) : s.cdMax ? (s.cd / s.cdMax).toFixed(3) : 0);
       s.btn.classList.toggle('ready', !s.passive && s.cd <= 0); s.btn.classList.toggle('active', s.active > 0);
@@ -874,6 +876,15 @@
     }
   }
 
+  // 4.6 : Canette de Vody — flou progressif et légère oscillation de l'écran (CSS, rendu par le GPU), jauge du bouton.
+  let blurKey = '';
+  function vodyView() {
+    const b = mode === 'battle' && (state === 'play' || state === 'pause') ? Bt.blur() : 0, t = E.clock;
+    const key = b ? `blur(${b.toFixed(1)}px) saturate(${(1 + b * 0.12).toFixed(2)}) hue-rotate(${Math.round(Math.sin(t * 0.7) * b * 6)}deg)` : '';
+    if (key !== blurKey) { blurKey = key; E.cvs.style.filter = key; E.cvs.style.transform = b ? `rotate(${(Math.sin(t * 1.3) * b * 0.25).toFixed(2)}deg) scale(${(1 + b * 0.008).toFixed(3)})` : ''; }
+    const v = mode === 'battle' && Bt.vodyState(), btn = document.querySelector('.tc-vody');
+    if (btn) { btn.classList.toggle('active', !!(v && v.boost > 0)); btn.style.setProperty('--p', v && v.boost > 0 ? (1 - v.boost / Bt.VODY.boost).toFixed(3) : 0); }
+  }
   // ───────────── Commandes ─────────────
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
   let keyBuf = [], wordBuf = '';

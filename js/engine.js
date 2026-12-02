@@ -404,23 +404,47 @@
     return p;
   };
   // pose : st ('idle','run','jump','fall','slide','hurt','attack','victory','dead'), t, runT, vy, squash, spin, ant, blink, alpha, facing, flash.
-  // Posture du héros (dessin validé jamais retouché : seulement incliné, étiré ou tassé), commune à l'Aventure et au personnage.
-  // Glissade : accroupi, buste penché vers l'avant, très tassé (comme un coureur qui passe sous un obstacle) ;
-  // saut : étiré et penché en avant à l'impulsion ; chute : penché en arrière ; atterrissage : tassement (squash).
-  E.heroPose = function (pose) {
-    const st = pose.st, sq = pose.squash || 0, out = { rot: 0, sx: 1 + sq * 0.1, sy: 1 - sq * 0.1, dx: 0 };
-    if (st === 'slide') { const k = Math.min(1, pose.slideK == null ? 1 : pose.slideK); out.rot = 0.22 * k; out.sx += 0.14 * k; out.sy -= 0.42 * k; out.dx = 4 * k; }
-    else if (st === 'jump') { const k = Math.min(1, Math.max(0.2, (pose.vy || 300) / 700)); out.rot = 0.12 * k; out.sx -= 0.06 * k; out.sy += 0.08 * k; }
-    else if (st === 'fall') { const k = Math.min(1, Math.max(0.2, -(pose.vy || -300) / 700)); out.rot = -0.1 * k; out.sx += 0.03; out.sy -= 0.03; }
-    return out;
+  // 4.6 : image du héros à chaque instant (dessins validés + poses articulées de js/art/hero.js) et sa posture.
+  // Saut : préparation, impulsion, décollage, phase aérienne, chute, atterrissage, retour (squash = temps depuis l'appui ou l'impact).
+  // Glissade : abaissement, glisse, relevé progressif (slideK). act : 'drink' (Vody) ou 'sick' (malaise), actT = temps écoulé.
+  E.VODY_DRINK = 1.3; E.SICK_TIME = 2.8;
+  E.heroFrame = function (pose) {
+    const st = pose.st, t = pose.t || 0, sq = pose.squash || 0, vy = pose.vy || 0, k = pose.slideK || 0;
+    const T = { name: null, rot: 0, sx: 1 + sq * 0.06, sy: 1 - sq * 0.06, dx: 0 };
+    if (st === 'dead' || st === 'hurt') { T.name = 'surprise'; return T; }
+    if (pose.act === 'drink') {
+      const u = (pose.actT || 0) / E.VODY_DRINK;
+      T.name = u < 0.18 ? 'drink0' : u < 0.36 ? 'drink1' : u < 0.82 ? 'drink2' : 'drink3';
+      T.rot = T.name === 'drink2' ? -0.13 : T.name === 'drink3' ? -0.04 : 0; T.sx = T.sy = 1;
+      return T;
+    }
+    if (pose.act === 'sick') {
+      const a = pose.actT || 0;
+      if (a < 0.6) { T.name = 'sick0'; T.rot = Math.sin(a * 9) * 0.08; } // déséquilibre
+      else if (a < 2.0) { T.name = 'sick1'; T.rot = 0.42 + Math.sin(a * 14) * 0.05; T.sy = 1 - Math.max(0, Math.sin(a * 14)) * 0.04; } // plié en deux, spasmes
+      else { const r = Math.min(1, (a - 2) / (E.SICK_TIME - 2)); T.name = r < 0.6 ? 'sick2' : 'idle0'; T.rot = 0.2 * (1 - r); } // récupération progressive
+      return T;
+    }
+    if (st === 'slide') { T.name = k < 0.6 ? 'slideIn' : 'slide'; T.sx = T.sy = 1; T.dx = 2 * k; return T; }
+    if (st === 'jump') {
+      if (sq < -0.2) T.name = 'crouch'; else if (sq < -0.08) T.name = 'takeoff'; else T.name = vy > 140 ? 'rise' : 'apex';
+      if (T.name !== 'crouch') { T.rot = 0.06; T.sx = 0.98; T.sy = 1.03; }
+      return T;
+    }
+    if (st === 'fall') { T.name = vy > -140 ? 'apex' : 'fall'; T.rot = -0.05; return T; }
+    if (sq > 0.12) { T.name = 'land'; return T; } // impact
+    if (sq > 0.035 || k > 0.12) { T.name = 'crouch'; return T; } // retour à la position normale (atterrissage ou fin de glissade)
+    if (st === 'run') { T.name = 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4); return T; }
+    if (st === 'attack') { T.name = 'idle0'; return T; }
+    T.name = 'idle' + (Math.floor(t * 2) % 2);
+    return T;
   };
-  // Luckenson (débloqué en finissant l'Aventure) : le dessin validé du héros, sans aucune retouche.
+  // Luckenson (débloqué en finissant l'Aventure) : le dessin validé du héros et ses poses articulées.
   function drawHeroChar(g, x, y, pose, pal, a) {
-    const st = pose.st, t = pose.t || 0;
-    const name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4) : st === 'jump' ? 'walk0' : st === 'fall' ? 'walk2' : 'idle' + (Math.floor(t * 2) % 2);
-    const img = LR.Pixel.image('heros:' + name, () => LR.Hero.body(name));
+    const st = pose.st, t = pose.t || 0, T = E.heroFrame(pose);
+    const img = LR.Pixel.image('heros:' + T.name, () => LR.Hero.body(T.name));
     g.save(); g.globalAlpha *= a; glowAt(g, pal.glow, x, y - 30, 40, 0.4);
-    const T = E.heroPose(pose), f = pose.facing || 1;
+    const f = pose.facing || 1;
     LR.Pixel.draw(g, img, x + f * T.dx, y + 3, 1.15, { flip: f < 0, rot: st === 'dead' ? -1.4 * Math.min(1, t * 3) * f : T.rot * f, sx: T.sx, sy: T.sy });
     g.restore();
   }

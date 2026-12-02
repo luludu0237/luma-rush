@@ -29,7 +29,7 @@ async function battleChecks(c, tag, keyboard) {
   step(`${tag} : ${r.shots.length} tirs de Luckenson au canon (${((r.shots[0].x - r.shots[0].px) * r.shots[0].f).toFixed(0)} px devant le corps), ennemi derrière visé, verrouillé et touché`);
 
   // Saut puis jetpack : poses et dessin du jetpack réellement appelés pendant le rendu.
-  await c.run(`window.__poses = new Set(); const HP = LR.E.heroPose; LR.E.heroPose = p => { window.__poses.add(p.st); return HP(p); };
+  await c.run(`window.__poses = new Set(); const HP = LR.E.heroFrame; LR.E.heroFrame = p => { window.__poses.add(p.st); return HP(p); };
     window.__jet = 0; const DJ = LR.VFX.drawJetpack; LR.VFX.drawJetpack = function () { window.__jet++; return DJ.apply(this, arguments); }; LR.Battle.player().dashCd = 0; return 1;`);
   await c.run('LR.Battle.pressJump(); return 1;'); await sleep(120); await c.shot(path.join(SHOTS, `saut-${tag}.png`)); await c.run('LR.Battle.releaseJump(); return 1;'); await sleep(700);
   await c.run('const P = LR.Battle.player(); P.jet = 2.5; P.vy = 200; P.onGround = false; return 1;'); await sleep(350); await c.shot(path.join(SHOTS, `jetpack-${tag}.png`));
@@ -85,7 +85,7 @@ async function battleChecks(c, tag, keyboard) {
     // RUN : glissade de Luckenson (posture accroupie), saut, jetpack.
     await c.run(`LR.P.save.resume = null; while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); ${$('runBtn')}.click(); await new Promise(r => setTimeout(r, 300)); ${$('startBtn')}.click(); return 1;`);
     await c.until("LR.UI.state() === 'play'", 'RUN'); await sleep(1000);
-    await c.run(`window.__k = setInterval(() => { const R = LR.Run.get(); R.grace = 9; }, 50); window.__poses = new Set(); const HP = LR.E.heroPose; LR.E.heroPose = p => { window.__poses.add(p.st); return HP(p); };
+    await c.run(`window.__k = setInterval(() => { const R = LR.Run.get(); R.grace = 9; }, 50); window.__poses = new Set(); const HP = LR.E.heroFrame; LR.E.heroFrame = p => { window.__poses.add(p.st); return HP(p); };
       window.__jet = 0; const DJ = LR.VFX.drawJetpack; LR.VFX.drawJetpack = function () { window.__jet++; return DJ.apply(this, arguments); }; return 1;`);
     await c.run('LR.Run.pressSlide(); return 1;'); await sleep(150); await c.shot(path.join(SHOTS, 'run-glissade.png')); await c.run('LR.Run.releaseSlide && LR.Run.releaseSlide(); return 1;'); await sleep(600);
     await c.run('LR.Run.pressJump(); return 1;'); await sleep(150); await c.run('LR.Run.releaseJump(); return 1;'); await sleep(700);

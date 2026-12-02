@@ -171,6 +171,61 @@
     E.sfx('click'); E.floatText('⇄ ' + w.name, PL.x, E.GY - PL.alt - 72, w.col || '#7df9ff', 15);
     return true;
   };
+  // ───────────── 4.6 : Canette de Vody (Luckenson) ─────────────
+  // Boire (1,3 s, mains prises) : vitesse +35 % pendant 60 s. Reboire avant que l'effet soit retombé (75 s après la
+  // dernière canette) cumule : vision floue et avertissements. À la 4e canette d'affilée : malaise, vomissement,
+  // 90 % des PV max retirés sans jamais tuer, fin du boost, vision floue 30 s.
+  const VODY = { boost: 60, speed: 1.35, stackWindow: 75, cd: 3, sickAt: 4, blurSick: 30 };
+  Bt.VODY = VODY;
+  const vodyOf = p => p.vody || (p.vody = { n: 0, boost: 0, drinkT: -1, sickT: -1, blurT: 0, since: 99 });
+  const vodyBusy = p => !!p.vody && (p.vody.drinkT >= 0 || p.vody.sickT >= 0);
+  const say = (text, col) => { PL.say = text; PL.sayT = 2.6; PL.sayCol = col || '#b6ff3b'; };
+  Bt.vody = function () {
+    netOut.vd++;
+    if (Bt.mirror || !PL || PL.dead || G.charId !== 'luckenson') return false;
+    const v = vodyOf(PL);
+    if (v.drinkT >= 0 || v.sickT >= 0 || v.since < VODY.cd) { E.sfx('nope'); return false; }
+    v.drinkT = 0; PL.chg = 0; PL.charging = false; E.sfx('minePlace'); // « pschitt » de l'ouverture
+    return true;
+  };
+  // Renvoie le multiplicateur de vitesse du joueur courant (0 pendant le malaise).
+  function vodyTick(dt) {
+    const v = PL.vody; if (!v) return 1;
+    if (PL.sayT > 0) PL.sayT -= dt;
+    if (v.blurT > 0) v.blurT = Math.max(0, v.blurT - dt);
+    if (v.sickT >= 0) {
+      v.sickT += dt;
+      if (v.sickT > 0.6 && v.sickT < 2 && Math.random() < dt * 40) E.emit(PL.x + PL.facing * 15, E.GY - PL.alt - 30, 1, { c: Math.random() < 0.5 ? '#b5cf3e' : '#8fae2a', sp: 170, life: 0.6, size: 5, ang: PL.facing > 0 ? 1.15 : Math.PI - 1.15, spread: 0.35, g: 900 });
+      if (v.sickT >= E.SICK_TIME) { v.sickT = -1; say('Je te l’avais dit !', '#ffd34d'); }
+      return v.sickT >= 0 ? 0 : 1;
+    }
+    v.since += dt;
+    if (v.boost > 0) v.boost = Math.max(0, v.boost - dt);
+    if (v.since > VODY.stackWindow && v.drinkT < 0) v.n = 0; // l'effet est retombé : on repart de zéro
+    if (v.drinkT >= 0) {
+      v.drinkT += dt;
+      if (v.drinkT < E.VODY_DRINK) return 0.5; // on marche en buvant
+      v.drinkT = -1; v.since = 0; v.n++;
+      if (v.n >= VODY.sickAt) {
+        v.n = 0; v.boost = 0; v.sickT = 0; v.blurT = VODY.blurSick; PL.vx = 0;
+        PL.hp = Math.max(1, PL.hp - Math.round(PL.maxHp * 0.9)); PL.hurtT = 0; // 90 % des PV max, jamais mortel
+        E.sfx('hurt'); E.shake = Math.max(E.shake || 0, 0.25);
+        return 0;
+      }
+      v.boost = VODY.boost; E.sfx('power');
+      E.floatText('VODY ! VITESSE +35 %', PL.x, E.GY - PL.alt - 80, '#b6ff3b', 16);
+      if (v.n >= 2) say('Doucement sur la Vody…', v.n >= 3 ? '#ff8a5c' : '#b6ff3b');
+    }
+    if (v.boost > 0 && Math.abs(PL.vx) > 60 && Math.random() < dt * 25) E.emit(PL.x - PL.facing * 12, E.GY - PL.alt - 22, 1, { c: '#b6ff3b', sp: 80, life: 0.3, size: 5, ang: PL.facing > 0 ? Math.PI : 0, spread: 0.4 });
+    return v.boost > 0 ? VODY.speed : 1;
+  }
+  // Flou de l'écran (px CSS) et oscillation : progressif selon les canettes cumulées, maximal pendant et après le malaise.
+  Bt.blur = function () {
+    const v = PL && PL.vody; if (!v || PL.dead) return 0;
+    if (v.sickT >= 0 || v.blurT > 0) return v.sickT >= 0 ? 4 : 1.2 + 2.3 * Math.min(1, v.blurT / 8);
+    return v.boost > 0 ? (v.n >= 3 ? 2.2 : v.n >= 2 ? 1 : 0) : 0;
+  };
+  Bt.vodyState = () => (PL && PL.vody) || null;
   Bt.releaseAll = () => { resetInput(); if (PL) PL.held = false; };
   // Joystick : vers le bas = descendre d'une plateforme / chute rapide (avec hystérésis pour éviter les doubles déclenchements).
   Bt.setStick = function (x, y) {
@@ -187,15 +242,15 @@
     E.sfx(dbl ? 'dbl' : 'jump'); P.stat('jumps'); if (dbl) P.stat('doubleJumps');
   }
   function updatePlayer(dt) {
-    const fx = Status.mods(PL.fx);
-    const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed;
+    const fx = Status.mods(PL.fx), vd = vodyTick(dt);
+    const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed * vd;
     if (PL.fwT > 0) PL.fwT -= dt; // pare-feu qui se recharge
     PL.inv -= dt; PL.dashCd -= dt; PL.atkCd -= dt; PL.drop -= dt; if (PL.hurtT > 0) PL.hurtT -= dt; if (PL.victoryT > 0) PL.victoryT -= dt;
     if (PL.comboT > 0 && (PL.comboT -= dt) <= 0) PL.combo = 0;
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const steer = keys || (Math.abs(input.ax) > 0.05 ? input.ax : 0); // analogique : la vitesse suit l'inclinaison
-    const dir = fx.walk ? steer : 0;
-    if (!fx.jump) PL.buf = 0;
+    const dir = fx.walk && vd > 0 ? steer : 0;
+    if (!fx.jump || vd === 0) PL.buf = 0; // malaise : ni pas ni saut
     if (PL.aimT > 0) PL.aimT -= dt;
     if (dir && PL.atkT <= 0 && !(PL.aimT > 0)) PL.facing = Math.sign(dir);
     if (PL.coyote > 0) PL.coyote -= dt;
@@ -236,7 +291,8 @@
     PL.squash += (0 - PL.squash) * Math.min(1, dt * 12);
     PL.runT += dt * 10 * Math.min(1.5, Math.abs(PL.vx) / 200);
     if (PL.atkT > 0) PL.atkT -= dt;
-    if (!melee() && W.weapon.charge) chargeTick(dt);
+    if (vodyBusy(PL)) PL.atkBuf = 0; // les mains sont prises (canette) ou le héros est plié en deux
+    else if (!melee() && W.weapon.charge) chargeTick(dt);
     else if (input.attack || PL.atkBuf > 0) attack();
     if (PL.atkBuf > 0) PL.atkBuf -= dt;
   }
@@ -1063,8 +1119,8 @@
     E.stepFx(dt, 0);
   }
   // Commandes de l'ami, côté ami : ce qui part vers l'hôte.
-  const netOut = { jp: 0, dp: 0, jh: false, dn: false, sn: 0, sk: null, sd: 0, sw: 0 };
-  Bt.netInput = () => ({ t: 'in', as: !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd, sw: netOut.sw });
+  const netOut = { jp: 0, dp: 0, jh: false, dn: false, sn: 0, sk: null, sd: 0, sw: 0, vd: 0 };
+  Bt.netInput = () => ({ t: 'in', as: !(save().opts && save().opts.assist === false), ax: input.ax, ay: input.ay, l: input.left, r: input.right, at: input.attack, jh: netOut.jh, jp: netOut.jp, dp: netOut.dp, dn: input.down, sn: netOut.sn, sk: netOut.sk, sd: netOut.sd, sw: netOut.sw, vd: netOut.vd });
   // Côté hôte : les commandes reçues pilotent le personnage de l'allié (appuis comptés : un saut n'est jamais perdu).
   Bt.applyAllyInput = function (ally, m) {
     if (!ally || !m) return;
@@ -1075,11 +1131,12 @@
       if (+m.jp > last.jp) Bt.pressJump(); else if (!m.jh && last.jh) Bt.releaseJump();
       if (+m.dp > last.dp) Bt.dash();
       if (+m.sw > (last.sw || 0)) Bt.swapWeapon(); // changement d'arme de l'ami (une fois par appui)
+      if (+m.vd > (last.vd || 0)) Bt.vody(); // canette de l'ami Luckenson
       if (m.dn && !last.dn) Bt.pressDown(); else if (!m.dn && last.dn) Bt.releaseDown();
       // Compétence de l'ami : une seule fois par appui, uniquement une compétence connue, durée bornée.
       if (+m.sn > (last.sn || 0) && !PL.dead && D.byId(D.SKILLS, m.sk) && !D.byId(D.SKILLS, m.sk).passive) { E.sfx('skill'); applySkill(m.sk, { dur: Math.max(0, Math.min(15, +m.sd || 0)) }); }
     });
-    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn, sn: +m.sn || 0, sw: +m.sw || 0 };
+    ally.netLast = { jp: +m.jp || 0, dp: +m.dp || 0, jh: !!m.jh, dn: !!m.dn, sn: +m.sn || 0, sw: +m.sw || 0, vd: +m.vd || 0 };
   };
   Bt.update = function (dt) {
     if (Bt.mirror) { mirrorStep(dt); return; } // coop, côté ami : l'hôte fait le jeu
@@ -1429,11 +1486,9 @@
   };
   Bt.heroGrip = heroGrip;
   function drawHero(g, pose, y, clock) {
-    const st = pose.st, name = st === 'hurt' || st === 'dead' ? 'surprise' : st === 'slide' ? 'walk2' : st === 'run' ? 'walk' + (Math.floor(PL.runT * 0.8) % 4) : st === 'jump' ? 'walk0' : st === 'fall' ? 'walk2' : 'idle' + (Math.floor(clock * 2) % 2);
-    const P = LR.Pixel, img = P.image('heros:' + name, () => LR.Hero.body(name));
+    const P = LR.Pixel, T = E.heroFrame(pose), img = P.image('heros:' + T.name, () => LR.Hero.body(T.name)); // mêmes poses que le personnage Luckenson
     g.save(); g.globalAlpha *= pose.alpha == null ? 1 : pose.alpha;
-    const T = E.heroPose(pose); // même posture que le personnage Luckenson (glissade, saut, chute, atterrissage)
-    P.draw(g, img, PL.x + PL.facing * T.dx, y + 3, 1.15, { flip: PL.facing < 0, rot: T.rot * PL.facing, sx: T.sx, sy: T.sy });
+    P.draw(g, img, PL.x + PL.facing * T.dx, y + 3, 1.15, { flip: PL.facing < 0, rot: (pose.st === 'dead' ? -1.4 * Math.min(1, (pose.t || 0) * 3) : T.rot) * PL.facing, sx: T.sx, sy: T.sy });
     g.restore();
   }
   // Coop : le partenaire, tel que son appareil l'envoie (position, regard, pose), avec son pseudo.
@@ -1449,19 +1504,29 @@
     g.fillStyle = p.ally ? '#ffb13e' : '#4dffb8'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(p.name || 'Toi', p.x, y - 66);
     if (p.dead) { g.fillStyle = '#ff3e8a'; g.fillText('EN ATTENTE', p.x, y - 50); }
   }
+  // Bulle de dialogue au-dessus du héros (Vody). Le texte du canvas est traduit automatiquement.
+  function drawSay(g, x, y, text, col, a) {
+    g.save(); g.globalAlpha *= a; g.font = 'bold 13px system-ui, sans-serif';
+    const w = g.measureText(text).width + 18, h = 24, bx = clamp(x - w / 2, 6, levelW() - w - 6);
+    rr(g, bx, y - h, w, h, 8); g.fillStyle = 'rgba(12,6,28,0.88)'; g.fill(); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.moveTo(x - 6, y - 1); g.lineTo(x, y + 8); g.lineTo(x + 6, y - 1); g.closePath(); g.fillStyle = 'rgba(12,6,28,0.88)'; g.fill();
+    g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, bx + w / 2, y - h / 2 + 1);
+    g.restore();
+  }
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.dashT > 0 || (PL.slideK || 0) > 0.45 ? 'slide' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
     const pose = { st, slideK: PL.slideK || 0, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
+    const vd = PL.vody; if (vd && !PL.dead) { if (vd.drinkT >= 0) { pose.act = 'drink'; pose.actT = vd.drinkT; } else if (vd.sickT >= 0) { pose.act = 'sick'; pose.actT = vd.sickT; } }
     // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
     const hero = W.director && W.director.hero && LR.Hero, jetId = hero ? 'luckenson' : G.charId;
     if (PL.jet > 0 && LR.VFX && !PL.dead) LR.VFX.drawJetpack(g, jetId, PL.x, y, PL.facing, clock, Math.min(1, 0.6 + Math.max(0, PL.vy) / 500)); // jetpack dans le dos
     if (hero) drawHero(g, pose, y, clock); else E.drawChar(g, G.charId, PL.x, y, pose, pal);
     if (PL.jet > 0 && LR.VFX && !PL.dead) LR.VFX.jetpackStrap(g, jetId, PL.x, y, PL.facing);
     // Arme en main (personnages à distance) : chaque arme se reconnaît, avec son recul au tir.
-    if (!melee() && !PL.dead && st !== 'slide') {
+    if (!melee() && !PL.dead && st !== 'slide' && !pose.act) {
       const w = W.weapon, kick = PL.recoil > 0 ? PL.recoil * 50 : 0, hp = hero || (G.mods.ch && G.mods.ch.kind === 'hero') ? heroGrip(st, clock, PL.runT) : { x: 15, y: 20, r: 0, s: 22 };
       const sw = PL.swapT > 0 ? Math.sin(Math.PI * Math.min(1, PL.swapT / 0.32)) : 0; // changement d'arme : l'arme s'abaisse puis remonte
       g.save(); g.translate(PL.x + PL.facing * (hp.x - kick - sw * 6), y - hp.y + sw * 10); g.scale(PL.facing, 1); g.rotate(hp.r - kick * 0.03 - clamp(PL.aimRot || 0, -1.75, 0.96) + sw * 1.1); // l'arme pointe vers la cible
@@ -1471,6 +1536,7 @@
       g.restore();
     }
     const cy = y - 24;
+    if (PL.sayT > 0 && PL.say && !PL.dead) drawSay(g, PL.x, y - 92, PL.say, PL.sayCol, Math.min(1, PL.sayT * 3));
     if (W.shield > 0) { if (LR.VFX) LR.VFX.drawShield(g, PL.x, cy, W.shield, clock); else { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); } }
     if (G.mods.firewall && LR.VFX) LR.VFX.drawFirewall(g, PL.x, cy, PL.fwT > 0 ? 1 - PL.fwT / G.mods.firewall : 1, clock);
     if (W.hyper > 0) { glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5); if (LR.VFX) LR.VFX.hyperTrail(g, PL.x, cy, PL.facing, clock); }
