@@ -62,7 +62,7 @@ t('nettoyage : valeurs corrompues corrigées sans perte', () => {
   const s = L.sanitize({ coins: '120', xp: -5, chars: ['luma', 'striker', 'inconnu', 'striker'], char: 'fantome', loadout: ['laser', 'shield', 'shield'], relics: ['i3'], items: ['i3', 'zzz'], upgrades: { cd: 99, bad: 2 }, stats: null, bosses: { omega: { kills: 2 }, faux: { kills: 1 } } });
   assert.equal(s.coins, 120); assert.equal(s.xp, 0);
   assert.deepEqual(s.chars, ['luma', 'striker']); assert.equal(s.char, 'luma');
-  assert.deepEqual(s.loadout, [null, 'shield', null]); // compétence non possédée et doublon retirés
+  assert.deepEqual(s.loadout, [null, 'shield', null, null]); // 4 emplacements (4.6) ; compétence non possédée et doublon retirés
   assert.deepEqual(s.relics, ['i3', null]); assert.equal(s.upgrades.cd, 5); assert.equal(s.upgrades.bad, undefined);
   assert.equal(s.bosses.omega.kills, 2); assert.equal(s.bosses.faux, undefined); assert.equal(s.stats.kills, 0);
 });
