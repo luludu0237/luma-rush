@@ -186,7 +186,7 @@
   P.unlockNotices = function () {
     const s = P.save, out = [];
     if (D.skillSlots(s) >= 4 && !s.flags.slot4) { s.flags.slot4 = true; out.push({ kind: 'unlock', icon: 'skill', name: '4e EMPLACEMENT DE COMPÉTENCE', desc: 'Niveau 20 atteint : tu peux équiper 4 compétences (touche 4 au clavier).' }); }
-    if (D.weaponSlots(s) >= 2 && !s.flags.weapon2) { s.flags.weapon2 = true; out.push({ kind: 'unlock', icon: 'weapon', name: '2e EMPLACEMENT D’ARME', desc: 'Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (touche Q, ou le bouton ⇄).' }); }
+    if (D.weaponSlots(s) >= 2 && !s.flags.weapon2) { s.flags.weapon2 = true; out.push({ kind: 'unlock', icon: 'weapon', name: '2e EMPLACEMENT D’ARME', desc: 'Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (bouton ⇄, ou la touche indiquée sur l’écran de préparation).' }); }
     // Aventure déjà terminée avant la 4.6 : la Comète du Créateur est donnée sans rejouer (les nouveaux la reçoivent au Fork).
     if (s.adventure && s.adventure.done && s.adventure.done.fork && !s.weapons.includes('comet')) { s.weapons.push('comet'); out.push({ kind: 'weapon', id: 'comet', source: 'Aventure terminée' }); }
     if (D.reqMet(s, D.ROOKY.req) && !s.flags.rooky) { s.flags.rooky = true; out.push({ kind: 'unlock', icon: 'rooky', name: 'ROOKY, COMPAGNON LÉGENDAIRE', desc: 'Il te suit en BATTLE et lance une onde de choc autour de toi. Améliore sa portée et sa puissance en boutique (onglet ROOKY) : son apparence évolue.' }); }

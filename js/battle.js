@@ -215,8 +215,8 @@
         return 0;
       }
       v.boost = VODY.boost; E.sfx('power');
-      E.floatText('VODY ! VITESSE +35 %', PL.x, E.GY - PL.alt - 80, '#b6ff3b', 16);
-      if (v.n >= 2) say('Doucement sur la Vody…', v.n >= 3 ? '#ff8a5c' : '#b6ff3b');
+      if (v.n === 1) E.floatText('VODY ! VITESSE +35 %', PL.x, E.GY - PL.alt - 80, '#b6ff3b', 16); // ensuite, la bulle d'avertissement parle
+      else say('Doucement sur la Vody…', v.n >= 3 ? '#ff8a5c' : '#b6ff3b');
     }
     if (v.boost > 0 && Math.abs(PL.vx) > 60 && Math.random() < dt * 25) E.emit(PL.x - PL.facing * 12, E.GY - PL.alt - 22, 1, { c: '#b6ff3b', sp: 80, life: 0.3, size: 5, ang: PL.facing > 0 ? Math.PI : 0, spread: 0.4 });
     return v.boost > 0 ? VODY.speed : 1;
@@ -1637,7 +1637,7 @@
       g.restore();
     }
     const cy = y - 24;
-    if (PL.sayT > 0 && PL.say && !PL.dead) drawSay(g, PL.x, y - 92, PL.say, PL.sayCol, Math.min(1, PL.sayT * 3));
+    if (PL.sayT > 0 && PL.say && !PL.dead) drawSay(g, PL.x, y - 100, PL.say, PL.sayCol, Math.min(1, PL.sayT * 3));
     if (W.shield > 0) { if (LR.VFX) LR.VFX.drawShield(g, PL.x, cy, W.shield, clock); else { g.beginPath(); g.arc(PL.x, cy, 34, 0, Math.PI * 2); g.strokeStyle = rgba('#7df9ff', 0.85); g.lineWidth = 2; g.stroke(); glowAt(g, '#7df9ff', PL.x, cy, 50, 0.3); } }
     if (G.mods.firewall && LR.VFX) LR.VFX.drawFirewall(g, PL.x, cy, PL.fwT > 0 ? 1 - PL.fwT / G.mods.firewall : 1, clock);
     if (W.hyper > 0) { glowAt(g, '#ff9f1c', PL.x, cy, 60, 0.5); if (LR.VFX) LR.VFX.hyperTrail(g, PL.x, cy, PL.facing, clock); }

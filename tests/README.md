@@ -40,3 +40,8 @@ bureau validés. `node tests/mobile-chrome.js` rejoue le tout dans Chrome avec d
 `node tests/results-chrome.js` : écran de fin en portrait et paysage, après une vraie défaite.
 
 `node tests/ecrans-chrome.js` : tous les écrans sans compte, profil et réinitialisation.
+
+`tests/v46.test.js` (4.6) : 4e compétence (niveau 20), 2e arme (niveau 40) et coop, touches des anciennes versions complétées,
+disposition tactile, poses articulées de Luckenson, Canette de Vody (boost, flou, malaise non mortel), Comète du Créateur, ROOKY.
+`node tests/v46-chrome.js` rejoue un ancien joueur niveau 45 dans Chrome, sans son : annonces, boutique ROOKY, tactile en portrait
+et paysage (⇄, Vody, onde de ROOKY, flou), puis clavier (Q/A selon le clavier, 4, V, Comète).

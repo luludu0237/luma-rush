@@ -1,7 +1,7 @@
 # Luma Rush — décisions en attente
 
 ## État au 01/12/2026 (phase finale 4.0) — ce qui attend ta réponse
-1. **ROOKY** : aperçu envoyé (`js/art/rooky.js` : assis boudeur, patte tendue, patte devant la bouche, en boule ; portraits boudeur, attentif, endormi). Toujours **non intégré** : l'Aventure (4 chapitres) est complète sans lui ; il pourra devenir un allié ou un boss quand tu l'auras validé.
+1. **ROOKY** : **intégré en 4.6** comme compagnon légendaire (demande du 02/12/2026), débloqué en finissant l'Aventure (voir `BILAN-4.6.md`).
 2. **Pack 7 vies** : toujours en jeu, inchangé. Trois remplacements possibles détaillés ci-dessous (section 1) ; ma recommandation reste **C (Ralenti du temps)**. Rien n'est supprimé sans ton accord.
 3. **Deuxième secret** : proposition « La faille à contretemps » (section 2), non intégrée.
 4. **Classement général** (4.1 : inscription par défaut, retrait dans Réglages) : prêt mais **non activé**. Migration additive `supabase/migrations/20261201000000_classement_general.sql` (participation volontaire, masquage par le propriétaire, pages de 50, égalités départagées par l'antériorité), testée sur base jetable et avec le vrai client. Limite : sans compte confirmé, l'identité reste l'identité invitée (annoncé « non garanti »). À appliquer par toi si tu l'acceptes ; sans elle, l'onglet MONDIAL l'explique honnêtement.

@@ -17,7 +17,7 @@
     { g: 0, icon: 'gun:5,4', title: 'Comète du Créateur', text: 'Arme mythique de fin d’Aventure : sa comète marque la cible, explose en nova et libère des éclats qui traquent les autres ennemis.' },
     { g: 0, icon: 'rpg:28', title: 'Canette de Vody', text: 'Réservée à Luckenson (touche V) : vitesse +35 % pendant 60 s… mais doucement : trop de Vody brouille la vue, puis c’est le malaise.' },
     { g: 0, icon: 'rpg:29', title: '4e compétence au niveau 20', text: 'Un quatrième emplacement de compétence, acquis d’office pour les joueurs déjà au niveau 20.' },
-    { g: 0, icon: 'gun:3,2', title: '2 armes au niveau 40', text: 'Emporte deux armes en BATTLE et change en pleine partie (touche Q ou bouton ⇄), en solo comme en coop.' },
+    { g: 0, icon: 'gun:3,2', title: '2 armes au niveau 40', text: 'Emporte deux armes en BATTLE et change en pleine partie (bouton ⇄ ou touche dédiée), en solo comme en coop.' },
     { g: 0, icon: 'rpg:70', title: 'Luckenson mieux animé', text: 'Saut en plusieurs temps (préparation, impulsion, chute, atterrissage), vraie glissade jambe tendue et relevé progressif.' },
     { g: 1, icon: 'volcan:obsidien:guard', title: 'Les 4 mondes refaits', text: 'Forêt, Volcan, Banquise et Manoir gagnent des plans de décor animés : volcan en éruption, aurore boréale, galerie hantée…' },
     { g: 1, icon: 'rpg:57', title: 'Boss améliorés', text: 'Sept boss redessinés avec leurs poses et leur propre mort ; tous entrent en scène et ont leurs effets signature.' },

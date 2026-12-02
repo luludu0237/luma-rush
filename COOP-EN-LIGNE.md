@@ -1,4 +1,9 @@
-# Coop en ligne — état réel et ce qu'il reste à décider (4.5, 02/12/2026)
+# Coop en ligne — état réel et ce qu'il reste à décider (4.6, 02/12/2026)
+
+> 4.6 : rien de nouveau n'est nécessaire côté serveur. Les nouveautés (2e arme, Canette de Vody, ROOKY) passent par les
+> messages existants : profil borné (`weapon2`, `wlv2`, `rooky`) et commandes de l'ami (`sw`, `vd`, comptés une fois par appui).
+> Revérifié le 02/12 : `node tests/online-local.js` et `node tests/coop-enligne-chrome.js` réussis (base locale jetable).
+> **Toujours non testé entre deux réseaux différents** : mêmes blocages qu'en 4.5 ci-dessous (migration, publication, TURN).
 
 ## Architecture retenue (déjà dans le jeu)
 - **Salle et code** : fonctions SQL `lr_coop_create / join / send / poll / close` (migration `supabase/migrations/20261201000100_salles_coop.sql`),

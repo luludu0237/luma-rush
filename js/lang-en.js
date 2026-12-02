@@ -1673,7 +1673,7 @@ Niveau|Level
 4e EMPLACEMENT DE COMPÉTENCE|4th SKILL SLOT
 2e EMPLACEMENT D’ARME|2nd WEAPON SLOT
 Niveau 20 atteint : tu peux équiper 4 compétences (touche 4 au clavier).|Level 20 reached: you can equip 4 skills (key 4 on keyboard).
-Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (touche Q, ou le bouton ⇄).|Level 40 reached: carry two weapons in BATTLE and switch mid-game (Q key, or the ⇄ button).
+Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (bouton ⇄, ou la touche indiquée sur l’écran de préparation).|Level 40 reached: carry two weapons in BATTLE and switch mid-game (⇄ button, or the key shown on the preparation screen).
 Compétence 4|Skill 4
 Changer d’arme|Switch weapon
 Canette de Vody|Vody can
@@ -1709,7 +1709,7 @@ Réservée à Luckenson (touche V) : vitesse +35 % pendant 60 s… mais doucemen
 4e compétence au niveau 20|4th skill at level 20
 Un quatrième emplacement de compétence, acquis d’office pour les joueurs déjà au niveau 20.|A fourth skill slot, granted right away to players already at level 20.
 2 armes au niveau 40|2 weapons at level 40
-Emporte deux armes en BATTLE et change en pleine partie (touche Q ou bouton ⇄), en solo comme en coop.|Carry two weapons in BATTLE and switch mid-game (Q key or ⇄ button), solo or co-op.
+Emporte deux armes en BATTLE et change en pleine partie (bouton ⇄ ou touche dédiée), en solo comme en coop.|Carry two weapons in BATTLE and switch mid-game (⇄ button or its own key), solo or co-op.
 Luckenson mieux animé|Better Luckenson animations
 Saut en plusieurs temps (préparation, impulsion, chute, atterrissage), vraie glissade jambe tendue et relevé progressif.|Multi-stage jump (wind-up, push-off, fall, landing), a real leg-out slide and a smooth get-up.
 `;

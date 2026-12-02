@@ -756,6 +756,12 @@
     PL.slideK = (PL.slideK || 0) + ((PL.sliding ? 1 : 0) - (PL.slideK || 0)) * 0.35; // transition douce vers la posture de glissade
     if (PL.sliding && PL.onGround && LR.VFX && !PL.dead) LR.VFX.slideFx(E.PX, E.GY - PL.alt, 1, true, 1 / 60, true);
     const pose = { st, slideK: PL.slideK, crouch: st === 'slide', t: E.clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, blink: PL.blink > 0, ant: PL.ant, spin: PL.spin, alpha: 1, facing: 1 };
+    // 4.6 : ROOKY court derrière son joueur (présence seulement : le RUN n'a pas de combat au contact). Pas en démo du menu.
+    if (!R.demo && !PL.dead && LR.Rooky && D.rookyOn(save())) {
+      const rk = save().rooky, st = D.ROOKY.stage(rk.r, rk.d), sc = LR.Rooky.STAGES[st].scale, pose2 = 'walk' + (Math.floor(PL.runT * 0.9) % 4);
+      R.rkAlt = (R.rkAlt || 0) + (PL.alt - (R.rkAlt || 0)) * 0.12; // il suit les sauts avec un temps de retard
+      LR.Pixel.draw(g, LR.Pixel.image('rooky:' + pose2 + st, () => LR.Rooky.side(pose2, st)), PX - 46, E.GY - R.rkAlt + 2, 0.8 * sc);
+    }
     if (R.power.hyper > 0) for (let i = 3; i >= 1; i--) { pose.alpha = 0.36 / i; E.drawChar(g, charId(), PX - i * 16, y, pose, pal); }
     pose.alpha = R.grace > 0 && Math.floor(E.clock * 18) % 2 ? 0.35 : 1;
     if (PL.jet > 0 && LR.VFX && !PL.dead) { LR.VFX.drawJetpack(g, charId(), PX, y, 1, E.clock, 0.9); LR.VFX.jetpackFx(PX, y - 22, 1, 1 / 60); } // jetpack dans le dos
