@@ -7,7 +7,7 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const { serve, launch, available, sleep } = require('./chrome.js');
 if (!available()) { console.log('Non exécuté : Google Chrome absent.'); process.exit(2); }
 const step = s => console.log('  ✓ ' + s), SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'luma-441-'));
-const $ = id => `document.getElementById('${id}')`, LR_VERSION = require('../js/data.js').VERSION;
+const $ = id => `document.getElementById('${id}')`, LR_VERSION = require('../js/data.js').VERSION, LR_NEWS_GROUPS = require('../js/data.js').NEWS_GROUPS;
 
 async function battleChecks(c, tag, keyboard) {
   await c.run(`LR.P.save.resume = null; LR.P.save.char = 'luckenson'; LR.P.save.weapon = 'blaster'; LR.P.persist(); while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 300)); ${$('startBtn')}.click(); return 1;`);
@@ -49,13 +49,15 @@ async function battleChecks(c, tag, keyboard) {
     await c.run("const s = LR.P.save; s.flags.pseudoChosen = true; s.flags.pseudoOk = true; s.stats.games = 3; s.seenNews = LR.D.NEWS_ID; s.opts.tutoBattle = true; s.weapons = LR.D.WEAPONS.map(w => w.id); s.chars.push('luckenson'); LR.P.persist(); return 1;");
     await c.reload(); await sleep(1000);
 
-    // 0. NOUVEAUTÉS (4.5) : une seule grande mise à jour, le reste du jeu regroupé et replié ; aucune sous-version affichée.
+    // 0. NOUVEAUTÉS (4.7) : historique par version, la plus récente ouverte, les précédentes repliées.
     await c.run("LR.P.save.seenNews = ''; LR.P.persist(); return 1;"); await c.reload(); await c.until(`${$('news')}.classList.contains('on')`, 'nouveautés');
     const news = await c.run("const g = [...document.querySelectorAll('#newsList > .news-group')].map(h => h.textContent), d = document.querySelector('#newsList details.news-old'); return { g, folded: !!d && !d.open, old: d ? d.querySelectorAll('.news-card').length : 0, ver: LR.D.VERSION };");
-    assert.deepEqual(news.g, ['Luma Rush 4.6 — ROOKY']); // 4.6 : la grande mise à jour précédente passe dans les groupes repliés assert.ok(news.folded && news.old >= 5 && news.ver === LR_VERSION, JSON.stringify(news));
+    assert.deepEqual(news.g, [LR_NEWS_GROUPS[0]]);
+    assert.ok(news.folded && news.old >= 5 && news.ver === LR_VERSION, JSON.stringify(news));
     const main = await c.run("return [...document.querySelectorAll('#newsList .news-card b')].map(b => b.textContent);");
     for (const t of ['Les 4 mondes refaits', 'Boss améliorés', '15 armes redessinées', 'Animations', 'Jetpacks visibles', 'Luckenson, le créateur', 'PARE-FEU et ROLLBACK', 'Visée automatique', 'Skins animés', 'Coop à deux améliorée', 'Corrections et mobile']) assert.ok(main.includes(t), 'carte : ' + t);
-    assert.ok(!(await c.run("return /\\b4\\.[0-4](\\.\\d)?\\b|Version 4/.test(document.getElementById('newsList').textContent);")), 'aucune sous-version affichée');
+    const groups = await c.run("return [...document.querySelectorAll('#newsList .news-group')].map(h => h.textContent);");
+    assert.deepEqual(groups, LR_NEWS_GROUPS, 'un groupe par version, du plus récent au plus ancien');
     assert.ok(!main.some(t => /en ligne/i.test(t)), 'la coop en ligne n’est pas annoncée avant d’être testée entre deux réseaux');
     await c.shot(path.join(SHOTS, 'nouveautes.png'));
     await c.run(`${$('newsOk')}.click(); return 1;`); await sleep(400);

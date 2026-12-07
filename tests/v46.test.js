@@ -278,3 +278,14 @@ t('4.7 · compte à rebours de ROOKY : exactement le temps avant la prochaine on
   assert.ok(seen.slice(zero).every(v => v === 0), 'ensuite « PRÊT » jusqu’à ce qu’un ennemi soit à portée');
   assert.equal(L.ROOKY.cd, 8, 'équilibrage inchangé');
 });
+
+t('4.7 · NOUVEAUTÉS : historique par version, du plus récent au plus ancien, sans rien annoncer qui ne soit pas actif', () => {
+  const vers = L.NEWS_GROUPS.map(g => g.match(/^Versions? ([\d.]+)/)[1]);
+  assert.equal(vers[0], L.VERSION.replace(/\.0$/, ''), 'la version en cours en premier');
+  for (let i = 1; i < vers.length; i++) assert.ok(parseFloat(vers[i]) < parseFloat(vers[i - 1]), 'ordre décroissant');
+  for (let g = 0; g < L.NEWS_GROUPS.length; g++) assert.ok(L.NEWS.filter(n => n.g === g).length >= 3, 'chaque version présente au moins 3 nouveautés');
+  const all = L.NEWS.map(n => n.title + ' ' + n.text).join(' ');
+  for (const bad of [/en ligne/i, /classement général/i, /compte e-mail/i]) assert.ok(!bad.test(all), 'pas encore actif : ' + bad);
+  for (const need of ['ROOKY', 'Vody', 'Comète du Créateur', 'Luckenson', 'Réglages', 'COOP', 'Corrections', 'compétence', 'Reliques']) assert.ok(all.includes(need), need);
+  assert.ok(L.byId(L.WEAPONS, 'comet') && L.ROOKY, 'les nouveautés annoncées existent');
+});

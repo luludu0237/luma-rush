@@ -2,43 +2,69 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
-  const VERSION = '4.6.0';
+  const VERSION = '4.7.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.6-rooky';
-  // Une seule grande mise à jour (plus de liste de sous-versions) ; le reste du jeu est regroupé et replié (OLD_FROM).
-  // N'y mettre que ce qui est réellement livré : la coop EN LIGNE n'y entrera qu'une fois testée depuis deux réseaux.
-  const NEWS_GROUPS = ['Luma Rush 4.6 — ROOKY', 'Dernière grande mise à jour — Luma Rush', 'Aussi dans Luma Rush'];
+  const NEWS_ID = '4.7-finitions';
+  // 4.7 : historique complet, un groupe par version (le plus récent ouvert, les autres repliés).
+  // N'y mettre que ce qui est réellement livré : ni la coop EN LIGNE ni le classement général tant qu'ils ne sont pas actifs en ligne.
+  const NEWS_GROUPS = ['Version 4.7 — Dernières finitions', 'Version 4.6 — ROOKY et la Comète', 'Version 4.5 — Mise à jour sans réinstaller', 'Version 4.4 — Luckenson et les armes', 'Version 4.3 — Mondes et boss redessinés', 'Version 4.2 — Combats plus lisibles', 'Version 4.1 — Coop à deux', 'Version 4.0 — Quatre mondes et l’Aventure', 'Versions 3.4 à 3.6 — Le jeu s’enrichit', 'Versions 3.0 à 3.3'];
   const NEWS = [
-    { g: 0, icon: 'rpg:57', title: 'ROOKY, compagnon légendaire', text: 'En finissant l’Aventure, le chat roux du créateur te suit en BATTLE : son onde de choc frappe et repousse les ennemis. Améliore-le : il change d’apparence en 4 stades.' },
-    { g: 0, icon: 'gun:5,4', title: 'Comète du Créateur', text: 'Arme mythique de fin d’Aventure : sa comète marque la cible, explose en nova et libère des éclats qui traquent les autres ennemis.' },
-    { g: 0, icon: 'rpg:28', title: 'Canette de Vody', text: 'Réservée à Luckenson (touche V) : vitesse +35 % pendant 60 s… mais doucement : trop de Vody brouille la vue, puis c’est le malaise.' },
-    { g: 0, icon: 'rpg:29', title: '4e compétence au niveau 20', text: 'Un quatrième emplacement de compétence, acquis d’office pour les joueurs déjà au niveau 20.' },
-    { g: 0, icon: 'gun:3,2', title: '2 armes au niveau 40', text: 'Emporte deux armes en BATTLE et change en pleine partie (bouton ⇄ ou touche dédiée), en solo comme en coop.' },
-    { g: 0, icon: 'rpg:70', title: 'Luckenson mieux animé', text: 'Saut en plusieurs temps (préparation, impulsion, chute, atterrissage), vraie glissade jambe tendue et relevé progressif.' },
-    { g: 1, icon: 'volcan:obsidien:guard', title: 'Les 4 mondes refaits', text: 'Forêt, Volcan, Banquise et Manoir gagnent des plans de décor animés : volcan en éruption, aurore boréale, galerie hantée…' },
-    { g: 1, icon: 'rpg:57', title: 'Boss améliorés', text: 'Sept boss redessinés avec leurs poses et leur propre mort ; tous entrent en scène et ont leurs effets signature.' },
-    { g: 1, icon: 'gun:3,4', title: '15 armes redessinées', text: 'Un modèle détaillé pour chaque arme, identique dans les menus et en combat ; chaque tir part du canon, avec ses impacts et la maîtrise visible.' },
-    { g: 1, icon: 'rpg:70', title: 'Animations', text: 'Course, glissade, saut, chute et atterrissage : le personnage se couche vraiment en glissant, replie les jambes en sautant et amortit sa chute.' },
-    { g: 1, icon: 'rpg:46', title: 'Jetpacks visibles', text: 'Le jetpack se voit dans le dos de chaque personnage, avec sa flamme, en BATTLE comme en RUN.' },
-    { g: 1, icon: 'rpg:25', title: 'Luckenson, le créateur', text: 'Débloqué en finissant l’Aventure, jouable partout : plus de dégâts et des compétences qui reviennent plus vite.' },
-    { g: 1, icon: 'rpg:29', title: 'PARE-FEU et ROLLBACK', text: 'PARE-FEU : un coup bloqué toutes les 15 s. ROLLBACK : une seconde vie, une fois par partie, en BATTLE comme en RUN.' },
-    { g: 1, icon: 'rpg:61', title: 'Visée automatique', text: 'Au clavier comme au tactile : le héros vise l’ennemi le plus proche, même derrière lui, garde sa cible et ne tire plus dans le vide.' },
-    { g: 1, icon: 'rpg:50', title: 'Skins animés', text: 'Les skins deviennent de vraies tenues ; ▶ APERÇU les montre animés, avec une apparition spéciale pour les légendaires et mythiques.' },
-    { g: 1, icon: 'rpg:33', title: 'Coop à deux améliorée', text: 'Salon de préparation avec PRÊT, chacun son équipement et son bonus entre les vagues, retour dans la salle après une coupure.' },
-    { g: 1, icon: 'rpg:19', title: 'Corrections et mobile', text: 'Boutons et menus revus en portrait et en paysage, commandes plus sûres, et de nombreux bugs corrigés.' },
-    { g: 2, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
-    { g: 2, icon: 'rpg:57', title: 'Jusqu’à la vague 100', text: 'Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.' },
-    { g: 2, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
-    { g: 2, icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.' },
-    { g: 2, icon: 'v:cryo', title: '2 nouvelles compétences', text: 'Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.' },
-    { g: 2, icon: 'gun:2,3', title: 'Combats plus intenses', text: 'Séries d’éliminations, vagues parfaites, paliers, conseils entre les vagues, mode HARDCORE et nouvelles arènes toutes les 10 vagues.' },
-    { g: 2, icon: 'rpg:57', title: 'Sauvegarder et quitter', text: 'BATTLE et RUN se reprennent plus tard, même après avoir fermé le jeu.' },
-    { g: 2, icon: 'rpg:19', title: 'Sauvegarde en un code', text: 'Réglages : « Copier mon code de sauvegarde », puis « Restaurer avec un code » sur n’importe quel appareil.' },
-    { g: 2, icon: 'rpg:33', title: 'Français et anglais', text: 'Tout le jeu est disponible dans les deux langues, avec des menus et un tutoriel revus.' },
+    { g: 0, icon: 'vody', title: 'Vomissement bien visible', text: 'Trop de Vody ? L’écran redevient net pendant le malaise : trois haut-le-cœur animés, éclaboussures, flaque et une réplique. Le flou revient ensuite, en douceur.' },
+    { g: 0, icon: 'rooky:attentif', title: 'Compte à rebours de ROOKY', text: 'Sous tes cœurs : le temps exact avant la prochaine onde de ROOKY, « PRÊT » quand il attend un ennemi, et un éclat quand il attaque.' },
+    { g: 0, icon: 'rpg:19', title: 'Portrait plus net', text: 'En portrait, l’annonce d’une nouvelle zone ne chevauche plus la bannière de vague.' },
+    { g: 0, icon: 'rpg:33', title: 'Toutes les nouveautés', text: 'Cette rubrique présente désormais l’historique complet, version par version.' },
+    { g: 1, icon: 'rooky:attentif', title: 'ROOKY, compagnon légendaire', text: 'En finissant l’Aventure, le chat roux du créateur te suit en BATTLE : son onde de choc frappe et repousse les ennemis. Améliore-le : il change d’apparence en 4 stades.' },
+    { g: 1, icon: 'wpn:comet', title: 'Comète du Créateur', text: 'Arme mythique de fin d’Aventure : sa comète marque la cible, explose en nova et libère des éclats qui traquent les autres ennemis.' },
+    { g: 1, icon: 'vody', title: 'Canette de Vody', text: 'Réservée à Luckenson (touche V) : vitesse +35 % pendant 60 s… mais doucement : trop de Vody brouille la vue, puis c’est le malaise.' },
+    { g: 1, icon: 'vody', title: 'Vody : compte à rebours et parfums', text: 'Le temps restant du boost s’affiche en direct sous tes cœurs, et chaque nouvelle canette a sa couleur (5 parfums).' },
+    { g: 1, icon: 'rooky:attentif', title: 'Attaques de ROOKY électrisantes', text: 'Avant chaque onde, ROOKY se charge et bondit ; arcs électriques autour des ennemis touchés, impacts et nouveaux sons.' },
+    { g: 1, icon: 'rpg:29', title: '4e compétence au niveau 20', text: 'Un quatrième emplacement de compétence, acquis d’office pour les joueurs déjà au niveau 20.' },
+    { g: 1, icon: 'gun:3,2', title: '2 armes au niveau 40', text: 'Emporte deux armes en BATTLE et change en pleine partie (bouton ⇄ ou touche dédiée), en solo comme en coop.' },
+    { g: 1, icon: 'rpg:70', title: 'Luckenson mieux animé', text: 'Saut en plusieurs temps (préparation, impulsion, chute, atterrissage), vraie glissade jambe tendue et relevé progressif.' },
+    { g: 1, icon: 'rpg:19', title: 'Commandes et réglages', text: 'Clavier : touche 4 pour la 4e compétence, une touche pour changer d’arme et V pour la Vody, visibles dans Réglages → Personnaliser les touches. Tes touches personnalisées sont gardées. Au tactile, les boutons ⇄ et VODY n’apparaissent que si tu peux t’en servir.' },
+    { g: 2, icon: 'rpg:40', title: 'Mise à jour en un geste', text: 'À l’ouverture, le jeu détecte la nouvelle version et propose METTRE À JOUR. Aucune réinstallation : progression, personnages, armes, reliques, scores et réglages sont gardés. Les versions 2.7 à 3.3 se mettent à jour d’elles-mêmes.' },
+    { g: 2, icon: 'rpg:33', title: 'COOP en paysage', text: 'Le salon et la partie à deux s’affichent aussi en paysage sur téléphone.' },
+    { g: 2, icon: 'rpg:19', title: 'Corrections et mobile', text: 'Boutons et menus revus en portrait et en paysage, commandes plus sûres, et de nombreux bugs corrigés.' },
+    { g: 3, icon: 'rpg:25', title: 'Luckenson, le créateur', text: 'Débloqué en finissant l’Aventure, jouable partout : plus de dégâts et des compétences qui reviennent plus vite.' },
+    { g: 3, icon: 'rpg:29', title: 'PARE-FEU et ROLLBACK', text: 'PARE-FEU : un coup bloqué toutes les 15 s. ROLLBACK : une seconde vie, une fois par partie, en BATTLE comme en RUN.' },
+    { g: 3, icon: 'gun:3,4', title: '15 armes redessinées', text: 'Un modèle détaillé pour chaque arme, identique dans les menus et en combat ; chaque tir part du canon, avec ses impacts et la maîtrise visible.' },
+    { g: 3, icon: 'rpg:70', title: 'Animations', text: 'Course, glissade, saut, chute et atterrissage : le personnage se couche vraiment en glissant, replie les jambes en sautant et amortit sa chute.' },
+    { g: 3, icon: 'rpg:61', title: 'Visée automatique', text: 'Au clavier comme au tactile : le héros vise l’ennemi le plus proche, même derrière lui, garde sa cible et ne tire plus dans le vide.' },
+    { g: 3, icon: 'rpg:46', title: 'Jetpacks visibles', text: 'Le jetpack se voit dans le dos de chaque personnage, avec sa flamme, en BATTLE comme en RUN.' },
+    { g: 4, icon: 'volcan:obsidien:guard', title: 'Les 4 mondes refaits', text: 'Forêt, Volcan, Banquise et Manoir gagnent des plans de décor animés : volcan en éruption, aurore boréale, galerie hantée…' },
+    { g: 4, icon: 'rpg:57', title: 'Boss améliorés', text: 'Sept boss redessinés avec leurs poses et leur propre mort ; tous entrent en scène et ont leurs effets signature.' },
+    { g: 4, icon: 'rpg:50', title: 'Skins animés', text: 'Les skins deviennent de vraies tenues ; ▶ APERÇU les montre animés, avec une apparition spéciale pour les légendaires et mythiques.' },
+    { g: 5, icon: 'gun:2,3', title: 'Chaque arme a son style', text: 'Projectile, éclair de tir et impact propres à chaque arme ; la maîtrise se voit sur l’arme.' },
+    { g: 5, icon: 'v:cryo', title: 'Compétences animées', text: 'Chaque compétence a son effet visible quand tu la lances.' },
+    { g: 5, icon: 'rpg:19', title: 'Réglage des effets visuels', text: 'Réglages → Effets visuels : Complets, Réduits ou Minimum, pour les téléphones plus modestes.' },
+    { g: 5, icon: 'rpg:33', title: 'Bonus de vague en coop', text: 'En coop, chacun choisit son bonus entre les vagues, et la partie attend les deux joueurs.' },
+    { g: 6, icon: 'rpg:33', title: 'Coop à deux améliorée', text: 'Salon de préparation avec PRÊT, chacun son équipement et son bonus entre les vagues, retour dans la salle après une coupure.' },
+    { g: 6, icon: 'rpg:57', title: 'Aventure : chapitres 2 à 4', text: 'La Forêt, le Volcan, la Banquise et le Manoir, trois boss inédits et un épilogue. En la finissant, tu débloques Luckenson, jouable partout.' },
+    { g: 6, icon: 'v:cryo', title: '2 nouvelles compétences', text: 'Onde de givre (fige les ennemis proches) et Puits gravitationnel (aspire les ennemis au sol), en boutique.' },
+    { g: 6, icon: 'rpg:19', title: 'Tutoriels à revoir', text: 'Réglages → Aide : relance le tutoriel du BATTLE MODE ou du RUN quand tu veux.' },
+    { g: 7, icon: 'rpg:57', title: 'Jusqu’à la vague 100', text: 'Faille instable à la vague 25, réveil du Néant à la 50, Nuit de la faille dès la 75, combat final à la 100. Après la 40, les mondes reviennent en cycles renforcés.' },
+    { g: 7, icon: 'rpg:57', title: 'Mode Aventure', text: 'Le Dernier Commit : une histoire avec cinématiques et dialogues, à jouer chapitre par chapitre.' },
+    { g: 7, icon: 'gun:4,3', title: '4 armes à mécanique propre', text: 'Semeur de mines, Canon à charge, Marteau sismique et Rayon prisme : chacun se joue différemment.' },
+    { g: 7, icon: 'gun:3,1', title: 'Maîtrise des armes', text: 'En boutique, chaque arme possédée gagne jusqu’à 3 niveaux de maîtrise : +8 % de dégâts par niveau.' },
+    { g: 7, icon: 'rpg:40', title: 'Reliques repensées', text: 'Fiches détaillées, comparaison avec ton équipement, synergies gagnées ou perdues et équipement automatique.' },
+    { g: 7, icon: 'rpg:61', title: 'Confort mobile', text: 'Joystick flottant (il se place sous ton doigt), flèches vers les ennemis hors écran et icônes des effets subis. Réglables dans Réglages → Commandes tactiles.' },
+    { g: 7, icon: 'rpg:19', title: 'Réduire l’obscurité', text: 'Nouveau réglage d’affichage pour éclaircir les mondes les plus sombres.' },
+    { g: 7, icon: 'rpg:57', title: 'Records de l’appareil', text: 'Tes meilleurs résultats par personnage, par monde et ton historique de parties.' },
+    { g: 8, icon: 'gun:2,3', title: 'Combats plus intenses', text: 'Séries d’éliminations, vagues parfaites, paliers, conseils entre les vagues, mode HARDCORE et nouvelles arènes toutes les 10 vagues.' },
+    { g: 8, icon: 'gun:4,5', title: 'Nouvelles armes et synergies', text: 'Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité ; certains personnages ont une synergie avec une arme.' },
+    { g: 8, icon: 'rpg:57', title: 'Sauvegarder et quitter', text: 'BATTLE et RUN se reprennent plus tard, même après avoir fermé le jeu.' },
+    { g: 8, icon: 'rpg:19', title: 'Sauvegarde en un code', text: 'Réglages : « Copier mon code de sauvegarde », puis « Restaurer avec un code » sur n’importe quel appareil.' },
+    { g: 8, icon: 'rpg:33', title: 'Français et anglais', text: 'Tout le jeu est disponible dans les deux langues, avec des menus et un tutoriel revus.' },
+    { g: 8, icon: 'rpg:40', title: 'Succès et titres', text: 'Chaque succès donne un titre à afficher sur ton profil ; des indices guident vers les secrets.' },
+    { g: 8, icon: 'rpg:19', title: 'Réglages pratiques', text: 'Taille des boutons, vibrations, compteur d’images par seconde, et réglages accessibles depuis la pause.' },
+    { g: 8, icon: 'rpg:50', title: 'Skin Stickman et nouveau thème', text: 'Un skin Stickman et un thème de menu original.' },
+    { g: 9, icon: 'rpg:40', title: 'Mode EASY et Pack 7 vies', text: 'Un mode plus tranquille, sans boss, avec des vies en réserve.' },
+    { g: 9, icon: 'rpg:33', title: 'Classement entre amis', text: 'Crée un groupe, invite tes amis avec un code et comparez vos scores RUN et BATTLE.' },
+    { g: 9, icon: 'rpg:19', title: 'Commandes à ton goût', text: 'Touches du clavier et boutons tactiles personnalisables, quatre façons de jouer au RUN au toucher.' },
   ];
   const DEFAULT_NAME = 'Coursier';
   // 3 à 16 caractères : lettres (accents compris), chiffres, espace, _ - ’. Renvoie null si invalide.

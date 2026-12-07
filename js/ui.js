@@ -1183,6 +1183,9 @@
   function newsIcon(spec) {
     const [kind, a, b] = spec.split(':');
     const ART = { foret: LR.ForetArt, volcan: LR.VolcanArt, glace: LR.GlaceArt, manoir: LR.ManoirArt };
+    if (kind === 'wpn' && LR.VFX) return LR.VFX.weaponEl(a, 40); // 4.7 : le vrai modèle de l'arme
+    if (kind === 'vody') { const i = el('i', 'vody-can news-can'); i.setAttribute('aria-hidden', 'true'); return i; } // la canette du bouton VODY
+    if (kind === 'rooky' && LR.Rooky) { const c = LR.Pixel.toCanvas(LR.Rooky.portrait(a || 'attentif')); c.className = 'news-pix'; c.setAttribute('aria-hidden', 'true'); return c; }
     if (!ART[kind] && kind !== 'effet') return E.iconEl(spec, 40, '#3ef2ff');
     const grid = kind === 'effet' ? LR.BattleHud.icon(a, LR.Status.EFFECTS[a].col) : ART[kind].sprites[a](b, 0);
     const c = LR.Pixel.toCanvas(grid); c.className = 'news-pix'; c.setAttribute('aria-hidden', 'true');

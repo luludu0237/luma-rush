@@ -1716,6 +1716,67 @@ Un quatrième emplacement de compétence, acquis d’office pour les joueurs dé
 Emporte deux armes en BATTLE et change en pleine partie (bouton ⇄ ou touche dédiée), en solo comme en coop.|Carry two weapons in BATTLE and switch mid-game (⇄ button or its own key), solo or co-op.
 Luckenson mieux animé|Better Luckenson animations
 Saut en plusieurs temps (préparation, impulsion, chute, atterrissage), vraie glissade jambe tendue et relevé progressif.|Multi-stage jump (wind-up, push-off, fall, landing), a real leg-out slide and a smooth get-up.
+Vomissement bien visible|Clearly visible throw-up
+Trop de Vody ? L’écran redevient net pendant le malaise : trois haut-le-cœur animés, éclaboussures, flaque et une réplique. Le flou revient ensuite, en douceur.|Too much Vody? The screen turns sharp again during the sickness: three animated heaves, splashes, a puddle and a line of dialogue. The blur then fades back in.
+Compte à rebours de ROOKY|ROOKY countdown
+Sous tes cœurs : le temps exact avant la prochaine onde de ROOKY, « PRÊT » quand il attend un ennemi, et un éclat quand il attaque.|Under your hearts: the exact time before ROOKY’s next wave, “READY” when he is waiting for an enemy, and a flash when he strikes.
+Portrait plus net|Cleaner portrait mode
+En portrait, l’annonce d’une nouvelle zone ne chevauche plus la bannière de vague.|In portrait, the new-area announcement no longer overlaps the wave banner.
+Toutes les nouveautés|Everything new
+Cette rubrique présente désormais l’historique complet, version par version.|This section now shows the full history, version by version.
+Vody : compte à rebours et parfums|Vody: countdown and flavours
+Le temps restant du boost s’affiche en direct sous tes cœurs, et chaque nouvelle canette a sa couleur (5 parfums).|The boost time left is shown live under your hearts, and each new can has its own colour (5 flavours).
+Attaques de ROOKY électrisantes|Electrifying ROOKY attacks
+Avant chaque onde, ROOKY se charge et bondit ; arcs électriques autour des ennemis touchés, impacts et nouveaux sons.|Before each wave ROOKY charges up and pounces; electric arcs around the enemies hit, impacts and new sounds.
+Commandes et réglages|Controls and settings
+Clavier : touche 4 pour la 4e compétence, une touche pour changer d’arme et V pour la Vody, visibles dans Réglages → Personnaliser les touches. Tes touches personnalisées sont gardées. Au tactile, les boutons ⇄ et VODY n’apparaissent que si tu peux t’en servir.|Keyboard: key 4 for the 4th skill, a key to switch weapons and V for the Vody, shown in Settings → Customise keys. Your custom keys are kept. On touch, the ⇄ and VODY buttons only appear when you can use them.
+Mise à jour en un geste|One-tap update
+À l’ouverture, le jeu détecte la nouvelle version et propose METTRE À JOUR. Aucune réinstallation : progression, personnages, armes, reliques, scores et réglages sont gardés. Les versions 2.7 à 3.3 se mettent à jour d’elles-mêmes.|When you open the game it detects the new version and offers UPDATE. No reinstall: progress, characters, weapons, relics, scores and settings are kept. Versions 2.7 to 3.3 update on their own.
+COOP en paysage|Landscape CO-OP
+Le salon et la partie à deux s’affichent aussi en paysage sur téléphone.|The lobby and two-player games also work in landscape on phones.
+Chaque arme a son style|Every weapon has its style
+Projectile, éclair de tir et impact propres à chaque arme ; la maîtrise se voit sur l’arme.|Each weapon has its own projectile, muzzle flash and impact; mastery shows on the weapon.
+Compétences animées|Animated skills
+Chaque compétence a son effet visible quand tu la lances.|Every skill has its own visible effect when you use it.
+Réglage des effets visuels|Visual effects setting
+Réglages → Effets visuels : Complets, Réduits ou Minimum, pour les téléphones plus modestes.|Settings → Visual effects: Full, Reduced or Minimum, for lighter phones.
+Bonus de vague en coop|Co-op wave bonuses
+En coop, chacun choisit son bonus entre les vagues, et la partie attend les deux joueurs.|In co-op, each player picks their own bonus between waves, and the game waits for both.
+Tutoriels à revoir|Replay the tutorials
+Réglages → Aide : relance le tutoriel du BATTLE MODE ou du RUN quand tu veux.|Settings → Help: replay the BATTLE MODE or RUN tutorial whenever you like.
+Mode Aventure|Adventure mode
+Le Dernier Commit : une histoire avec cinématiques et dialogues, à jouer chapitre par chapitre.|The Last Commit: a story with cutscenes and dialogue, played chapter by chapter.
+4 armes à mécanique propre|4 weapons with their own mechanic
+Semeur de mines, Canon à charge, Marteau sismique et Rayon prisme : chacun se joue différemment.|Mine Sower, Charge Cannon, Seismic Hammer and Prism Ray: each one plays differently.
+Confort mobile|Mobile comfort
+Joystick flottant (il se place sous ton doigt), flèches vers les ennemis hors écran et icônes des effets subis. Réglables dans Réglages → Commandes tactiles.|Floating joystick (it appears under your finger), arrows towards off-screen enemies and icons for active effects. Adjustable in Settings → Touch controls.
+Nouveau réglage d’affichage pour éclaircir les mondes les plus sombres.|New display setting to brighten the darkest worlds.
+Records de l’appareil|Device records
+Tes meilleurs résultats par personnage, par monde et ton historique de parties.|Your best results per character, per world and your game history.
+Nouvelles armes et synergies|New weapons and synergies
+Canon à givre, Arc voltaïque, Disque boomerang et Mortier à gravité ; certains personnages ont une synergie avec une arme.|Frost Cannon, Voltaic Arc, Boomerang Disc and Gravity Mortar; some characters have a synergy with a weapon.
+Succès et titres|Achievements and titles
+Chaque succès donne un titre à afficher sur ton profil ; des indices guident vers les secrets.|Each achievement gives a title to show on your profile; hints point you towards the secrets.
+Réglages pratiques|Handy settings
+Taille des boutons, vibrations, compteur d’images par seconde, et réglages accessibles depuis la pause.|Button size, vibration, frames-per-second counter, and settings available from the pause menu.
+Skin Stickman et nouveau thème|Stickman skin and new theme
+Un skin Stickman et un thème de menu original.|A Stickman skin and an original menu theme.
+Mode EASY et Pack 7 vies|EASY mode and 7-life pack
+Un mode plus tranquille, sans boss, avec des vies en réserve.|A calmer mode without bosses, with spare lives.
+Classement entre amis|Friends leaderboard
+Crée un groupe, invite tes amis avec un code et comparez vos scores RUN et BATTLE.|Create a group, invite friends with a code and compare your RUN and BATTLE scores.
+Commandes à ton goût|Controls your way
+Touches du clavier et boutons tactiles personnalisables, quatre façons de jouer au RUN au toucher.|Custom keyboard keys and touch buttons, four ways to play RUN by touch.
+Version 4.7 — Dernières finitions|Version 4.7 — Final touches
+Version 4.6 — ROOKY et la Comète|Version 4.6 — ROOKY and the Comet
+Version 4.5 — Mise à jour sans réinstaller|Version 4.5 — Update without reinstalling
+Version 4.4 — Luckenson et les armes|Version 4.4 — Luckenson and the weapons
+Version 4.3 — Mondes et boss redessinés|Version 4.3 — Worlds and bosses redrawn
+Version 4.2 — Combats plus lisibles|Version 4.2 — Clearer fights
+Version 4.1 — Coop à deux|Version 4.1 — Two-player co-op
+Version 4.0 — Quatre mondes et l’Aventure|Version 4.0 — Four worlds and the Adventure
+Versions 3.4 à 3.6 — Le jeu s’enrichit|Versions 3.4 to 3.6 — The game grows
+Versions 3.0 à 3.3|Versions 3.0 to 3.3
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).

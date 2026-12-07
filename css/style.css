@@ -948,3 +948,4 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .rooky-chip.neon.fire { background: #7df9ff; }
 @keyframes rookyFire { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .rooky-chip.fire { animation: none; } }
+.news-can { width: 16px !important; height: 28px !important; margin: 0 12px; justify-self: center; border-top-width: 3px; }
