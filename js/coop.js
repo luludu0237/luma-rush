@@ -103,10 +103,14 @@
     // Messages de la salle : arrivée de l'invité, offre, réponse, candidats.
     link.handle = async m => {
       if (m.type === 'arrivee' && isHost) { onState('arrivee'); await link.offer(); }
-      else if (m.type === 'offre' && !isHost) { await pc.setRemoteDescription(m.data); await pc.setLocalDescription(await pc.createAnswer()); await room.send('reponse', pc.localDescription.toJSON ? pc.localDescription.toJSON() : pc.localDescription); }
-      else if (m.type === 'reponse' && isHost) await pc.setRemoteDescription(m.data);
-      else if (m.type === 'ice') { try { await pc.addIceCandidate(m.data); } catch (e) { /* candidat périmé */ } }
+      else if (m.type === 'offre' && !isHost) { await pc.setRemoteDescription(m.data); await flush(); await pc.setLocalDescription(await pc.createAnswer()); await room.send('reponse', pc.localDescription.toJSON ? pc.localDescription.toJSON() : pc.localDescription); }
+      else if (m.type === 'reponse' && isHost) { await pc.setRemoteDescription(m.data); await flush(); }
+      else if (m.type === 'ice') { if (!pc.remoteDescription) early.push(m.data); else await add(m.data); }
     };
+    // Un candidat peut arriver avant l'offre ou la réponse (ordre des messages de la salle) : il est gardé, pas perdu.
+    const early = [], add = async c => { try { await pc.addIceCandidate(c); } catch (e) { /* candidat périmé */ } };
+    const flush = async () => { while (early.length) await add(early.shift()); };
+    link.early = () => early.length;
     link.send = msg => { if (link.open) try { link.channel.send(JSON.stringify(msg)); } catch (e) { /* liaison en train de se fermer */ } };
     // Message rapide (déjà en texte) : s'il se perd, le suivant le remplace.
     link.stream = text => { const ch = link.fast && link.fast.readyState === 'open' ? link.fast : null; if (ch && ch.bufferedAmount < 256 * 1024) try { ch.send(text); } catch (e) { /* liaison en train de se fermer */ } };

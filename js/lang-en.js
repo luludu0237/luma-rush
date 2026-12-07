@@ -158,6 +158,12 @@ Tu n’apparais pas dans le classement mondial (Réglages → Classement).|You d
 Ton profil a été masqué du classement mondial par la modération.|Your profile was hidden from the world ranking by moderation.
 Aucun joueur sur cette page.|No player on this page.
 Choix enregistré.|Choice saved.
+La coop en ligne n’est pas encore activée sur le serveur du jeu.|Online co-op is not enabled on the game server yet.
+Serveur injoignable : vérifie Internet puis réessaie.|Server unreachable: check the Internet, then try again.
+Connexion au serveur de coop indisponible pour l’instant.|Co-op server connection unavailable right now.
+Connexion expirée : réessaie.|Connection expired: try again.
+Salle impossible à ouvrir pour l’instant. Réessaie.|Can't open a room right now. Try again.
+Connexion directe impossible entre vos deux réseaux (pare-feu, 4G ou Wi-Fi d’école). Essayez tous les deux sur un autre réseau (par exemple un partage de connexion), puis recréez la salle.|No direct connection between your two networks (firewall, 4G or school Wi-Fi). Both try another network (for example a hotspot), then create the room again.
 Choix enregistré : tu n’apparaîtras pas dans le classement mondial.|Choice saved: you won't appear in the world ranking.
 Tu n’apparais plus dans le classement mondial.|You no longer appear in the world ranking.
 Envoi…|Sending…

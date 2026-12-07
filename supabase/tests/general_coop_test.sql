@@ -96,4 +96,7 @@ reset role;
 insert into luma.coop_rooms(code, host, seen_at) values ('ZZZZZ', '00000000-0000-0000-0000-00000000000a', now() - interval '20 minutes');
 select luma.coop_sweep();
 select t_ok(not exists (select 1 from luma.coop_rooms where code = 'ZZZZZ'), 'salle inactive supprimée');
+insert into luma.coop_rooms(code, host, created_at, seen_at) values ('YYYYY', '00000000-0000-0000-0000-00000000000a', now() - interval '2 hours', now());
+select luma.coop_sweep();
+select t_ok(exists (select 1 from luma.coop_rooms where code = 'YYYYY'), 'partie longue (2 h) toujours active : salle gardée');
 select 'TOUS LES TESTS SQL REUSSIS (classement mondial, salles de coop)';

@@ -42,7 +42,7 @@ function api(req, res) {
     site = await serve(ROOT); site.api = api;
     site.overrides['js/config.js'] = `window.LR = window.LR || {}; LR.CONFIG = { supabaseUrl: '${new URL(site.url).origin}', supabaseKey: 'sb_publishable_testlocal0000' };`;
     a = await launch(false, RTC); b = await launch(false, RTC);
-    const url = site.url + '?salle=en-ligne';
+    const url = site.url; // comme le site publié : aucun serveur de salle à côté du jeu → salles en ligne choisies seules
     const setup = async (c, name, char, weapon) => {
       await c.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
       await c.send('Emulation.setTouchEmulationEnabled', { enabled: true });

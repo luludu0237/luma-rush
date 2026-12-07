@@ -1475,12 +1475,18 @@
   if (coopParam) { try { localStorage.setItem('luma-coop-salle', coopParam); } catch (e) { /* stockage bloqué */ } }
   const coopBase = () => coopParam || (() => { try { return localStorage.getItem('luma-coop-salle'); } catch (e) { return null; } })() || location.origin;
   // La salle répond-elle ? (et sait-elle relayer la partie ?) Réponse gardée pour la session.
+  // Jeu publié : aucun serveur de salle à côté du site → salles EN LIGNE (Supabase), pour jouer entre deux réseaux.
+  // Le serveur local (tools/salle.js) reste prioritaire quand il répond (essais sur un même Wi-Fi).
   async function coopProbe() {
-    const base = coopBase(); if (base === 'en-ligne') return (coop.probe = { ok: true, relay: false });
-    return (coop.probe = await Co.probe(base, window.fetch.bind(window)));
+    const base = coopBase();
+    if (base !== 'en-ligne') {
+      const p = await Co.probe(base, window.fetch.bind(window));
+      if (p.ok || coopParam || !LR.CONFIG.supabaseUrl) return (coop.probe = Object.assign(p, { base }));
+    }
+    return (coop.probe = { ok: true, relay: false, base: 'en-ligne' });
   }
   const coopSay = (text, bad) => { const p = $('coopStatus'); p.textContent = text; p.classList.toggle('error', !!bad); };
-  const COOP_ERR = { salle_introuvable: 'Salle introuvable : vérifie le code.', salle_pleine: 'Cette salle est déjà complète.', code_invalide: 'Le code fait 5 caractères (lettres et chiffres).', plein: 'Trop de salles ouvertes : réessaie plus tard.', interdit: 'Cette place n’est plus à toi : rejoins avec le code.' };
+  const COOP_ERR = { base_absente: 'La coop en ligne n’est pas encore activée sur le serveur du jeu.', reseau: 'Serveur injoignable : vérifie Internet puis réessaie.', trop_de_demandes: 'Trop de demandes : patiente un moment.', anonyme_desactive: 'Connexion au serveur de coop indisponible pour l’instant.', session_perdue: 'Connexion expirée : réessaie.', salle_introuvable: 'Salle introuvable : vérifie le code.', salle_pleine: 'Cette salle est déjà complète.', code_invalide: 'Le code fait 5 caractères (lettres et chiffres).', plein: 'Trop de salles ouvertes : réessaie plus tard.', interdit: 'Cette place n’est plus à toi : rejoins avec le code.' };
   function renderCoop() {
     const l = coop.lobby, back = store(RETOUR);
     $('coopStart').hidden = !!l; $('coopLobby').hidden = !l;
@@ -1522,12 +1528,12 @@
     E.unlockAudio(); coopSay(join ? 'Connexion à la salle…' : 'Création de la salle…');
     if (!coop.probe || !coop.probe.ok) await coopProbe();
     try {
-      const room = coopRoom(coopBase());
+      const room = coopRoom(coop.probe.base || coopBase());
       if (join) await room.join($('coopCode').value); else await room.create();
       coop.room = room; coop.lobby = Co.lobby(!join, Co.profile(save, D));
       store(RETOUR, { base: room.online ? 'en-ligne' : room.base, code: room.code, id: room.id, key: room.key, host: !join });
       coopLink(!join); coop.poll = setInterval(coopPoll, 350); coopPoll(); renderCoop();
-    } catch (e) { coop.room = null; coopSay(COOP_ERR[e.code] || COOP_OFF, true); }
+    } catch (e) { coop.room = null; coopSay(COOP_ERR[e.code] || (coop.probe.base === 'en-ligne' ? 'Salle impossible à ouvrir pour l’instant. Réessaie.' : COOP_OFF), true); }
   }
   // Revenir dans une salle quittée par accident (coupure, rechargement) : même place, nouvelle liaison directe.
   async function coopReturn() {
@@ -1540,7 +1546,10 @@
     } catch (e) { store(RETOUR, null); renderCoop(); coopSay(e.code === 'salle_introuvable' ? 'Cette salle n’existe plus.' : COOP_ERR[e.code] || 'Retour impossible.', true); }
   }
   async function coopPoll() {
-    if (!coop.room || coop.polling) return; coop.polling = true;
+    if (!coop.room || coop.polling) return;
+    // En partie avec la liaison ouverte, la salle ne sert qu'au retour d'un joueur : une lecture toutes les 3 s suffit (réseau mobile).
+    if (coop.playing && coop.lobby && coop.lobby.connected && Date.now() - (coop.polledAt || 0) < 3000) return;
+    coop.polledAt = Date.now(); coop.polling = true;
     try {
       const r = await coop.room.poll();
       for (const m of r.messages) {
@@ -1551,7 +1560,7 @@
         await coop.link.handle(m);
       }
       if (!coop.playing) renderCoop();
-    } catch (e) { if (e.code === 'salle_introuvable') coopLeave(coop.lobby && !coop.lobby.host ? 'L’hôte a fermé la salle.' : 'La salle a expiré.'); }
+    } catch (e) { if (e.code === 'salle_introuvable' && !(coop.playing && coop.lobby && coop.lobby.connected)) coopLeave(coop.lobby && !coop.lobby.host ? 'L’hôte a fermé la salle.' : 'La salle a expiré.'); } // partie en cours, liaison ouverte : elle continue
     finally { coop.polling = false; }
   }
   function onCoopState(s) {
@@ -1562,6 +1571,7 @@
       if (coop.playing && l.host) { coop.link.send({ t: 'reprise' }); if (coop.ally) { coop.ally.away = false; UI.banner('DE RETOUR', `${l.peer.name} a rejoint la partie`, '#4dffb8'); } }
       if (coop.playing && l.host && coop.bonus && !coop.bonus.ally) coop.link.send({ t: 'bonus', wave: coop.bonus.wave, ids: coop.bonus.ids }); // retour pendant le choix du bonus
     }
+    if (s === 'failed' && !l.connected && !coop.playing) coop.note = 'Connexion directe impossible entre vos deux réseaux (pare-feu, 4G ou Wi-Fi d’école). Essayez tous les deux sur un autre réseau (par exemple un partage de connexion), puis recréez la salle.';
     if (['ferme', 'failed', 'disconnected'].includes(s) && l.connected) {
       l.connected = false;
       if (!coop.playing) { coopLeave('Ton ami s’est déconnecté.'); return; }

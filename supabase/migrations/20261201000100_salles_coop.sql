@@ -24,9 +24,10 @@ alter table luma.coop_rooms enable row level security;
 alter table luma.coop_msgs enable row level security;
 revoke all on luma.coop_rooms, luma.coop_msgs from public, anon, authenticated;
 
--- Salles inactives : supprimées (10 min sans activité, 30 min au plus).
+-- Salles inactives : supprimées après 10 min sans activité (12 h au plus). Une partie en cours interroge la salle
+-- régulièrement : elle n'est jamais supprimée en plein jeu, même après la vague 100.
 create function luma.coop_sweep() returns void language sql set search_path = '' as $$
-  delete from luma.coop_rooms where seen_at < now() - interval '10 minutes' or created_at < now() - interval '30 minutes';
+  delete from luma.coop_rooms where seen_at < now() - interval '10 minutes' or created_at < now() - interval '12 hours';
 $$;
 create function luma.coop_room(p_code text) returns luma.coop_rooms language plpgsql set search_path = '' as $$
 declare r luma.coop_rooms;
