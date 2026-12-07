@@ -40,3 +40,19 @@ Rien n’est appliqué en ligne pour l’instant : tant que ces étapes ne sont 
 **Protections** : lecture réservée au propriétaire ; identité des joueurs jamais renvoyée ; e-mails et longs numéros masqués (pas le contenu des captures) ; 3 messages par 10 min et 10 par jour par identité ; plafonds globaux de 200 messages et 40 captures par jour.
 
 **Limites** : les identités invitées peuvent être recréées, les plafonds globaux sont donc la vraie barrière (un abuseur peut les remplir et bloquer les vrais messages pour la journée). « Notification demandée » signifie mise en file, pas livrée. pg_net garde temporairement l’adresse appelée, jeton compris, dans un schéma interne non exposé. Les captures occupent la base gratuite (500 Mo) : au pire environ 12 Mo par jour ; aucune suppression automatique. Testé sur PostgreSQL jetable avec coffre et envoi imités : jamais sur Supabase ni sur Telegram réels.
+
+# Mise à jour 4.8 — migrations à appliquer (seulement avec ton accord, une par une)
+Toutes sont **additives** : elles n'effacent ni ne modifient aucun score, profil ou sauvegarde. Chacune se colle entière dans
+**SQL Editor**, puis **Run**, une seule fois. Un script envoyé d'un bloc s'exécute en une seule transaction : en cas d'erreur, rien
+n'est appliqué. Prérequis pour toutes : `20261126000000_classement_prive.sql` (déjà en production). Ordre indifférent entre elles
+(vérifié sur une base locale dans deux ordres différents : `bash supabase/tests/run.sh`).
+
+| Ordre conseillé | Fichier | Ajoute | Vérification après Run (lecture seule) |
+|---|---|---|---|
+| 1 | `20261201000000_classement_general.sql` | table `luma.world_opt`, un index, `lr_world_board/optin/admin/hide` (badge LÉGENDE calculé ici) | `select proname from pg_proc where proname like 'lr\_world%';` → 4 lignes |
+| 2 | `20261201000200_battle_parties_longues.sql` | remplace seulement la limite de durée de `lr_submit_score` : BATTLE 8 h au lieu de 2 h (RUN inchangé) | `select prosrc like '%28800%' from pg_proc where proname = 'lr_submit_score';` → `true` |
+| 3 | `20261201000100_salles_coop.sql` | tables `luma.coop_rooms`, `luma.coop_msgs`, `lr_coop_create/join/send/poll/close` | `select proname from pg_proc where proname like 'lr\_coop%';` → 5 lignes |
+| 4 | `20261130000000_signalements.sql` | table `luma.reports`, `luma.owners`, `lr_report*` (voir la section ci-dessus) | `select proname from pg_proc where proname like 'lr\_report%';` → 4 lignes |
+
+Après la n° 1 : ouvrir `gestion.html` pour la modération (devenir propriétaire, comme pour les signalements).
+Si un script répond « already exists » : il a déjà été appliqué ; ne rien relancer, vérifier avec la requête de la dernière colonne.

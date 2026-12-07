@@ -9,12 +9,12 @@ if (!available()) { console.log('Non exécuté : Google Chrome absent.'); proces
 const ROOT = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-pwa-'));
 const dir = n => { const d = path.join(tmp, n); fs.mkdirSync(d, { recursive: true }); return d; };
 const published = dir('publie'), work = dir('travail'), future = dir('suivante');
-execSync(`git archive main | tar -x -C "${published}"`, { cwd: ROOT });
+execSync(`git archive ${process.env.FROM || "main"} | tar -x -C "${published}"`, { cwd: ROOT }); // FROM=<révision> : partir d’une autre version publiée
 for (const d of [work, future]) for (const n of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'assets', 'icons']) fs.cpSync(path.join(ROOT, n), path.join(d, n), { recursive: true });
 const NEW = require('../js/data.js').VERSION, SHORT = NEW.replace(/\.0$/, ''); // 4.4.0 → 4.4, 4.4.1 → 4.4.1 : un correctif change aussi le cache
 // Version « suivante » fictive, pour vérifier la mise à jour d'après.
 const edit = (f, a, b) => { const p = path.join(future, f), s = fs.readFileSync(p, 'utf8'); assert.ok(s.includes(a), f + ' : ' + a); fs.writeFileSync(p, s.split(a).join(b)); };
-edit('sw.js', `'luma-rush-${SHORT}'`, "'luma-rush-9.9'"); edit('js/data.js', `const VERSION = '${NEW}';`, "const VERSION = '9.9.0';"); edit('js/data.js', "const NEWS_ID = '", "const NEWS_ID = '9.9-"); // une mise à jour importante edit('index.html', `?v=${SHORT}`, '?v=9.9');
+edit('sw.js', `'luma-rush-${SHORT}'`, "'luma-rush-9.9'"); edit('js/data.js', `const VERSION = '${NEW}';`, "const VERSION = '9.9.0';"); edit('js/data.js', "const NEWS_ID = '", "const NEWS_ID = '9.9-"); /* une mise à jour importante */ edit('index.html', `?v=${SHORT}`, '?v=9.9');
 const step = s => console.log('  ✓ ' + s);
 const OLD_SAVE = { v: 2, coins: 4321, xp: 9000, best: 12345, bestDist: 900, bestWave: 14, chars: ['luma', 'kael'], char: 'kael', skins: ['default', 'braise'], weapons: ['blaster', 'smg'], items: ['i1', 'i2'], relics: ['i1', null], lives: 7, stats: { games: 40, kills: 300 }, profile: { name: 'Ancien', avatar: 'kael' }, flags: { egg: true }, opts: { sfxVol: 0.3, musicVol: 0.2, quality: 'auto', shake: false } };
 const CHECK = `const s = LR.P.save; return { v: LR.D.VERSION, coins: s.coins, xp: s.xp, best: s.best, wave: s.bestWave, chars: s.chars.join(), skins: s.skins.join(), weapons: s.weapons.join(), items: s.items.join(), relic: s.relics[0], lives: s.lives, games: s.stats.games, name: s.profile.name, egg: !!s.flags.egg, sfx: s.opts.sfxVol, id: s.saveId || '' };`;
@@ -42,10 +42,20 @@ const cachesNow = "return (await caches.keys()).filter(k => k.startsWith('luma-r
     // 2. Publication de la nouvelle version à la MÊME adresse.
     server.root = work;
     await c.reload();
-    await c.until(`(await caches.keys()).includes('luma-rush-${SHORT}') && !(await caches.keys()).some(k => k === 'luma-rush-3.3')`, 'nouveau cache installé, ancien supprimé', 40000);
+    // 2.7 à 3.3 : remplacées d'office. Depuis 4.5 : la nouvelle version attend que le joueur touche METTRE À JOUR (jamais en pleine partie).
+    if (!/^(2\.|3\.[0-3]\.)/.test(oldVersion)) {
+      await c.until('!!(await navigator.serviceWorker.getRegistration()).waiting', 'nouvelle version en attente', 40000);
+      await c.reload();
+      assert.equal(await c.run('return LR.D.VERSION;'), oldVersion, 'un simple rechargement garde la version en cours (pas de mélange)');
+      await c.until("!document.getElementById('updateBar').hidden", 'mise à jour proposée', 20000);
+      await c.run("window.__old = true; document.getElementById('updateBtn').click(); return 1;");
+      await c.until(`!window.__old && window.LR && LR.D && LR.D.VERSION === '${NEW}' && !!LR.UI`, 'rechargement sur la nouvelle version', 40000);
+      step(`${oldVersion} : nouvelle version proposée, installée par le bouton METTRE À JOUR`);
+    }
+    await c.until(`(await caches.keys()).filter(k => k.startsWith('luma-rush-')).join() === 'luma-rush-${SHORT}'`, 'nouveau cache seul, ancien supprimé', 40000);
     await c.reload();
     assert.equal(await c.run('return LR.D.VERSION;'), NEW);
-    step(`mise à jour automatique vers ${NEW} sans réinstallation (cache ${await c.run(cachesNow)})`);
+    step(`mise à jour vers ${NEW} sans réinstallation (cache ${await c.run(cachesNow)})`);
     const after = await c.run(CHECK); same(after, NEW); assert.match(after.id, /^[a-z0-9-]{8,}$/);
     const copy = await c.run(`return localStorage.getItem('luma-rush-v2-avant-${NEW}');`);
     assert.equal(JSON.parse(copy).coins, JSON.parse(oldRaw).coins);

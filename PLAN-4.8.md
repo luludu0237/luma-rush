@@ -61,3 +61,5 @@ Récompenses aux vagues 110, 120, 130, 140, 150 ; succès vague 150 ; récompens
 1. `20261201000000_classement_general.sql` — classement mondial (autonome) + badge LÉGENDE (lecture seule des scores validés).
 2. `20261201000100_salles_coop.sql` — salles de coop en ligne.
 3. `20261130000000_signalements.sql` — réception des avis et bugs.
+4. `20261201000200_battle_parties_longues.sql` — une partie BATTLE peut durer jusqu'à 8 h (avant : score refusé après 2 h,
+   ce qui rendait la vague 150, et souvent la vague 100, impossible à faire valider). Détails et vérifications : `supabase/README.md`.
