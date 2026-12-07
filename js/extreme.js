@@ -116,13 +116,15 @@
   const ROI_LINES = ['Le Roi du Néant : « Tu crois m’avoir blessé ? Mon trône, lui, ne saigne pas. »', 'Le Roi du Néant : « Alors disparais avec moi dans le Néant ! »'];
   function drawRoi(g, b, x, y, t, c1, c2) {
     const p = B.pose(b), ph = b.phase || 0, cape = Math.sin(t * 2) * 6;
-    if (ph === 2) glowAt(g, c2, x, y, 120, 0.35 + 0.15 * Math.sin(t * 6));
-    poly(g, [[x - 30, y - 40], [x - 52 - cape, y + 70], [x + 52 + cape, y + 70], [x + 30, y - 40]], ph === 2 ? '#2a0610' : '#1a0a2a'); // cape
-    g.fillStyle = '#100818'; g.fillRect(x - 28, y - 44, 56, 84); g.fillRect(x - 24, y + 40, 18, 30); g.fillRect(x + 6, y + 40, 18, 30);
-    g.strokeStyle = c1; g.lineWidth = 2; g.strokeRect(x - 28, y - 44, 56, 84);
+    glowAt(g, ph === 2 ? c2 : c1, x, y, 130, (ph === 2 ? 0.45 : 0.3) + 0.12 * Math.sin(t * (ph === 2 ? 6 : 2))); // halo : le Roi reste lisible sur un décor sombre
+    poly(g, [[x - 30, y - 40], [x - 52 - cape, y + 70], [x + 52 + cape, y + 70], [x + 30, y - 40]], ph === 2 ? '#5a0a22' : '#3a1466'); // cape
+    g.strokeStyle = rgba(c1, 0.8); g.lineWidth = 2; g.beginPath(); g.moveTo(x - 52 - cape, y + 70); g.lineTo(x + 52 + cape, y + 70); g.stroke();
+    g.fillStyle = '#2c1a44'; g.fillRect(x - 28, y - 44, 56, 84); g.fillRect(x - 24, y + 40, 18, 30); g.fillRect(x + 6, y + 40, 18, 30);
+    g.fillStyle = '#4a3070'; g.fillRect(x - 28, y - 44, 56, 10); g.fillRect(x - 34, y - 44, 10, 18); g.fillRect(x + 24, y - 44, 10, 18); // épaulières
+    g.strokeStyle = c1; g.lineWidth = 2.5; g.strokeRect(x - 28, y - 44, 56, 84);
     g.fillStyle = rgba(c1, 0.6 + 0.4 * Math.sin(t * 3)); g.fillRect(x - 4, y - 30, 8, 40); // cœur de la faille
     if (ph >= 1) { g.strokeStyle = c2; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 20, y - 30); g.lineTo(x - 4, y); g.lineTo(x - 16, y + 30); g.stroke(); } // armure fissurée
-    circle(g, x, y - 60, 18, '#100818'); circle(g, x - 7, y - 62, 3.5, ph === 2 ? c2 : c1); circle(g, x + 7, y - 62, 3.5, ph === 2 ? c2 : c1);
+    circle(g, x, y - 60, 19, c1); circle(g, x, y - 60, 17, '#2c1a44'); circle(g, x - 7, y - 62, 4, ph === 2 ? c2 : '#ffffff'); circle(g, x + 7, y - 62, 4, ph === 2 ? c2 : '#ffffff');
     const cy = y - 80 - (ph === 2 ? 10 + Math.sin(t * 3) * 4 : 0); // la couronne se détache en dernière phase
     poly(g, [[x - 20, cy + 6], [x - 20, cy - 8], [x - 12, cy], [x - 6, cy - 14], [x, cy - 2], [x + 6, cy - 14], [x + 12, cy], [x + 20, cy - 8], [x + 20, cy + 6]], '#ffd34d');
     circle(g, x, cy - 2, 3, c2);

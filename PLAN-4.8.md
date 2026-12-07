@@ -46,7 +46,18 @@ Récompenses aux vagues 110, 120, 130, 140, 150 ; succès vague 150 ; récompens
 
 ## Lot 7 — Signalements en ligne (migration `20261130000000_signalements.sql`, prête et testée) et NOUVEAUTÉS 4.8.
 
+## État au 7 décembre 2026 (local, rien publié ni poussé, aucune migration en production)
+- **Fait et testé** : Lot 1 (coop), Lot 2 (Roi du Néant : `js/extreme.js`, `WAVE_EVENTS[100]`), Lot 4 (atouts : `js/extreme-data.js`,
+  écran dans `js/ui.js`), Lot 5 (vagues 101-150 : règles, 25 boss, paliers 110-150, succès vague 150 / duo), réanimation en coop,
+  badge LÉGENDE calculé par le serveur (`lr_world_board` → `legend`, à partir des seuls scores BATTLE validés de vague ≥ 100).
+- **Tests** : Node (`node --test tests/*.test.js`, `node test.js`), SQL (`bash supabase/tests/run.sh`, Docker local),
+  Chrome sans son : `tests/extreme-chrome.js` (Roi, atouts, 25 boss, coop côté hôte), `tests/coop-chrome.js` (atouts à deux pages),
+  `tests/mondial-chrome.js` (badge), puis le reste de la campagne, un scénario à la fois.
+- **Pas fait** : Lot 3 (paliers 10-90 enrichis), Lot 6 (mondes Corrompu / Néant, nouveaux ennemis) — hors des 4 chantiers.
+- **Limites connues** : le succès LÉGENDE DE LUMA du jeu reste une donnée de l'appareil ; seule la vague 100 d'un score BATTLE
+  validé par le serveur fait foi (badge du classement mondial). Coop testée sur un seul Mac (deux pages) : pas encore entre deux réseaux.
+
 ## Migrations à appliquer en production (chacune seulement avec ton accord)
-1. `20261201000000_classement_general.sql` — classement mondial (autonome).
+1. `20261201000000_classement_general.sql` — classement mondial (autonome) + badge LÉGENDE (lecture seule des scores validés).
 2. `20261201000100_salles_coop.sql` — salles de coop en ligne.
 3. `20261130000000_signalements.sql` — réception des avis et bugs.

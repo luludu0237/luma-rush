@@ -40,7 +40,7 @@
   // as(p, fn) fait jouer fn « du point de vue » du joueur p : les fonctions du jeu (mouvement, tir, dégâts, ramassage)
   // s'appliquent à lui, avec ses commandes, son personnage, son arme et son coup d'épée. Hors coop, p est toujours PL.
   function as(p, fn) {
-    if (PL === PLS[0]) W.hostBoost = G.boost; // 4.8 : bonus de l'hôte, lu par les atouts de duo de l'allié
+    if (W && PL === PLS[0]) W.hostBoost = G.boost; // 4.8 : bonus de l'hôte, lu par les atouts de duo de l'allié
     if (p === PL) return fn();
     const k = { PL, input, mods: G.mods, pal: G.pal, charId: G.charId, skin: G.skin, weapon: W.weapon, slash: W.slash, boost: G.boost };
     PL = p; input = p.input; W.weapon = p.weapon || k.weapon; W.slash = p.slash || null; if (p.boost) G.boost = p.boost; // bonus de vague propres à chaque joueur

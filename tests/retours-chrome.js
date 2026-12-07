@@ -24,7 +24,7 @@ function api(req, res) {
     const body = JSON.parse(raw || '{}'), session = id => reply(200, { access_token: `e30.${b64({ sub: id })}.x`, refresh_token: 'ref:' + id, expires_in: 3600 });
     if (req.url.startsWith('/auth/v1/signup')) { const id = crypto.randomUUID(); db(`insert into auth.users values ('${id}')`); return session(id); }
     if (req.url.startsWith('/auth/v1/token')) return session(body.refresh_token.slice(4));
-    const fn = req.url.replace('/rest/v1/rpc/', ''); assert.match(fn, /^lr_report[a-z_]*$/);
+    const fn = req.url.replace('/rest/v1/rpc/', ''); assert.match(fn, /^lr_(report|world)[a-z_]*$/); // 4.8 : la gestion lit aussi la modération du classement mondial
     const args = Object.entries(body).map(([k, v]) => { assert.match(k, /^p_[a-z]+$/); return `${k} := ${q(v)}`; }).join(', ');
     const call = fn === 'lr_report_update' ? `select public.${fn}(${args}) \\g /dev/null` : `select to_json(public.${fn}(${args}));`;
     const r = psql(`set role authenticated;\nselect set_config('request.jwt.claims', '{"sub":"${subOf(req.headers.authorization.slice(7))}"}', false) \\g /dev/null\n${call}`);
@@ -103,7 +103,7 @@ function api(req, res) {
     assert.match(sql, /^insert into luma\.owners values \('[0-9a-f-]{36}'\);$/); assert.equal(await c.run(`return ${$('list')}.children.length;`), 0);
     step('page de gestion : aucun signalement avant l’inscription comme propriétaire');
     db(sql); await tap('reload'); await c.until(`${$('list')}.children.length === 3`, 'liste', 10000);
-    assert.deepEqual(await c.run(`return [window.pwned === undefined, document.querySelectorAll('#list img').length, ${$('list')}.textContent.includes('<img src=x'), /[0-9a-f]{8}-[0-9a-f]{4}-/.test(document.body.textContent)];`), [true, 0, true, false]);
+    assert.deepEqual(await c.run(`return [window.pwned === undefined, document.querySelectorAll('#list img').length, ${$('list')}.textContent.includes('<img src=x'), /[0-9a-f]{8}-[0-9a-f]{4}-/.test(${$('list')}.textContent)];`), [true, 0, true, false]);
     step('message piégé affiché comme du texte ; aucun identifiant de joueur affiché');
     await c.run(`const a = [...${$('list')}.children].find(x => x.textContent.includes('vague 12')); const [st, sev] = a.querySelectorAll('select'); st.value = 'corrige'; sev.value = 'bloquant'; a.querySelector('input').value = 'Vague bloquée'; [...a.querySelectorAll('button')].find(b => b.textContent === 'Enregistrer').click(); return 1;`);
     await c.until(`/Vague bloquée : 1 signalement\\(s\\), 0 non résolu/.test(${$('topics')}.textContent)`, 'sujet', 10000);

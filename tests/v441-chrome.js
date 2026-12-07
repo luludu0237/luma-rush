@@ -51,9 +51,9 @@ async function battleChecks(c, tag, keyboard) {
 
     // 0. NOUVEAUTÉS (4.7) : historique par version, la plus récente ouverte, les précédentes repliées.
     await c.run("LR.P.save.seenNews = ''; LR.P.persist(); return 1;"); await c.reload(); await c.until(`${$('news')}.classList.contains('on')`, 'nouveautés');
-    const news = await c.run("const g = [...document.querySelectorAll('#newsList > .news-group')].map(h => h.textContent), d = document.querySelector('#newsList details.news-old'); return { g, folded: !!d && !d.open, old: d ? d.querySelectorAll('.news-card').length : 0, ver: LR.D.VERSION };");
+    const news = await c.run("const g = [...document.querySelectorAll('#newsList > .news-group')].map(h => h.textContent), d = document.querySelector('#newsList details.news-old'); return { g, folded: !!d && !d.open, old: d ? d.querySelectorAll('.news-card').length : 0, ver: LR.D.VERSION, want: LR.D.NEWS.filter(n => n.g === 1).length };");
     assert.deepEqual(news.g, [LR_NEWS_GROUPS[0]]);
-    assert.ok(news.folded && news.old >= 5 && news.ver === LR_VERSION, JSON.stringify(news));
+    assert.ok(news.folded && news.old > 0 && news.old === news.want && news.ver === LR_VERSION, JSON.stringify(news));
     const main = await c.run("return [...document.querySelectorAll('#newsList .news-card b')].map(b => b.textContent);");
     for (const t of ['Les 4 mondes refaits', 'Boss améliorés', '15 armes redessinées', 'Animations', 'Jetpacks visibles', 'Luckenson, le créateur', 'PARE-FEU et ROLLBACK', 'Visée automatique', 'Skins animés', 'Coop à deux améliorée', 'Corrections et mobile']) assert.ok(main.includes(t), 'carte : ' + t);
     const groups = await c.run("return [...document.querySelectorAll('#newsList .news-group')].map(h => h.textContent);");

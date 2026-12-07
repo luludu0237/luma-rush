@@ -69,8 +69,8 @@ const close = `while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.clic
     for (const id of bosses) {
       await c.run(`const W = LR.Battle.get(), P = LR.Battle.player(); P.inv = 1e9; Object.assign(W, { boss: null, enemies: [], queue: [], phase: 'boss' }); LR.Battle.api.boss(LR.D.byId(LR.D.BOSSES, '${id}')); return 1;`);
       await c.until(`(() => { const b = LR.Battle.get().boss; LR.Battle.player().inv = 1e9; return b && b.id === '${id}' && b.state === 'fight'; })()`, 'boss en combat : ' + id, 15000);
-      const d = await c.run(`const W = LR.Battle.get(), P = LR.Battle.player(), b = W.boss, hp0 = b.hp; const k = setInterval(() => { P.inv = 1e9; P.x = Math.max(60, b.x - 220); P.facing = 1; }, 16);
-        LR.Battle.pressAttack(); await new Promise(r => setTimeout(r, 1500)); LR.Battle.releaseAttack(); clearInterval(k); return Math.round(hp0 - b.hp);`);
+      const d = await c.run(`const W = LR.Battle.get(), P = LR.Battle.player(), b = W.boss, hp0 = b.hp + (b.shield || 0); /* 4.8 : le bouclier du Juge de Fer encaisse aussi les tirs */ const k = setInterval(() => { P.inv = 1e9; P.x = Math.max(60, b.x - 220); P.facing = 1; }, 16);
+        LR.Battle.pressAttack(); await new Promise(r => setTimeout(r, 1500)); LR.Battle.releaseAttack(); clearInterval(k); return Math.round(hp0 - b.hp - (b.shield || 0));`);
       assert.ok(d > 0, `boss ${id} : touché (${d})`);
       if (['omega', 'neant', 'mac'].includes(id)) await c.shot(path.join(SHOTS, `boss-${id}.png`));
       hurt.push(`${id} ${d}`);
