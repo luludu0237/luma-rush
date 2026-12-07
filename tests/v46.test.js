@@ -105,15 +105,20 @@ t('poses de Luckenson : chaque pose articulée tient dans sa grille, pieds au so
   }
   for (const p of H.BODY) assert.equal(H.body(p).w, 36, 'dessins validés : même gabarit');
 });
-t('saut en 7 temps, glissade progressive, Vody et malaise : enchaînement des images sans saut brutal', () => {
+t('saut fluide, glissade progressive, Vody et malaise : enchaînement des images sans saut brutal', () => {
   const names = poses => poses.map(p => frame(p).name);
-  assert.deepEqual(names([{ st: 'jump', squash: -0.3, vy: 700 }, { st: 'jump', squash: -0.12, vy: 650 }, { st: 'jump', squash: 0, vy: 400 }, { st: 'jump', squash: 0, vy: 50 },
+  assert.deepEqual(names([{ st: 'jump', squash: -0.3, vy: 850 }, { st: 'jump', squash: -0.05, vy: 400 }, { st: 'jump', squash: 0, vy: 50 },
     { st: 'fall', vy: -60 }, { st: 'fall', vy: -500 }, { st: 'idle', squash: 0.3 }, { st: 'idle', squash: 0.08 }, { st: 'idle', squash: 0, t: 0 }]),
-  ['crouch', 'takeoff', 'rise', 'apex', 'apex', 'fall', 'land', 'crouch', 'idle0']);
+  ['takeoff', 'rise', 'apex', 'apex', 'fall', 'crouch', 'idle0', 'idle0'], 'jamais accroupi en l’air ; réception brève');
+  // Correction 4.6 : en l'air, inclinaison et étirement suivent la vitesse verticale, sans à-coup (avant : +0,06 → −0,05 d'un coup au sommet).
+  for (let vy = 900; vy > -900; vy -= 15) {
+    const a = frame({ st: vy > 0 ? 'jump' : 'fall', vy }), b = frame({ st: vy - 15 > 0 ? 'jump' : 'fall', vy: vy - 15 });
+    assert.ok(Math.abs(a.rot - b.rot) < 0.005 && Math.abs(a.sx - b.sx) < 0.002 && Math.abs(a.sy - b.sy) < 0.002, 'continu à vy=' + vy);
+  }
   assert.deepEqual(names([{ st: 'slide', slideK: 0.3 }, { st: 'slide', slideK: 1 }, { st: 'run', slideK: 0.3, runT: 0 }, { st: 'run', slideK: 0, runT: 0 }]), ['slideIn', 'slide', 'crouch', 'walk0']);
   assert.deepEqual(names([0, 0.3, 0.7, 1.2].map(u => ({ st: 'idle', act: 'drink', actT: u }))), ['drink0', 'drink1', 'drink2', 'drink3']);
   assert.deepEqual(names([0.2, 1, 2.2, 2.7].map(u => ({ st: 'idle', act: 'sick', actT: u }))), ['sick0', 'sick1', 'sick2', 'idle0']);
-  for (const n of ['crouch', 'takeoff', 'rise', 'apex', 'fall', 'land', 'slide', 'slideIn', 'drink0', 'drink2', 'sick1']) assert.ok(H.body(n).count() > 700, n);
+  for (const n of ['crouch', 'takeoff', 'rise', 'apex', 'fall', 'slide', 'slideIn', 'drink0', 'drink2', 'sick1']) assert.ok(H.body(n).count() > 700, n);
   assert.ok(frame({ st: 'idle', act: 'sick', actT: 1 }).rot > 0.3, 'plié en deux pendant le vomissement');
 });
 
@@ -218,4 +223,23 @@ t('ROOKY en coop : profil borné, l’ami a son propre ROOKY', () => {
   const p = Co.cleanProfile(JSON.parse(JSON.stringify(Co.profile(s, L)))); assert.deepEqual(p.rooky, { r: 2, d: 1 });
   assert.deepEqual(Co.cleanProfile({ rooky: { r: 99, d: -1 } }).rooky, { r: 4, d: 0 });
   const g = withRooky(), ally = g.Bt.addAlly(Object.assign({}, p, { mods: p.stats })); assert.equal(ally.rk.r, 2);
+});
+
+t('ROOKY : chaque attaque a sa charge, son onde et ses arcs sur les ennemis touchés (6 au plus), puis tout s’éteint', () => {
+  const g = withRooky(2, 2), k = g.Bt.rooky(); g.PL.x = 300;
+  const foes = [0, 1, 2, 3, 4, 5, 6, 7].map(i => foe46(30 + i, 330 + i * 8)); g.W.enemies.push(...foes); k.cd = 0;
+  step(g, 0.05); assert.ok(k.castT >= 0 && !k.hits, 'charge visible avant l’onde');
+  step(g, 0.15); assert.ok(k.ringT >= 0, 'onde lancée'); assert.equal(k.hits.length, 6, 'arcs bornés à 6 ennemis');
+  assert.ok(foes.every(e => e.hp < 500), 'tous touchés');
+  step(g, 0.6); assert.equal(k.hits.length, 0, 'arcs éteints'); assert.equal(k.castT, -1); assert.equal(k.ringT, -1);
+  JSON.parse(g.Bt.netState()); // coop : transmissible
+});
+
+t('Vody : chaque canette a sa couleur (5 parfums distincts, en boucle), dessinée dans la main du héros', () => {
+  const g = lk46(), seen = [];
+  for (let i = 0; i < 6; i++) { assert.equal(g.Bt.vody(), true); step(g, 0.7); seen.push(frame({ st: 'idle', act: 'drink', actT: 0.7, flavor: (g.PL.vody.sips - 1) % 5 }).name); step(g, 3.7); g.PL.vody.n = 0; }
+  assert.deepEqual(seen, ['drink2', 'drink2~1', 'drink2~2', 'drink2~3', 'drink2~4', 'drink2'], '1re canette violette, puis un parfum par canette');
+  const arts = [0, 1, 2, 3, 4].map(f => H.body('drink2~' + f).d.join());
+  assert.equal(new Set(arts).size, 5, 'cinq canettes de couleurs différentes'); assert.equal(H.body('drink2~0').d.join(), H.body('drink2').d.join());
+  assert.equal(new Set(g.Bt.VODY_COLS).size, 5);
 });

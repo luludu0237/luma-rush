@@ -208,6 +208,8 @@
     vody: () => { noise(0.12, 0.12, 3800, 'highpass', 0, sfxBus, 7000); for (let i = 0; i < 3; i++) tone('sine', 300 - i * 30, 260 - i * 30, 0.09, 0.05, 0.25 + i * 0.16); },
     sick: () => { tone('sawtooth', 160, 70, 0.6, 0.08); noise(0.5, 0.1, 400, 'lowpass', 0.2, sfxBus, 120); },
     meow: () => { tone('triangle', 620, 900, 0.12, 0.06); tone('triangle', 900, 520, 0.22, 0.06, 0.12); },
+    rookyCharge: () => tone('sawtooth', 220, 880, 0.15, 0.035), // montée électrique avant l'onde
+    rookyZap: () => { noise(0.22, 0.13, 3200, 'bandpass', 0, sfxBus, 1200); tone('square', 1400, 180, 0.12, 0.035); tone('square', 900, 120, 0.1, 0.03, 0.06); }, // crépitement
     rookyWave: () => { tone('sine', 110, 55, 0.4, 0.16); noise(0.35, 0.16, 700, 'lowpass', 0, sfxBus, 80); tone('triangle', 880, 1320, 0.1, 0.04); },
     slash: () => noise(0.12, 0.2, 4000, 'highpass', 0, sfxBus, 1500),
     hit: () => { tone('square', 260, 120, 0.08, 0.08); noise(0.06, 0.12, 2000, 'lowpass'); },
@@ -421,7 +423,7 @@
     if (st === 'dead' || st === 'hurt') { T.name = 'surprise'; return T; }
     if (pose.act === 'drink') {
       const u = (pose.actT || 0) / E.VODY_DRINK;
-      T.name = u < 0.18 ? 'drink0' : u < 0.36 ? 'drink1' : u < 0.82 ? 'drink2' : 'drink3';
+      T.name = (u < 0.18 ? 'drink0' : u < 0.36 ? 'drink1' : u < 0.82 ? 'drink2' : 'drink3') + (pose.flavor ? '~' + pose.flavor : '');
       T.rot = T.name === 'drink2' ? -0.13 : T.name === 'drink3' ? -0.04 : 0; T.sx = T.sy = 1;
       return T;
     }
@@ -433,14 +435,15 @@
       return T;
     }
     if (st === 'slide') { T.name = k < 0.6 ? 'slideIn' : 'slide'; T.sx = T.sy = 1; T.dx = 2 * k; return T; }
-    if (st === 'jump') {
-      if (sq < -0.2) T.name = 'crouch'; else if (sq < -0.08) T.name = 'takeoff'; else T.name = vy > 140 ? 'rise' : 'apex';
-      if (T.name !== 'crouch') { T.rot = 0.06; T.sx = 0.98; T.sy = 1.03; }
+    if (st === 'jump' || st === 'fall') {
+      // En l'air, la posture suit la vitesse verticale sans à-coup : penché en avant en montant, droit au sommet, en arrière en tombant.
+      const u = Math.max(-1, Math.min(1, vy / 750)), e = Math.abs(u);
+      T.name = sq < -0.1 ? 'takeoff' : vy > 150 ? 'rise' : vy > -150 ? 'apex' : 'fall';
+      T.rot = 0.06 * u; T.sx = 1 - 0.02 * e; T.sy = 1 + 0.03 * e;
       return T;
     }
-    if (st === 'fall') { T.name = vy > -140 ? 'apex' : 'fall'; T.rot = -0.05; return T; }
-    if (sq > 0.12) { T.name = 'land'; return T; } // impact
-    if (sq > 0.035 || k > 0.12) { T.name = 'crouch'; return T; } // retour à la position normale (atterrissage ou fin de glissade)
+    // Réception : bref accroupi puis l'écrasement (squash) se résorbe en douceur ; même relevé en fin de glissade.
+    if (sq > 0.14 || k > 0.12) { T.name = 'crouch'; return T; }
     if (st === 'run') { T.name = 'walk' + (Math.floor((pose.runT || 0) * 0.8) % 4); return T; }
     if (st === 'attack') { T.name = 'idle0'; return T; }
     T.name = 'idle' + (Math.floor(t * 2) % 2);

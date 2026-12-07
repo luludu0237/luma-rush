@@ -906,8 +906,12 @@
     const b = mode === 'battle' && !shown && (state === 'play' || state === 'pause') ? Bt.blur() : 0, t = E.clock;
     const key = b ? `blur(${b.toFixed(1)}px) saturate(${(1 + b * 0.12).toFixed(2)}) hue-rotate(${Math.round(Math.sin(t * 0.7) * b * 6)}deg)` : '';
     if (key !== blurKey) { blurKey = key; E.cvs.style.filter = key; E.cvs.style.transform = b ? `rotate(${(Math.sin(t * 1.3) * b * 0.25).toFixed(2)}deg) scale(${(1 + b * 0.008).toFixed(3)})` : ''; }
-    const v = mode === 'battle' && Bt.vodyState(), btn = document.querySelector('.tc-vody');
-    if (btn) { btn.classList.toggle('active', !!(v && v.boost > 0)); btn.style.setProperty('--p', v && v.boost > 0 ? (1 - v.boost / Bt.VODY.boost).toFixed(3) : 0); }
+    const v = mode === 'battle' && Bt.vodyState(), btn = document.querySelector('.tc-vody'), on = !!(v && v.boost > 0);
+    const col = v ? Bt.VODY_COLS[(Math.max(1, v.sips || 0) - 1) % Bt.VODY_COLS.length] : Bt.VODY_COLS[0], left = on ? Math.ceil(v.boost) : 0;
+    if (btn) { btn.classList.toggle('active', on); btn.style.setProperty('--p', on ? (1 - v.boost / Bt.VODY.boost).toFixed(3) : 0); btn.style.setProperty('--vody', col); }
+    // Compte à rebours du boost, à la seconde près, dans la couleur de la dernière canette.
+    const chip = $('hVody'), ck = on ? left + col : '';
+    if (hudCache.vody !== ck) { hudCache.vody = ck; chip.hidden = !on; if (on) { chip.style.setProperty('--vody', col); chip.lastChild.textContent = `VODY ${left} s`; } }
   }
   // ───────────── Commandes ─────────────
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];

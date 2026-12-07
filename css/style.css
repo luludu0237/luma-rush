@@ -368,7 +368,11 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
 .tc-swap { font-size: 20px; border-color: #7df9ff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .tc-swap small, .tc-vody small { font-size: 7.5px; letter-spacing: .08em; margin-top: 2px; }
 .tc-vody { border-color: #b6ff3b; display: flex; flex-direction: column; align-items: center; justify-content: center; --p: 0; }
-.tc-vody.active { background: conic-gradient(rgba(10, 4, 30, .7) calc(var(--p) * 360deg), rgba(182, 255, 59, .45) 0); box-shadow: 0 0 14px rgba(182, 255, 59, .6); }
+.tc-vody.active { background: conic-gradient(rgba(10, 4, 30, .7) calc(var(--p) * 360deg), color-mix(in srgb, var(--vody, #b6ff3b) 45%, transparent) 0); box-shadow: 0 0 14px var(--vody, #b6ff3b); border-color: var(--vody, #b6ff3b); }
+/* Correction 4.6 : compte à rebours du boost de Vody, couleur de la dernière canette */
+.vody-chip { align-self: flex-start; width: fit-content; margin-top: 4px; padding: 3px 12px 3px 8px; border-radius: 99px; background: rgba(8, 3, 26, .8); border: 1px solid var(--vody, #b6ff3b); color: var(--vody, #b6ff3b); font-weight: 900; font-size: 13px; letter-spacing: .06em; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.vody-chip[hidden] { display: none; }
+.vody-chip .vody-can { width: 8px; height: 13px; background: var(--vody, #7b4dff); }
 .vody-can { display: block; width: 11px; height: 18px; border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, #2c0f78, #7b4dff 45%, #4a1fb8); border-top: 2px solid #d9dde3; position: relative; }
 .vody-can::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 3px; background: #b6ff3b; }
 #prepWeapons .chip.second { outline: 2px dashed rgba(125, 249, 255, .6); outline-offset: -3px; }
@@ -931,3 +935,4 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .rooky-art { image-rendering: pixelated; display: block; }
 .rooky-evo { display: flex; gap: 4px; align-items: flex-end; justify-content: center; }
 .rooky-evo .dim { filter: grayscale(1) brightness(.45); opacity: .7; }
+.tc-vody .vody-can { background: var(--vody, #7b4dff); } /* la canette du bouton prend la couleur de la dernière Vody */

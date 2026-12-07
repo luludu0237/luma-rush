@@ -179,7 +179,11 @@
   // 90 % des PV max retirés sans jamais tuer, fin du boost, vision floue 30 s.
   const VODY = { boost: 60, speed: 1.35, stackWindow: 75, cd: 3, sickAt: 4, blurSick: 30 };
   Bt.VODY = VODY;
-  const vodyOf = p => p.vody || (p.vody = { n: 0, boost: 0, drinkT: -1, sickT: -1, blurT: 0, since: 99 });
+  const vodyOf = p => p.vody || (p.vody = { n: 0, boost: 0, drinkT: -1, sickT: -1, blurT: 0, since: 99, sips: 0 });
+  // Parfum de la canette en cours (change à chaque canette) et sa couleur, partagée avec le bouton et le compte à rebours.
+  const VODY_COLS = ['#9b6dff', '#3ef2ff', '#ffb14d', '#ff5d8a', '#7dff8a'];
+  Bt.VODY_COLS = VODY_COLS;
+  const vodyFlavor = v => Math.max(0, (v.sips || 0) - 1) % VODY_COLS.length; // 1re canette : la violette d'origine
   const vodyBusy = p => !!p.vody && (p.vody.drinkT >= 0 || p.vody.sickT >= 0);
   const say = (text, col) => { PL.say = text; PL.sayT = 2.6; PL.sayCol = col || '#b6ff3b'; };
   Bt.vody = function () {
@@ -187,7 +191,7 @@
     if (Bt.mirror || !PL || PL.dead || G.charId !== 'luckenson') return false;
     const v = vodyOf(PL);
     if (v.drinkT >= 0 || v.sickT >= 0 || v.since < VODY.cd) { E.sfx('nope'); return false; }
-    v.drinkT = 0; PL.chg = 0; PL.charging = false; E.sfx('vody'); // « pschitt » de l'ouverture, puis gorgées
+    v.sips = (v.sips || 0) + 1; v.drinkT = 0; PL.chg = 0; PL.charging = false; E.sfx('vody'); // « pschitt » de l'ouverture, puis gorgées
     return true;
   };
   // Renvoie le multiplicateur de vitesse du joueur courant (0 pendant le malaise).
@@ -206,6 +210,9 @@
     if (v.since > VODY.stackWindow && v.drinkT < 0) v.n = 0; // l'effet est retombé : on repart de zéro
     if (v.drinkT >= 0) {
       v.drinkT += dt;
+      const col = VODY_COLS[vodyFlavor(v)];
+      // Pétillement de la canette pendant qu'il boit (bulles qui montent de la bouche).
+      if (v.drinkT > 0.45 && v.drinkT < 1.05 && Math.random() < dt * 22) E.emit(PL.x + PL.facing * 20, E.GY - PL.alt - 62, 1, { c: Math.random() < 0.5 ? col : '#ffffff', sp: 50, life: 0.45, size: 4, ang: -Math.PI / 2, spread: 0.7, g: -60 });
       if (v.drinkT < E.VODY_DRINK) return 0.5; // on marche en buvant
       v.drinkT = -1; v.since = 0; v.n++;
       if (v.n >= VODY.sickAt) {
@@ -215,8 +222,10 @@
         return 0;
       }
       v.boost = VODY.boost; E.sfx('power');
-      if (v.n === 1) E.floatText('VODY ! VITESSE +35 %', PL.x, E.GY - PL.alt - 80, '#b6ff3b', 16); // ensuite, la bulle d'avertissement parle
-      else say('Doucement sur la Vody…', v.n >= 3 ? '#ff8a5c' : '#b6ff3b');
+      // Fin de la canette : impulsion de sa couleur autour du héros et durée affichée (au-dessus de la bulle d'avertissement).
+      E.emit(PL.x, E.GY - PL.alt - 30, 1, { c: col, life: 0.4, size: 70, kind: 2 });
+      E.floatText(v.n === 1 ? 'VODY ! VITESSE +35 % · 60 s' : 'VODY · 60 s', PL.x, E.GY - PL.alt - 140, col, 16);
+      if (v.n >= 2) say('Doucement sur la Vody…', v.n >= 3 ? '#ff8a5c' : '#b6ff3b');
     }
     if (v.boost > 0 && Math.abs(PL.vx) > 60 && Math.random() < dt * 25) E.emit(PL.x - PL.facing * 12, E.GY - PL.alt - 22, 1, { c: '#b6ff3b', sp: 80, life: 0.3, size: 5, ang: PL.facing > 0 ? Math.PI : 0, spread: 0.4 });
     return v.boost > 0 ? VODY.speed : 1;
@@ -490,6 +499,7 @@
     else k.facing = PL.facing;
     k.alt += (PL.alt - k.alt) * Math.min(1, dt * 8); // il saute sur la même plateforme que son joueur
     if (k.ringT >= 0 && (k.ringT += dt) > 0.55) k.ringT = -1;
+    if (k.hits) { for (const h of k.hits) h.t += dt; k.hits = k.hits.filter(h => h.t < 0.4); } // arcs électriques sur les ennemis touchés
     if (k.castT >= 0) {
       const was = k.castT; k.castT += dt;
       if (was < 0.15 && k.castT >= 0.15) rookyWave(k);
@@ -498,7 +508,7 @@
     }
     if (k.cd > 0) { k.cd -= dt; return; }
     const cx = PL.x, ca = PL.alt + 24, near = W.enemies.some(e => !e.dead && Math.hypot(e.x - cx, e.alt - ca) < k.radius) || (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - cx) < k.radius + 40);
-    if (near) { k.castT = 0; E.sfx('meow'); }
+    if (near) { k.castT = 0; E.sfx('meow'); E.sfx('rookyCharge'); }
   }
   function rookyWave(k) {
     k.cd = D.ROOKY.cd; k.ringT = 0;
@@ -508,12 +518,52 @@
       const dist = Math.hypot(e.x - cx, e.alt - ca); if (dist >= k.radius) continue;
       const dir = Math.sign(e.x - cx) || 1;
       hurtEnemy(e, k.dmg * dmgMul(), dir);
+      rookyHit(k, e.id, e.x, E.GY - e.alt - (e.def.fly ? 0 : e.h / 2));
       if (!e.def.boss) { e.push = (e.push || 0) + dir * k.push * (1 - dist / k.radius * 0.5); e.stunT = Math.max(e.stunT || 0, 0.4); }
     }
-    if (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - cx) < k.radius + 40) hitBoss(k.dmg * dmgMul());
-    E.sfx('rookyWave'); E.shake(3, 0.15);
+    if (W.boss && W.boss.state === 'fight' && Math.abs(W.boss.x - cx) < k.radius + 40) { hitBoss(k.dmg * dmgMul()); const c = B.center(W.boss); rookyHit(k, 'boss', c.x, E.GY - c.a); }
+    E.sfx('rookyWave'); E.sfx('rookyZap'); E.shake(3, 0.15);
     E.emit(cx, E.GY - ca, 1, { c: k.stage >= 2 ? '#7df9ff' : '#ffb15c', life: 0.4, size: k.radius * 2, kind: 2 });
     if (LR.VFX && LR.VFX.level() > 0) E.emit(cx, E.GY - ca, 16, { c: k.stage >= 3 ? '#ffd34d' : '#ffd29a', sp: k.radius * 2.4, life: 0.4, size: 6, kind: 1 });
+  }
+  // Impact sur un ennemi : éclair, étincelles, et arcs électriques qui l'enveloppent 0,4 s (6 au plus : lisible et léger sur mobile).
+  const rookyCol = k => (D.ROOKY.stage(k.r, k.d) >= 2 ? '#7df9ff' : '#ffd34d');
+  function rookyHit(k, id, x, y) {
+    k.hits = k.hits || [];
+    if (k.hits.length < 6) k.hits.push({ id, t: 0 });
+    E.emit(x, y, 1, { c: '#ffffff', life: 0.12, size: 26, kind: 2 });
+    if (LR.VFX && LR.VFX.level() > 0) E.emit(x, y, LR.VFX.level() === 2 ? 7 : 3, { c: rookyCol(k), sp: 260, life: 0.3, size: 5, kind: 1 });
+  }
+  // Trait brisé qui change à chaque image : l'électricité « vibre » sans rien garder en mémoire.
+  function zigzag(g, x0, y0, x1, y1, n, amp) {
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L; // écart perpendiculaire au trait
+    g.beginPath(); g.moveTo(x0, y0);
+    for (let i = 1; i < n; i++) { const u = i / n, j = (Math.random() - 0.5) * 2 * amp; g.lineTo(x0 + (x1 - x0) * u + nx * j, y0 + (y1 - y0) * u + ny * j); }
+    g.lineTo(x1, y1); g.stroke();
+  }
+  function drawRookyFx(g, k) {
+    const col = rookyCol(k);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    // Charge (avant l'onde) : étincelles qui tournent autour de ROOKY et halo qui grossit.
+    if (k.castT >= 0 && k.castT < 0.15) {
+      const u = k.castT / 0.15, cy = E.GY - k.alt - 18;
+      glowAt(g, col, k.x, cy, 14 + 22 * u, 0.5 + 0.4 * u);
+      g.strokeStyle = col; g.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { const a = E.clock * 18 + i * 2.1, r = 22 - 8 * u; zigzag(g, k.x + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7, k.x + Math.cos(a + 0.9) * r, cy + Math.sin(a + 0.9) * r * 0.7, 3, 3); }
+    }
+    // Arcs sur chaque ennemi touché, qui s'éteignent en 0,4 s.
+    for (const h of k.hits || []) {
+      const e = h.id === 'boss' ? W.boss && Object.assign({}, B.center(W.boss), { w: 60 }) : W.enemies.find(o => o.id === h.id);
+      if (!e) continue;
+      const x = e.x, y = h.id === 'boss' ? E.GY - e.a : E.GY - e.alt - (e.def.fly ? 0 : e.h / 2), r = Math.max(18, (e.w || 30) * 0.8), a = Math.min(1, (0.4 - h.t) / 0.2); // pleine intensité, puis fondu
+      g.globalAlpha = a; glowAt(g, col, x, y, r * 1.6, 0.45);
+      // Chaque arc : halo coloré épais puis cœur blanc (lisible sur tous les décors, sans flou coûteux sur mobile).
+      for (let i = 0; i < 3; i++) {
+        const t0 = Math.random() * 6.28, t1 = t0 + 1.4 + Math.random() * 1.4, x0 = x + Math.cos(t0) * r, y0 = y + Math.sin(t0) * r, x1 = x + Math.cos(t1) * r, y1 = y + Math.sin(t1) * r;
+        g.strokeStyle = col; g.lineWidth = 5; zigzag(g, x0, y0, x1, y1, 5, 6); g.strokeStyle = '#ffffff'; g.lineWidth = 1.8; zigzag(g, x0, y0, x1, y1, 5, 3);
+      }
+    }
+    g.restore();
   }
   // Dessin : l'image de son stade, la marche, l'assise au calme et l'anneau de l'onde (qui s'élargit jusqu'à sa portée).
   function drawRooky(g, k, clock) {
@@ -523,15 +573,20 @@
       const u = k.ringT / 0.55, R = k.radius * (0.25 + 0.75 * Math.sqrt(u)), cy = E.GY - PL.alt - 24;
       g.save(); g.globalAlpha = 1 - u; g.strokeStyle = st >= 2 ? '#7df9ff' : '#ffb15c'; g.lineWidth = 6 * (1 - u) + 2;
       g.beginPath(); g.ellipse(PL.x, cy, R, R * 0.8, 0, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(PL.x, cy, R * 0.82, R * 0.66, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+      // Anneau électrique brisé par-dessus l'onde (16 segments, redessinés à chaque image).
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath();
+      for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2, j = i % 16 ? 1 + (Math.random() - 0.5) * 0.14 : 1; g.lineTo(PL.x + Math.cos(a) * R * 0.86 * j, cy + Math.sin(a) * R * 0.69 * j); }
+      g.stroke(); g.restore();
     }
     const pose = k.castT >= 0 ? 'cast' : k.moving ? 'walk' + (Math.floor(k.walkT) % 4) : 'sit';
     const img = LR.Pixel.image('rooky:' + pose + st, () => LR.Rooky.side(pose, st));
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(k.x, E.GY + 2, 14 * sc, 3, 0, 0, Math.PI * 2); g.fill();
     if (st >= 3) glowAt(g, '#ffd34d', k.x, y - 18, 30, 0.35); else if (st >= 2) glowAt(g, '#7df9ff', k.x, y - 16, 24, 0.25);
-    const ready = k.cd <= 0 && k.castT < 0, bob = pose === 'sit' ? Math.sin(clock * 2) * 0.4 : 0;
+    // Attaque lisible : ROOKY se ramasse pendant la charge puis bondit au moment de l'onde.
+    const ready = k.cd <= 0 && k.castT < 0, bob = pose === 'sit' ? Math.sin(clock * 2) * 0.4 : k.castT >= 0.15 ? -Math.sin(Math.min(1, (k.castT - 0.15) / 0.35) * Math.PI) * 10 : k.castT >= 0 ? 2 : 0;
     LR.Pixel.draw(g, img, k.x, y + 2 + bob, 0.8 * sc, { flip: k.facing < 0 });
     if (ready && st >= 1) glowAt(g, st >= 2 ? '#7df9ff' : '#ffd34d', k.x + k.facing * 14 * sc, y - 30 * sc, 8, 0.6 + Math.sin(clock * 6) * 0.2); // prêt : son médaillon brille
+    drawRookyFx(g, k);
   }
   // ───────────── 4.6 : Comète du Créateur — sceau, nova et éclats chercheurs ─────────────
   const COMET = { nova: 0.5, shard: 0.25, radius: 72, shardSpeed: 620 };
@@ -1620,7 +1675,7 @@
     const moving = Math.abs(PL.vx) > 40;
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.dashT > 0 || (PL.slideK || 0) > 0.45 ? 'slide' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
     const pose = { st, slideK: PL.slideK || 0, t: st === 'attack' ? 0.32 - PL.atkT : st === 'dead' ? PL.deadT : clock, runT: PL.runT, vy: PL.vy, squash: PL.squash, spin: PL.spin, facing: PL.facing, alpha: PL.inv > 0 && !PL.dead && Math.floor(clock * 18) % 2 ? 0.4 : 1, blink: false, ant: 0.35 };
-    const vd = PL.vody; if (vd && !PL.dead) { if (vd.drinkT >= 0) { pose.act = 'drink'; pose.actT = vd.drinkT; } else if (vd.sickT >= 0) { pose.act = 'sick'; pose.actT = vd.sickT; } }
+    const vd = PL.vody; if (vd && !PL.dead) { if (vd.drinkT >= 0) { pose.act = 'drink'; pose.actT = vd.drinkT; pose.flavor = vodyFlavor(vd); } else if (vd.sickT >= 0) { pose.act = 'sick'; pose.actT = vd.sickT; } }
     // Aventure : le héros validé (Luckenson) à la place du coursier, qui lui prête ses capacités.
     const hero = W.director && W.director.hero && LR.Hero, jetId = hero ? 'luckenson' : G.charId;
     if (PL.jet > 0 && LR.VFX && !PL.dead) LR.VFX.drawJetpack(g, jetId, PL.x, y, PL.facing, clock, Math.min(1, 0.6 + Math.max(0, PL.vy) / 500)); // jetpack dans le dos

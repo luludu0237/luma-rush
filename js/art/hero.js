@@ -26,6 +26,8 @@
   // 4.6 : poses animées (RIG) construites avec exactement le même buste, la même tête et les mêmes jambes,
   // seulement articulés autrement : saut en 6 temps, glissade, canette de Vody, malaise.
   const CAN = { body: '#4a1fb8', bodyL: '#7b4dff', top: '#d9dde3', stripe: '#b6ff3b', ink: '#0a0708' };
+  // Correction 4.6 : la Vody change de parfum à chaque canette (couleur du corps, reflet, bande). Index 0 = la violette d'origine.
+  const FLAVORS = [['#4a1fb8', '#7b4dff', '#b6ff3b'], ['#0e8fb3', '#3ef2ff', '#ffe14d'], ['#d9621f', '#ffb14d', '#ff4f9a'], ['#c2185b', '#ff5d8a', '#7df9ff'], ['#2e9e3e', '#7dff8a', '#fff6b0']];
   const SICK = '#5f5a36', SICKD = '#454127'; // teint verdâtre du malaise
 
   function leg(g, hx, hy, kx, ky, fx, fy, col) {
@@ -34,7 +36,8 @@
     g.rect(fx - 2, fy, 6, 3, C.shoe).rect(fx - 2, fy + 2, 7, 1, C.shoeD);
   }
   // Canette de Vody : violet profond, bande vert acide, couvercle argent (design original).
-  function can(g, x, y, tilt) {
+  function can(g, x, y, tilt, f = 0) {
+    const [body, bodyL, stripe] = FLAVORS[f % FLAVORS.length], CAN = { body, bodyL, stripe, top: '#d9dde3' };
     if (tilt) { g.line(x - 2, y + 2, x + 2, y - 2, CAN.body, 3.2, 3.2).line(x - 1, y + 1, x + 1, y - 1, CAN.stripe).set(x + 3, y - 3, CAN.top).set(x + 2, y - 3, CAN.top); return; }
     g.rect(x - 1, y - 3, 3, 6, CAN.body).rect(x - 1, y - 4, 3, 1, CAN.top).set(x - 1, y - 2, CAN.bodyL).set(x, y, CAN.stripe).set(x + 1, y, CAN.stripe);
   }
@@ -72,11 +75,12 @@
     for (const [x0, y0, x1, y1] of [[17, 1, 25, 5], [15, 0, 21, -2], [12, 0, 10, -2], [11, 2, 4, 3], [11, 3, 4, 9], [11, 5, 6, 14], [12, 6, 9, 17], [13, 7, 12, 16], [19, 2, 22, 7], [10, 1, 5, -1]]) lock(g, x0, y0 + breath, x1, y1 + breath, 1.9);
     for (const [px, py] of [[13, 1], [16, 3], [11, 4], [18, 1], [9, 8]]) g.set(px, py + breath, C.hairL);
     if (o.ill) { g.paint(C.skin, SICK, (px, py) => py < 16 + breath); g.paint(C.skinD, SICKD, (px, py) => py < 16 + breath); } // visage seulement
-    if (o.can) can(g, o.can[0], o.can[1], o.can[2]);
+    if (o.can) can(g, o.can[0], o.can[1], o.can[2], o.flavor);
   }
 
   function body(pose) {
-    if (RIG[pose]) return rigged(pose);
+    const [base, fl] = pose.split('~'); // « drink2~3 » : pose drink2 avec la canette du parfum 3
+    if (RIG[base]) return rigged(base, +fl || 0);
     const g = P.make(36, 58, 2, 3);
     const walk = pose.startsWith('walk') ? +pose.slice(4) : -1, breath = pose === 'idle1' ? 1 : 0, shock = pose === 'surprise';
     const stride = [[6, -5], [2, -1], [-5, 6], [-1, 2]][walk] || (shock ? [-4, 4] : [-1, 2]);
@@ -97,7 +101,6 @@
   const Y = 15;
   const RIG = {
     crouch: { d: 4, legs: [[16, 43, 11, 50], [23, 42, 19, 50]], arm: [[13, Y + 3], [17, Y + 8], [20, Y + 11]] }, // préparation, relevé de glissade
-    land: { d: 7, legs: [[17, 46, 10, 50], [25, 45, 20, 50]], arm: [[13, Y + 3], [18, Y + 7], [23, Y + 6]] }, // atterrissage amorti
     takeoff: { d: -1, legs: [[11, 41, 6, 48], [23, 38, 21, 45]], arm: [[13, Y + 3], [18, Y - 1], [21, Y - 5]] }, // impulsion
     rise: { d: 0, legs: [[19, 38, 14, 44], [24, 37, 20, 44]], arm: [[13, Y + 3], [17, Y + 7], [21, Y + 5]] }, // décollage, genoux repliés
     apex: { d: 0, legs: [[17, 40, 13, 47], [22, 40, 20, 48]], arm: [[13, Y + 3], [9, Y + 7], [6, Y + 4]] }, // phase aérienne
@@ -116,11 +119,11 @@
     sick2: { d: 2, legs: [[14, 43, 11, 50], [20, 43, 20, 50]], arm: [[13, Y + 3], [19, Y + 7], [21, Y - 1]], ill: true },
   };
   // Grille un peu plus large (jambe tendue en glissade), centrée au même endroit que les poses validées.
-  function rigged(pose) {
+  function rigged(pose, flavor = 0) {
     const r = RIG[pose], g = P.make(42, 58, 5, 3), U = P.make(42, 58, 5, 3), d = r.d, ux = r.x || 0;
     leg(g, 13 + ux, 34 + d, r.legs[0][0], r.legs[0][1], r.legs[0][2], r.legs[0][3], C.pantD);
     leg(g, 17 + ux, 34 + d, r.legs[1][0], r.legs[1][1], r.legs[1][2], r.legs[1][3], C.pant);
-    upper(U, { y: Y, arm: r.arm, mouth: r.mouth, ill: r.ill, can: r.can });
+    upper(U, { y: Y, arm: r.arm, mouth: r.mouth, ill: r.ill, can: r.can, flavor });
     g.blit(U, ux - 5, d - 3);
     return g.outline(C.ink);
   }
@@ -191,7 +194,7 @@
     return g.outline(C.ink);
   }
 
-  const api = { body, seated, portrait, colors: C, CAN, RIG_POSES, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
+  const api = { body, seated, portrait, colors: C, CAN, FLAVORS, RIG_POSES, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.LR = root.LR || {}).Hero = api;
 })(typeof window !== 'undefined' ? window : globalThis);

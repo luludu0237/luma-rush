@@ -64,13 +64,22 @@ let xp45 = 0; for (let l = 1; l < 45; l++) xp45 += L.xpNeed(l);
       const w0 = await c.run('return LR.Battle.get().weapon.id;'); await tapSel('#touchBattle .tc-swap'); await sleep(450);
       const w1 = await c.run('return LR.Battle.get().weapon.id;'); assert.notEqual(w0, w1, 'arme changée'); step(`${w}x${h} : 4 compétences, ⇄ et Vody visibles, sans chevauchement ; ⇄ : ${w0} → ${w1}`);
       // ROOKY : ennemi proche → onde
-      await c.run(`const P = LR.Battle.player(), e = LR.Battle.spawnForTest('ronceux', P.x + 90); Object.assign(e, { born: 0, inside: true, hp: 1e6, maxHp: 1e6, speed: 0, rollT: 999 }); window.__f = e; LR.Battle.rooky().cd = 0; return 1;`);
+      await c.run(`const P = LR.Battle.player(), e = LR.Battle.spawnForTest('ronceux', P.x + 90); Object.assign(e, { born: 0, inside: true, hp: 1e6, maxHp: 1e6, speed: 0, rollT: 999 }); window.__f = e; LR.Battle.rooky().cd = 0;
+        window.__sfx = []; if (!LR.E.sfx.__rec) { const f = LR.E.sfx; LR.E.sfx = (n, a) => { window.__sfx.push(n); return f(n, a); }; LR.E.sfx.__rec = 1; } return 1;`);
       await sleep(250); await c.shot(path.join(SHOTS, `rooky-onde-${w}x${h}.png`)); await sleep(400);
       const wave = await c.run('return { lost: 1e6 - window.__f.hp, cd: LR.Battle.rooky().cd, stage: LR.Battle.rooky().stage };');
-      assert.ok(wave.lost > 0 && wave.cd > 5, JSON.stringify(wave)); step(`${w}x${h} : ROOKY (stade ${wave.stage}) suit et frappe d’une onde (${wave.lost.toFixed(0)} dégâts)`);
+      assert.ok(wave.lost > 0 && wave.cd > 5, JSON.stringify(wave));
+      const snd = await c.run('return window.__sfx;'); for (const n of ['meow', 'rookyCharge', 'rookyWave', 'rookyZap']) assert.ok(snd.includes(n), `son ${n} (${snd})`); step(`${w}x${h} : ROOKY (stade ${wave.stage}) suit et frappe d’une onde (${wave.lost.toFixed(0)} dégâts)`);
       // Vody : deux canettes → écran flou, dialogue
       await tapSel('#touchBattle .tc-vody'); await sleep(500); await c.shot(path.join(SHOTS, `vody-boit-${w}x${h}.png`)); await sleep(1100);
-      await c.run('const v = LR.Battle.vodyState(); v.since = 3.5; return 1;'); await tapSel('#touchBattle .tc-vody'); await sleep(1600);
+      // Compte à rebours visible et qui descend en temps réel, couleur de la 1re canette.
+      const chip = () => c.run("const n = document.getElementById('hVody'); return { hidden: n.hidden, text: n.textContent, col: n.style.getPropertyValue('--vody') };");
+      const c1 = await chip(); await sleep(1100); const c1b = await chip();
+      assert.ok(!c1.hidden && /^VODY \d+ s$/.test(c1.text), JSON.stringify(c1)); assert.ok(+c1b.text.match(/\d+/)[0] < +c1.text.match(/\d+/)[0], 'le compte à rebours descend');
+      await c.run('const v = LR.Battle.vodyState(); v.since = 3.5; return 1;'); await tapSel('#touchBattle .tc-vody'); await sleep(600);
+      await c.shot(path.join(SHOTS, `vody-2e-canette-${w}x${h}.png`)); await sleep(1000);
+      const c2 = await chip(); assert.ok(c2.col && c2.col !== c1.col, `nouvelle couleur à la 2e canette (${c1.col} → ${c2.col})`); assert.match(c2.text, /^VODY (59|60) s$/, 'durée remise à 60 s');
+      step(`${w}x${h} : compte à rebours ${c1.text} → ${c1b.text}, couleur ${c1.col} → ${c2.col} (${c2.text})`);
       const blur = await c.run("return { f: document.getElementById('game').style.filter, say: LR.Battle.player().say, boost: LR.Battle.vodyState().boost };");
       assert.match(blur.f, /blur\(/); assert.equal(blur.say, 'Doucement sur la Vody…'); assert.ok(blur.boost > 55);
       await c.shot(path.join(SHOTS, `vody-flou-${w}x${h}.png`)); step(`${w}x${h} : Vody ×2 → boost ${blur.boost.toFixed(0)} s, « ${blur.say} », écran ${blur.f.split(' ')[0]}`);
