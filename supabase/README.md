@@ -7,7 +7,7 @@
 
 Ces deux valeurs sont publiques. **Ne jamais** copier la clé `secret` / `service_role` ni le mot de passe de la base : le jeu refuse une clé secrète, et un test échoue si elle est dans `js/config.js`.
 
-Une partie de plus de 2 heures n'est pas classée.
+Une partie de plus de 2 heures n'est pas classée (8 h en BATTLE après la migration `20261201000200_battle_parties_longues.sql`).
 
 ## Sécurité
 - Tables dans le schéma `luma`, non exposé par l'API : RLS activé, aucune politique ni droit direct.
@@ -43,9 +43,10 @@ Rien n’est appliqué en ligne pour l’instant : tant que ces étapes ne sont 
 
 # Mise à jour 4.8 — migrations à appliquer (seulement avec ton accord, une par une)
 Toutes sont **additives** : elles n'effacent ni ne modifient aucun score, profil ou sauvegarde. Chacune se colle entière dans
-**SQL Editor**, puis **Run**, une seule fois. Un script envoyé d'un bloc s'exécute en une seule transaction : en cas d'erreur, rien
-n'est appliqué. Prérequis pour toutes : `20261126000000_classement_prive.sql` (déjà en production). Ordre indifférent entre elles
-(vérifié sur une base locale dans deux ordres différents : `bash supabase/tests/run.sh`).
+**SQL Editor**, puis **Run**, une seule fois. En cas d'erreur pendant un script, ne pas le relancer : exécuter `verifications/avant-4.8.sql` et
+`verifications/apres-4.8.sql` pour voir ce qui est en place, puis, si besoin, le script de `retour-arriere/` correspondant. Prérequis pour toutes : `20261126000000_classement_prive.sql` (déjà en production). Ordre indifférent entre elles
+(vérifié sur une base locale dans trois ordres différents, plus une répétition complète avec retour arrière : `bash supabase/tests/run.sh`).
+Procédure complète (sauvegarde, vérifications, retour arrière, publication) : `PRODUCTION-4.8.md`.
 
 | Ordre conseillé | Fichier | Ajoute | Vérification après Run (lecture seule) |
 |---|---|---|---|

@@ -34,9 +34,10 @@
 ## Coûts
 - Supabase : offre gratuite actuelle suffisante (quelques requêtes par partie, uniquement pour se connecter).
 - STUN Cloudflare : gratuit et illimité.
-- TURN Cloudflare : **1 000 Go gratuits par mois**, puis 0,05 $ par Go (source : developers.cloudflare.com/realtime/turn).
-  Estimation non mesurée : une partie relayée consommerait de l'ordre de 50 à 100 Mo par heure ; le gratuit couvrirait alors
-  environ 10 000 heures relayées par mois (à vérifier lors de l'essai réel).
+- TURN Cloudflare : 0,05 $ par Go envoyé par Cloudflare au joueur (page developers.cloudflare.com/realtime/turn, relue le 07/12/2026).
+  Cette page n'indique plus de quota gratuit mensuel (gratuit seulement avec leur SFU, que le jeu n'utilise pas) : à confirmer à la création du compte.
+  Estimation non mesurée : une partie relayée consommerait de l'ordre de 50 à 100 Mo par heure ; soit environ 0,003 à 0,005 $ (moins d’un centime) par heure de partie
+  relayée (seulement les parties où la liaison directe échoue, à mesurer lors de l'essai réel).
 - Aucun abonnement souscrit, rien de déployé.
 
 ## Sécurité
