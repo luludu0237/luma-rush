@@ -69,6 +69,9 @@ let xp45 = 0; for (let l = 1; l < 45; l++) xp45 += L.xpNeed(l);
       await sleep(250); await c.shot(path.join(SHOTS, `rooky-onde-${w}x${h}.png`)); await sleep(400);
       const wave = await c.run('return { lost: 1e6 - window.__f.hp, cd: LR.Battle.rooky().cd, stage: LR.Battle.rooky().stage };');
       assert.ok(wave.lost > 0 && wave.cd > 5, JSON.stringify(wave));
+      const rk = await c.run("const n = document.getElementById('hRooky'); return { hidden: n.hidden, text: n.textContent };");
+      assert.ok(!rk.hidden && /^ROOKY (\d+ s|PRÊT|⚡ ONDE !)$/.test(rk.text), `${w}x${h} : compte à rebours ROOKY visible (${rk.text})`);
+      const rkLeft = await c.run('return LR.Battle.rookyTimer().left;'); assert.ok(rk.text.includes('ONDE') || Math.abs(Math.ceil(rkLeft) - +(rk.text.match(/\d+/) || [0])[0]) <= 1, 'compteur = vrai délai');
       const snd = await c.run('return window.__sfx;'); for (const n of ['meow', 'rookyCharge', 'rookyWave', 'rookyZap']) assert.ok(snd.includes(n), `son ${n} (${snd})`); step(`${w}x${h} : ROOKY (stade ${wave.stage}) suit et frappe d’une onde (${wave.lost.toFixed(0)} dégâts)`);
       // Vody : deux canettes → écran flou, dialogue
       await tapSel('#touchBattle .tc-vody'); await sleep(500); await c.shot(path.join(SHOTS, `vody-boit-${w}x${h}.png`)); await sleep(1100);
@@ -82,7 +85,15 @@ let xp45 = 0; for (let l = 1; l < 45; l++) xp45 += L.xpNeed(l);
       step(`${w}x${h} : compte à rebours ${c1.text} → ${c1b.text}, couleur ${c1.col} → ${c2.col} (${c2.text})`);
       const blur = await c.run("return { f: document.getElementById('game').style.filter, say: LR.Battle.player().say, boost: LR.Battle.vodyState().boost };");
       assert.match(blur.f, /blur\(/); assert.equal(blur.say, 'Doucement sur la Vody…'); assert.ok(blur.boost > 55);
-      await c.shot(path.join(SHOTS, `vody-flou-${w}x${h}.png`)); step(`${w}x${h} : Vody ×2 → boost ${blur.boost.toFixed(0)} s, « ${blur.say} », écran ${blur.f.split(' ')[0]}`);
+      await c.shot(path.join(SHOTS, `vody-flou-${w}x${h}.png`));
+      // 4.7 : à la 4e canette, l'écran redevient net pendant le vomissement, puis le flou revient.
+      for (let i = 0; i < 2; i++) { await c.run('const v = LR.Battle.vodyState(); v.since = 3.5; return 1;'); await tapSel('#touchBattle .tc-vody'); await sleep(1450); }
+      await c.until('LR.Battle.vodyState().sickT > 0.5', 'malaise en cours');
+      const sick = await c.run("const v = LR.Battle.vodyState(); return { sick: v.sickT, f: document.getElementById('game').style.filter, say: LR.Battle.player().say };");
+      assert.ok(sick.sick >= 0 && sick.f === '' && sick.say === 'Oups… ça remonte !', JSON.stringify(sick));
+      await c.shot(path.join(SHOTS, `vomit-${w}x${h}.png`)); await sleep(2700);
+      const after = await c.run("return { sick: LR.Battle.vodyState().sickT, f: document.getElementById('game').style.filter };");
+      assert.ok(after.sick === -1 && /blur\(/.test(after.f), JSON.stringify(after)); step(`${w}x${h} : vomissement net (« ${sick.say} »), puis flou revenu`); step(`${w}x${h} : Vody ×2 → boost ${blur.boost.toFixed(0)} s, « ${blur.say} », écran ${blur.f.split(' ')[0]}`);
       await c.run("clearInterval(window.__keep); document.getElementById('resMenuBtn').click(); return 1;"); await sleep(500);
       assert.equal(await c.run("return document.getElementById('game').style.filter;"), '', 'flou retiré en quittant');
     }
