@@ -936,3 +936,15 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .rooky-evo { display: flex; gap: 4px; align-items: flex-end; justify-content: center; }
 .rooky-evo .dim { filter: grayscale(1) brightness(.45); opacity: .7; }
 .tc-vody .vody-can { background: var(--vody, #7b4dff); } /* la canette du bouton prend la couleur de la dernière Vody */
+/* 4.7 : compte à rebours de ROOKY, sous celui de la Vody ; pulsation quand son onde part */
+.rooky-chip { align-self: flex-start; width: fit-content; margin-top: 4px; padding: 2px 12px 2px 4px; border-radius: 99px; background: rgba(8, 3, 26, .8); border: 1px solid #ffb15c; color: #ffd29a; font-weight: 900; font-size: 13px; letter-spacing: .06em; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.rooky-chip[hidden] { display: none; }
+.rooky-chip i { width: 20px; height: 20px; border-radius: 50%; overflow: hidden; background: #2a1a10; display: block; }
+.rooky-chip i canvas { width: 20px; height: 20px; display: block; image-rendering: pixelated; }
+.rooky-chip.neon { border-color: #7df9ff; color: #bff9ff; }
+.rooky-chip.ready { box-shadow: 0 0 10px rgba(255, 177, 92, .55); }
+.rooky-chip.neon.ready { box-shadow: 0 0 10px rgba(125, 249, 255, .55); }
+.rooky-chip.fire { animation: rookyFire .5s ease-out; background: #ffb15c; color: #1a0e08; }
+.rooky-chip.neon.fire { background: #7df9ff; }
+@keyframes rookyFire { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .rooky-chip.fire { animation: none; } }

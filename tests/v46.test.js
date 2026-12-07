@@ -117,9 +117,9 @@ t('saut fluide, glissade progressive, Vody et malaise : enchaînement des images
   }
   assert.deepEqual(names([{ st: 'slide', slideK: 0.3 }, { st: 'slide', slideK: 1 }, { st: 'run', slideK: 0.3, runT: 0 }, { st: 'run', slideK: 0, runT: 0 }]), ['slideIn', 'slide', 'crouch', 'walk0']);
   assert.deepEqual(names([0, 0.3, 0.7, 1.2].map(u => ({ st: 'idle', act: 'drink', actT: u }))), ['drink0', 'drink1', 'drink2', 'drink3']);
-  assert.deepEqual(names([0.2, 1, 2.2, 2.7].map(u => ({ st: 'idle', act: 'sick', actT: u }))), ['sick0', 'sick1', 'sick2', 'idle0']);
+  assert.deepEqual(names([0.2, 0.6, 0.86, 2.3, 2.75].map(u => ({ st: 'idle', act: 'sick', actT: u }))), ['sick0', 'sick1', 'sick3', 'sick2', 'idle0']);
   for (const n of ['crouch', 'takeoff', 'rise', 'apex', 'fall', 'slide', 'slideIn', 'drink0', 'drink2', 'sick1']) assert.ok(H.body(n).count() > 700, n);
-  assert.ok(frame({ st: 'idle', act: 'sick', actT: 1 }).rot > 0.3, 'plié en deux pendant le vomissement');
+  assert.ok(Math.max(...[0.7, 0.75, 0.8, 0.85].map(u => frame({ st: 'idle', act: 'sick', actT: u }).rot)) > 0.45, 'plié en deux pendant le vomissement');
 });
 
 // ───────────── Canette de Vody ─────────────
@@ -146,7 +146,7 @@ t('Vody répétée : flou progressif et avertissements, puis malaise : −90 % d
   assert.equal(g.PL.vody.boost, 0, 'boost terminé'); assert.equal(g.Bt.vody(), false, 'pas de canette pendant le malaise');
   g.Bt.input.right = true; const x0 = g.PL.x; step(g, 1); assert.equal(g.PL.x, x0, 'immobile pendant le malaise');
   step(g, 2); assert.equal(g.PL.say, 'Je te l’avais dit !'); assert.ok(g.Bt.blur() > 0);
-  step(g, 28); assert.equal(g.Bt.blur(), 0, 'vision nette après 30 s');
+  step(g, 30); assert.equal(g.Bt.blur(), 0, 'vision nette 30 s après l’animation');
   const h = lk46(); h.PL.hp = 2; for (let i = 0; i < 4; i++) { h.Bt.vody(); step(h, 4.5); } assert.equal(h.PL.hp, 1, 'même à 2 PV : survit avec 1 PV');
 });
 t('Vody : l’effet retombé (75 s), le compteur repart de zéro ; l’ami Luckenson boit en coop', () => {
@@ -242,4 +242,39 @@ t('Vody : chaque canette a sa couleur (5 parfums distincts, en boucle), dessiné
   const arts = [0, 1, 2, 3, 4].map(f => H.body('drink2~' + f).d.join());
   assert.equal(new Set(arts).size, 5, 'cinq canettes de couleurs différentes'); assert.equal(H.body('drink2~0').d.join(), H.body('drink2').d.join());
   assert.equal(new Set(g.Bt.VODY_COLS).size, 5);
+});
+
+// ───────────── 4.7 : vomissement lisible ─────────────
+t('4.7 · vomissement : écran net pendant l’animation (fondu), 3 haut-le-cœur avec jets, flaque, réplique, puis flou habituel en fondu', () => {
+  const g = lk46(), sfx = []; g.LR.E.SICK_HEAVES = { start: 0.5, n: 3, len: 0.52, peak: 0.45 }; g.LR.E.sfx = n => sfx.push(n);
+  for (let i = 0; i < 3; i++) { drink(g); step(g, 3.1); }
+  const before = g.Bt.blur(); assert.ok(before > 2, 'flou fort avant le malaise');
+  g.Bt.vody(); step(g, 1.35); assert.ok(g.PL.vody.sickT >= 0);
+  const b0 = g.Bt.blur(); assert.ok(b0 > 0 && b0 < before, 'le flou s’efface en douceur (pas de coupure brutale)');
+  step(g, 0.4); assert.equal(g.Bt.blur(), 0, 'personnage parfaitement visible pendant l’animation');
+  assert.equal(g.PL.say, 'Oups… ça remonte !', 'réplique pendant l’animation');
+  step(g, 1.8); assert.equal(sfx.filter(n => n === 'bleh').length, 3, 'trois haut-le-cœur, trois jets'); assert.ok(g.PL.vody.puddle && g.PL.vody.puddle.w >= 30, 'flaque');
+  assert.equal(g.Bt.blur(), 0, 'toujours net jusqu’à la fin');
+  step(g, 0.6); assert.equal(g.PL.vody.sickT, -1); assert.equal(g.PL.say, 'Je te l’avais dit !');
+  const r1 = g.Bt.blur(); step(g, 0.6); const r2 = g.Bt.blur(); assert.ok(r1 < r2 && r2 > 3, `le flou habituel revient en fondu (${r1.toFixed(2)} → ${r2.toFixed(2)})`);
+  step(g, 4.5); assert.equal(g.PL.vody.puddle, null, 'la flaque sèche');
+  const poses = []; for (let a = 0; a <= 2.8; a += 1 / 60) poses.push(frame({ st: 'idle', act: 'sick', actT: a }));
+  for (let i = 1; i < poses.length; i++) assert.ok(Math.abs(poses[i].rot - poses[i - 1].rot) < 0.13, 'pas de bascule brutale à ' + i);
+  assert.ok(H.body('sick3').count() > 700 && H.body('sick3').d.join() !== H.body('sick1').d.join(), 'pose de haut-le-cœur dessinée');
+});
+
+t('4.7 · compte à rebours de ROOKY : exactement le temps avant la prochaine onde possible ; « onde » pendant l’attaque', () => {
+  const off = battle(); assert.equal(off.Bt.rookyTimer(), null, 'pas de compteur sans ROOKY');
+  const g = withRooky(1, 1), k = g.Bt.rooky(); g.PL.x = 300; k.cd = 0;
+  const r0 = g.Bt.rookyTimer(); assert.deepEqual([r0.fire, r0.left, r0.stage], [false, 0, 1], 'prêt');
+  const e = foe46(50, 360); g.W.enemies.push(e);
+  step(g, 0.05); assert.equal(g.Bt.rookyTimer().fire, true, 'déclenchement visible');
+  let t0 = null, seen = [];
+  for (let i = 0; i < 60 * 10; i++) { g.Bt.update(1 / 60); const r = g.Bt.rookyTimer(); if (!r.fire && t0 == null) t0 = i; if (!r.fire) seen.push(r.left); if (k.castT >= 0 && t0 != null) break; }
+  // Du premier affichage du compteur à l'onde suivante (ennemi toujours à portée) : la valeur affichée a bien décompté jusqu'à 0.
+  assert.ok(Math.abs(seen[0] - 8) < 0.02, 'commence à 8 s (' + seen[0] + ')');
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i] <= seen[i - 1], 'décroît');
+  const zero = seen.indexOf(0); assert.ok(Math.abs(zero / 60 - 8) < 0.05, `0 atteint après 8 s réelles (${(zero / 60).toFixed(2)} s)`);
+  assert.ok(seen.slice(zero).every(v => v === 0), 'ensuite « PRÊT » jusqu’à ce qu’un ennemi soit à portée');
+  assert.equal(L.ROOKY.cd, 8, 'équilibrage inchangé');
 });

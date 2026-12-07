@@ -888,7 +888,7 @@
         for (let i = 0; i < h.maxHp; i++) host.append(E.heartEl(i < h.hp, 24));
       }
     }
-    vodyView();
+    vodyView(); rookyView();
     for (const s of G.slots) if (s && s.btn) {
       s.btn.style.setProperty('--p', s.passive ? (G.second > 0 ? 0 : 1) : s.cdMax ? (s.cd / s.cdMax).toFixed(3) : 0);
       s.btn.classList.toggle('ready', !s.passive && s.cd <= 0); s.btn.classList.toggle('active', s.active > 0);
@@ -912,6 +912,18 @@
     // Compte à rebours du boost, à la seconde près, dans la couleur de la dernière canette.
     const chip = $('hVody'), ck = on ? left + col : '';
     if (hudCache.vody !== ck) { hudCache.vody = ck; chip.hidden = !on; if (on) { chip.style.setProperty('--vody', col); chip.lastChild.textContent = `VODY ${left} s`; } }
+  }
+  // 4.7 : compte à rebours de ROOKY (temps réel jusqu'à la prochaine onde possible), et pulsation quand l'onde part.
+  function rookyView() {
+    const chip = $('hRooky'), r = mode === 'battle' ? Bt.rookyTimer() : null;
+    const txt = !r ? '' : r.fire ? 'ROOKY ⚡ ONDE !' : r.left > 0 ? `ROOKY ${Math.ceil(r.left)} s` : 'ROOKY PRÊT';
+    const ck = txt + (r && r.stage >= 2 ? '+' : '');
+    if (hudCache.rooky === ck) return;
+    hudCache.rooky = ck; chip.hidden = !r;
+    if (!r) return;
+    if (!chip.firstChild.firstChild && LR.Rooky && LR.Pixel) { const c = LR.Pixel.toCanvas(LR.Rooky.portrait('attentif')); c.className = 'pxi'; chip.firstChild.append(c); }
+    chip.classList.toggle('fire', r.fire); chip.classList.toggle('ready', !r.fire && r.left <= 0); chip.classList.toggle('neon', r.stage >= 2);
+    chip.lastChild.textContent = txt;
   }
   // ───────────── Commandes ─────────────
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];

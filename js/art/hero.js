@@ -62,6 +62,7 @@
     g.paint(C.skin, C.skinD, (px, py) => py > 12 + breath && px < 17);
     g.set(23, 10 + breath, C.skinL).rect(20, 12 + breath, 2, 1, C.lip);
     if (shock || o.mouth === 'open') g.rect(20, 12 + breath, 2, 2, C.ink);
+    if (o.mouth === 'wide') g.rect(19, 12 + breath, 4, 3, C.ink).set(22, 12 + breath, C.lip); // haut-le-cœur : bouche grande ouverte
     // Lunettes transparentes
     g.rect(18, 6 + breath, 5, 1, C.frame).rect(18, 9 + breath, 5, 1, C.frame).rect(18, 6 + breath, 1, 4, C.frame).rect(22, 6 + breath, 1, 4, C.frame);
     g.line(14, 8 + breath, 18, 7 + breath, C.frame);
@@ -116,6 +117,8 @@
     // Malaise : main sur le ventre, puis plié en deux (vomissement), puis récupération en s'essuyant la bouche.
     sick0: { d: 2, legs: [[15, 43, 11, 50], [20, 43, 20, 50]], arm: [[13, Y + 3], [17, Y + 8], [20, Y + 12]], ill: true },
     sick1: { d: 6, x: 2, legs: [[17, 44, 11, 50], [23, 44, 21, 50]], arm: [[13, Y + 3], [17, Y + 10], [19, Y + 15]], ill: true, mouth: 'open' },
+    // 4.7 : haut-le-cœur, plié plus bas et projeté vers l'avant, main sur le genou, bouche grande ouverte.
+    sick3: { d: 9, x: 3, legs: [[18, 45, 11, 50], [25, 45, 22, 50]], arm: [[13, Y + 3], [18, Y + 11], [21, Y + 17]], ill: true, mouth: 'wide' },
     sick2: { d: 2, legs: [[14, 43, 11, 50], [20, 43, 20, 50]], arm: [[13, Y + 3], [19, Y + 7], [21, Y - 1]], ill: true },
   };
   // Grille un peu plus large (jambe tendue en glissade), centrée au même endroit que les poses validées.

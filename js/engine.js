@@ -206,6 +206,7 @@
     comet: () => { tone('triangle', 520, 1560, 0.22, 0.08); tone('sine', 1560, 2340, 0.12, 0.04, 0.05); noise(0.16, 0.06, 5200, 'highpass', 0, sfxBus, 9000); },
     nova: () => { tone('sine', 196, 98, 0.5, 0.14); tone('triangle', 1318, 1760, 0.3, 0.05, 0.04); noise(0.3, 0.12, 900, 'lowpass', 0, sfxBus, 200); },
     vody: () => { noise(0.12, 0.12, 3800, 'highpass', 0, sfxBus, 7000); for (let i = 0; i < 3; i++) tone('sine', 300 - i * 30, 260 - i * 30, 0.09, 0.05, 0.25 + i * 0.16); },
+    bleh: () => { noise(0.28, 0.12, 420, 'lowpass', 0, sfxBus, 160); tone('sawtooth', 140, 80, 0.25, 0.05); }, // 4.7 : haut-le-cœur (gargouillis)
     sick: () => { tone('sawtooth', 160, 70, 0.6, 0.08); noise(0.5, 0.1, 400, 'lowpass', 0.2, sfxBus, 120); },
     meow: () => { tone('triangle', 620, 900, 0.12, 0.06); tone('triangle', 900, 520, 0.22, 0.06, 0.12); },
     rookyCharge: () => tone('sawtooth', 220, 880, 0.15, 0.035), // montée électrique avant l'onde
@@ -417,6 +418,7 @@
   // Saut : préparation, impulsion, décollage, phase aérienne, chute, atterrissage, retour (squash = temps depuis l'appui ou l'impact).
   // Glissade : abaissement, glisse, relevé progressif (slideK). act : 'drink' (Vody) ou 'sick' (malaise), actT = temps écoulé.
   E.VODY_DRINK = 1.3; E.SICK_TIME = 2.8;
+  E.SICK_HEAVES = { start: 0.5, n: 3, len: 0.52, peak: 0.45 }; // rythme des haut-le-cœur (partagé avec les jets de battle.js)
   E.heroFrame = function (pose) {
     const st = pose.st, t = pose.t || 0, sq = pose.squash || 0, vy = pose.vy || 0, k = pose.slideK || 0;
     const T = { name: null, rot: 0, sx: 1 + sq * 0.06, sy: 1 - sq * 0.06, dx: 0 };
@@ -429,9 +431,16 @@
     }
     if (pose.act === 'sick') {
       const a = pose.actT || 0;
-      if (a < 0.6) { T.name = 'sick0'; T.rot = Math.sin(a * 9) * 0.08; } // déséquilibre
-      else if (a < 2.0) { T.name = 'sick1'; T.rot = 0.42 + Math.sin(a * 14) * 0.05; T.sy = 1 - Math.max(0, Math.sin(a * 14)) * 0.04; } // plié en deux, spasmes
-      else { const r = Math.min(1, (a - 2) / (E.SICK_TIME - 2)); T.name = r < 0.6 ? 'sick2' : 'idle0'; T.rot = 0.2 * (1 - r); } // récupération progressive
+      // 4.7 : malaise (vacille, main sur le ventre), trois haut-le-cœur (il se plie puis se projette, bouche ouverte), récupération.
+      const H = E.SICK_HEAVES;
+      // Inclinaison continue d'un bout à l'autre : vacille, se penche, oscille à chaque haut-le-cœur (0,22 ↔ 0,50), se redresse.
+      if (a < H.start) { T.name = 'sick0'; T.rot = Math.sin(a * 9) * 0.07 * (1 - a / H.start) + 0.22 * (a / H.start); }
+      else if (a < H.start + H.n * H.len) {
+        const u = ((a - H.start) % H.len) / H.len; // 0 → 1 pendant un haut-le-cœur
+        T.name = u < H.peak ? 'sick1' : 'sick3';
+        T.rot = 0.36 - 0.14 * Math.cos(2 * Math.PI * u);
+        T.sy = 1 - 0.05 * Math.max(0, Math.sin(2 * Math.PI * u));
+      } else { const r = Math.min(1, (a - H.start - H.n * H.len) / (E.SICK_TIME - H.start - H.n * H.len)); T.name = r < 0.65 ? 'sick2' : 'idle0'; T.rot = 0.22 * (1 - r) * (1 - r); } // se redresse en douceur
       return T;
     }
     if (st === 'slide') { T.name = k < 0.6 ? 'slideIn' : 'slide'; T.sx = T.sy = 1; T.dx = 2 * k; return T; }

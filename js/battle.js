@@ -199,10 +199,11 @@
     const v = PL.vody; if (!v) return 1;
     if (PL.sayT > 0) PL.sayT -= dt;
     if (v.blurT > 0) v.blurT = Math.max(0, v.blurT - dt);
+    if (v.puddle && (v.puddle.t += dt) > 4) v.puddle = null; // la flaque sèche en 4 s
     if (v.sickT >= 0) {
       v.sickT += dt;
-      if (v.sickT > 0.6 && v.sickT < 2 && Math.random() < dt * 40) E.emit(PL.x + PL.facing * 15, E.GY - PL.alt - 30, 1, { c: Math.random() < 0.5 ? '#b5cf3e' : '#8fae2a', sp: 170, life: 0.6, size: 5, ang: PL.facing > 0 ? 1.15 : Math.PI - 1.15, spread: 0.35, g: 900 });
-      if (v.sickT >= E.SICK_TIME) { v.sickT = -1; say('Je te l’avais dit !', '#ffd34d'); }
+      vomitTick(v, dt);
+      if (v.sickT >= E.SICK_TIME) { v.sickT = -1; v.blurT = VODY.blurSick; say('Je te l’avais dit !', '#ffd34d'); } // le flou habituel revient après l'animation
       return v.sickT >= 0 ? 0 : 1;
     }
     v.since += dt;
@@ -216,7 +217,7 @@
       if (v.drinkT < E.VODY_DRINK) return 0.5; // on marche en buvant
       v.drinkT = -1; v.since = 0; v.n++;
       if (v.n >= VODY.sickAt) {
-        v.n = 0; v.boost = 0; v.sickT = 0; v.blurT = VODY.blurSick; PL.vx = 0;
+        v.preBlur = Bt.blur(); v.n = 0; v.boost = 0; v.sickT = 0; v.blurT = 0; PL.vx = 0; // flou d'avant gardé pour s'effacer en douceur
         PL.hp = Math.max(1, PL.hp - Math.round(PL.maxHp * 0.9)); PL.hurtT = 0; // 90 % des PV max, jamais mortel
         E.sfx('sick'); E.shake(6, 0.4);
         return 0;
@@ -230,10 +231,37 @@
     if (v.boost > 0 && Math.abs(PL.vx) > 60 && Math.random() < dt * 25) E.emit(PL.x - PL.facing * 12, E.GY - PL.alt - 22, 1, { c: '#b6ff3b', sp: 80, life: 0.3, size: 5, ang: PL.facing > 0 ? Math.PI : 0, spread: 0.4 });
     return v.boost > 0 ? VODY.speed : 1;
   }
+  // 4.7 : vomissement lisible. Réplique au début, un jet à chaque haut-le-cœur (gouttes en arc, éclaboussures), flaque qui grandit
+  // puis sèche. Les jets suivent E.SICK_HEAVES, le même rythme que les poses du héros.
+  const VOMIT = ['#b5cf3e', '#8fae2a', '#d7e86a'];
+  function vomitTick(v, dt) {
+    const H = E.SICK_HEAVES, a = v.sickT, prev = a - dt;
+    if (prev < 0.12 && a >= 0.12) say('Oups… ça remonte !', '#b5cf3e');
+    for (let i = 0; i < H.n; i++) {
+      const at = H.start + i * H.len + H.peak * H.len;
+      if (prev < at && a >= at) {
+        const mx = PL.x + PL.facing * 17, my = E.GY - PL.alt - 22, lv = LR.VFX ? LR.VFX.level() : 2;
+        E.emit(mx, my, lv === 2 ? 16 : 7, { c: VOMIT[i % 3], sp: 210, life: 0.55, size: 6, ang: PL.facing > 0 ? 0.75 : Math.PI - 0.75, spread: 0.45, g: 1100 });
+        E.emit(mx + PL.facing * 34, E.GY - 2, lv === 2 ? 8 : 3, { c: VOMIT[(i + 1) % 3], sp: 120, life: 0.35, size: 4, ang: -Math.PI / 2, spread: 1.2, g: 700 });
+        v.puddle = { x: PL.x + PL.facing * 40, t: 0, w: Math.min(34, ((v.puddle && v.puddle.w) || 10) + 9) };
+        E.sfx('bleh'); E.shake(3, 0.12);
+      }
+    }
+    if (v.sickT > 0.9 && Math.random() < dt * 10) E.emit(PL.x + PL.facing * 15, E.GY - PL.alt - 22, 1, { c: VOMIT[2], sp: 30, life: 0.5, size: 3, ang: Math.PI / 2, spread: 0.3, g: 400 }); // filet qui goutte
+  }
+  // Flaque : grandit à chaque jet, puis s'efface en 4 s.
+  function drawPuddle(g, v) {
+    const p = v.puddle; if (!p) return;
+    const k = Math.max(0, 1 - Math.max(0, p.t - 1) / 3);
+    g.save(); g.globalAlpha = 0.85 * k; g.fillStyle = '#8fae2a'; g.beginPath(); g.ellipse(p.x, E.GY + 1, p.w, 4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d7e86a'; g.beginPath(); g.ellipse(p.x - p.w * 0.25, E.GY, p.w * 0.35, 1.5, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  }
   // Flou de l'écran (px CSS) et oscillation : progressif selon les canettes cumulées, maximal pendant et après le malaise.
   Bt.blur = function () {
     const v = PL && PL.vody; if (!v || PL.dead) return 0;
-    if (v.sickT >= 0 || v.blurT > 0) return v.sickT >= 0 ? 4 : 1.2 + 2.3 * Math.min(1, v.blurT / 8);
+    // 4.7 : pendant le vomissement, l'écran redevient net (fondu de 0,35 s) pour bien voir l'animation ; le flou revient en fondu après.
+    if (v.sickT >= 0) return (v.preBlur || 0) * Math.max(0, 1 - v.sickT / 0.35);
+    if (v.blurT > 0) return Math.min(1, (VODY.blurSick - v.blurT) / 0.6) * (1.2 + 2.3 * Math.min(1, v.blurT / 8));
     return v.boost > 0 ? (v.n >= 3 ? 2.2 : v.n >= 2 ? 1 : 0) : 0;
   };
   Bt.vodyState = () => (PL && PL.vody) || null;
@@ -492,6 +520,8 @@
       radius: D.ROOKY.radius(r), dmg: D.ROOKY.dmg(d), push: D.ROOKY.push(d) };
   }
   Bt.rooky = () => (PL && PL.rk) || null;
+  // Compte à rebours affiché : la recharge (D.ROOKY.cd) ne s'écoule qu'une fois l'animation d'attaque finie, comme dans rookyTick.
+  Bt.rookyTimer = () => { const k = PL && PL.rk; return !k ? null : k.castT >= 0 ? { fire: true, left: 0 } : { fire: false, left: Math.max(0, k.cd), stage: D.ROOKY.stage(k.r, k.d) }; };
   function rookyTick(k, dt) {
     const tx = PL.x - PL.facing * 42, dx = tx - k.x;
     k.moving = Math.abs(dx) > 6;
@@ -1021,7 +1051,7 @@
     const spot = levelFor(W.wave), world = spot.world;
     if (spot.index !== W.mapIndex || spot.level !== W.level) {
       setMap(spot.index, spot.level);
-      E.floatText('NOUVELLE ZONE : ' + arena().name, midView(), E.GY - 260, '#4dffb8', 20); E.flash = 0.5;
+      E.floatText('NOUVELLE ZONE : ' + arena().name, midView(), E.GY - (E.H > E.W ? 200 : 260), '#4dffb8', 20); // portrait : sous la bannière de vague (4.7), paysage inchangé E.flash = 0.5;
       if (world && world.cycle && W.wave === world.from) E.floatText(`CYCLE ${world.cycle + 1} · RENFORCÉ`, midView(), E.GY - 232, '#ff5df0', 18);
     }
     const ev = D.WAVE_EVENTS[W.wave];
@@ -1671,6 +1701,7 @@
   function drawPlayer(g, clock) {
     const GY = E.GY, pal = G.pal(clock), y = GY - PL.alt;
     if (PL.rk) drawRooky(g, PL.rk, clock);
+    if (PL.vody && PL.vody.puddle) drawPuddle(g, PL.vody);
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(PL.x, GY + 2, 16, 4, 0, 0, Math.PI * 2); g.fill();
     const moving = Math.abs(PL.vx) > 40;
     const st = PL.dead ? 'dead' : PL.hurtT > 0 ? 'hurt' : PL.dashT > 0 || (PL.slideK || 0) > 0.45 ? 'slide' : PL.atkT > 0 ? 'attack' : PL.victoryT > 0 ? 'victory' : !PL.onGround ? (PL.vy > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle';
