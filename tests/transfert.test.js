@@ -47,10 +47,10 @@ test('contrôle avant transfert : fichier abîmé, tronqué, étranger ou plus r
   assert.throws(() => T.read(''), /Aucun code/);
   const future = rich(); future.appVersion = '99.0.0';
   assert.throws(() => T.read(L.exportJson(future)), /plus récente/);
-  // Export produit par le VRAI code de la version publiée (branche main), sans empreinte.
+  // Export produit par le VRAI code de la version 3.3 publiée (commit 39f8055), sans empreinte.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-main-'));
   try {
-    for (const f of ['js/data.js', 'js/input-core.js']) fs.writeFileSync(path.join(dir, path.basename(f)), execSync(`git show main:${f}`, { cwd: ROOT }));
+    for (const f of ['js/data.js', 'js/input-core.js']) fs.writeFileSync(path.join(dir, path.basename(f)), execSync(`git show 39f8055:${f}`, { cwd: ROOT }));
     const Old = require(path.join(dir, 'data.js')), old = Old.sanitize({ coins: 4321, xp: 9000, best: 777, chars: ['luma', 'kael'], items: ['i1', 'i2'], stats: { games: 40 }, profile: { name: 'Ancien', avatar: 'kael' } });
     for (const exported of [Old.exportJson(old), Old.encodeSave(old)]) {
       const got = T.read(exported);

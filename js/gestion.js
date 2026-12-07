@@ -60,6 +60,32 @@
     $('topics').append(known);
     for (const r of rows) $('list').append(card(r));
   }
+  // Classement mondial : masquer ou réafficher un joueur (pseudo abusif, score suspect). Le joueur n'est jamais supprimé.
+  async function loadWorld() {
+    $('wList').textContent = '';
+    if (!client.configured) return;
+    const m = $('wMode').value;
+    let rows;
+    try { rows = await client.rpc('lr_world_admin', { p_mode: m, p_page: 0 }); }
+    catch (e) {
+      $('wState').textContent = e.code === 'interdit' ? 'Cet appareil n’est pas propriétaire. Dans Supabase → SQL Editor, exécute une seule fois, puis actualise :' : e.code === 'base_absente' ? 'Classement mondial non installé (supabase/README.md).' : 'Lecture impossible : ' + e.message;
+      if (e.code === 'interdit') $('wList').append(el('code', `insert into luma.owners values ('${uid()}') on conflict do nothing;`));
+      return;
+    }
+    $('wState').textContent = `${rows.length} joueur(s) classé(s) affiché(s) (100 premiers, masqués compris).`;
+    rows.forEach((r, i) => {
+      const a = el('article', null, r.hidden ? 'bloquant' : ''), b = el('button', r.hidden ? 'Réafficher' : 'Masquer');
+      a.append(el('b', `${i + 1}. ${r.name}`), el('small', ` · ${m === 'battle' ? 'vague ' + r.wave + ' · ' : ''}${r.score} pts${m === 'run' ? ' · ' + r.dist + ' m' : ''}${r.hidden ? ' · MASQUÉ' : ''}${r.visible ? '' : ' · retiré par le joueur'}`));
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await client.rpc('lr_world_hide', { p_user: r.id, p_hidden: !r.hidden }); await loadWorld(); }
+        catch (e) { b.disabled = false; $('wState').textContent = 'Modification impossible : ' + e.message; }
+      };
+      const row = el('div', null, 'row'); row.append(b); a.append(row); $('wList').append(a);
+    });
+  }
+  $('wReload').onclick = loadWorld; $('wMode').onchange = loadWorld;
+  loadWorld();
   $('reload').onclick = load; $('fStatus').onchange = load; $('fKind').onchange = load;
   load();
 })();

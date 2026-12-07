@@ -452,9 +452,9 @@
   let boardTab = 'run', boardView = null;
   function showBoardView() {
     if (!boardView) boardView = LR.CONFIG.supabaseUrl ? 'online' : 'local';
-    tabs($('boardViews'), [['online', 'ENTRE AMIS'], ['world', 'MONDIAL'], ['local', 'CET APPAREIL']], boardView, v => { boardView = v; showBoardView(); });
+    tabs($('boardViews'), [['world', 'MONDIAL'], ['online', 'ENTRE AMIS'], ['local', 'CET APPAREIL']], boardView, v => { boardView = v; showBoardView(); });
     $('onlineBox').hidden = boardView !== 'online'; $('localBox').hidden = boardView !== 'local'; $('worldBox').hidden = boardView !== 'world';
-    $('boardPill').textContent = boardView === 'online' ? 'En ligne · groupe privé' : boardView === 'world' ? 'En ligne · non garanti' : 'Local · cet appareil';
+    $('boardPill').textContent = boardView === 'online' ? 'En ligne · groupe privé' : boardView === 'world' ? 'En ligne · tous les joueurs' : 'Local · cet appareil';
     if (boardView === 'online') LR.Online.render(); else LR.Online.stop();
     if (boardView === 'world') renderWorld();
   }
@@ -479,36 +479,70 @@
     for (const h of save.history.slice().reverse().slice(0, 10)) { const ch = D.byId(D.CHARACTERS, h.c), tr = el('tr'); tr.append(el('td', null, MODE[h.m]), el('td', null, h.m === 'battle' ? `vague ${h.w}` : fmt(h.s) + ' pts'), el('td', null, ch ? ch.name : h.c), el('td', null, h.t)); ht.append(tr); }
     if (!save.history.length) { const tr = el('tr'), td = el('td', 'hint', 'Aucune partie terminée pour l’instant.'); td.colSpan = 4; tr.append(td); ht.append(tr); }
   }
-  // ───── Classement général : tous les joueurs qui l'acceptent ; jamais présenté comme disponible s'il ne l'est pas ─────
-  const world = { mode: 'battle', page: 0, busy: false };
-  const WORLD_ERR = { base_absente: 'Le classement général n’est pas encore activé : la migration n’est pas appliquée sur le serveur.', profil_requis: 'Crée d’abord ton profil dans l’onglet ENTRE AMIS (pseudo vérifié).', non_connecte: 'Connexion au classement impossible pour l’instant.', reseau: 'Serveur injoignable : réessaie plus tard.' };
+  // ───── Classement mondial : tous les joueurs qui l'acceptent ; jamais présenté comme disponible s'il ne l'est pas ─────
+  const world = { mode: 'run', page: 0, busy: false };
+  const WORLD_ERR = { base_absente: 'Le classement mondial n’est pas encore activé sur le serveur. Réessaie après la prochaine mise à jour.', profil_requis: 'Joue une partie RUN ou BATTLE pour créer ton profil en ligne.', non_connecte: 'Connexion au classement impossible pour l’instant.', reseau: 'Serveur injoignable : réessaie plus tard.', session_perdue: 'Connexion au classement expirée : elle sera recréée à ta prochaine partie.', anonyme_desactive: 'Connexion au classement indisponible pour l’instant.', trop_de_demandes: 'Trop de demandes : patiente un moment.' };
+  const worldErr = e => WORLD_ERR[e.code] || WORLD_ERR[e.message] || 'Classement indisponible pour l’instant. Réessaie plus tard.';
+  const worldVal = (r, m) => m === 'battle' ? ['Vague ' + r.wave, `${fmt(r.score)} pts · ${r.kills || 0} ennemis`] : [fmt(r.score), fmt(r.dist) + ' m'];
   async function renderWorld() {
-    tabs($('worldModes'), [['battle', 'BATTLE'], ['run', 'RUN']], world.mode, m => { world.mode = m; world.page = 0; renderWorld(); });
-    const st = $('worldStatus'), tb = $('worldTable'); tb.textContent = ''; $('worldMe').textContent = '';
-    if (!LR.CONFIG.supabaseUrl) { st.textContent = 'Classement en ligne non configuré sur cette version.'; return; }
-    if (world.busy) return; world.busy = true; st.textContent = 'Chargement…';
+    tabs($('worldModes'), [['run', 'RUN'], ['battle', 'BATTLE']], world.mode, m => { if (world.busy) return; world.mode = m; world.page = 0; renderWorld(); });
+    const st = $('worldStatus'), box = $('worldBox'), me = $('worldMe');
+    $('worldOpt').checked = save.opts.worldVisible;
+    const pager = (total, size) => {
+      const pages = Math.max(1, Math.ceil(total / size));
+      $('worldPage').textContent = total ? `Page ${world.page + 1} / ${pages}` : '';
+      $('worldPrev').disabled = world.busy || world.page === 0; $('worldNext').disabled = world.busy || world.page + 1 >= pages;
+    };
+    const fail = text => { st.textContent = text; st.classList.add('error'); $('worldList').textContent = ''; me.hidden = true; pager(0, 50); };
+    st.classList.remove('error');
+    if (!LR.CONFIG.supabaseUrl) return fail('Classement en ligne non configuré sur cette version.');
+    if (navigator.onLine === false) return fail('Hors ligne : connecte-toi à Internet pour voir le classement mondial. Tes scores sont gardés et seront envoyés plus tard.');
+    if (world.busy) return;
+    world.busy = true; box.classList.add('loading'); st.textContent = 'Chargement du classement…'; pager(0, 50);
     try {
-      const r = await LR.Online.worldBoard(world.mode, world.page);
-      if (save.opts.worldPending || !!r.visible !== save.opts.worldVisible) { await syncWorldOpt(); r.visible = save.opts.worldVisible; } // choix de l'appareil appliqué
-      $('worldOpt').checked = !!r.visible; st.textContent = r.total ? `${r.total} joueur${r.total > 1 ? 's' : ''} classé${r.total > 1 ? 's' : ''}` : 'Personne n’est encore classé.';
-      if (r.me) $('worldMe').textContent = `Ta position : ${r.me.rank}e · ${world.mode === 'battle' ? 'vague ' + r.me.wave : fmt(r.me.score) + ' pts'}`;
-      const head = el('tr'); for (const h of ['#', 'JOUEUR', world.mode === 'battle' ? 'VAGUE' : 'SCORE', world.mode === 'battle' ? 'SCORE' : 'DISTANCE']) head.append(el('th', null, h)); tb.append(head);
-      for (const row of r.rows) { const tr = el('tr', row.me ? 'me' : ''); tr.append(el('td', null, String(row.rank)), el('td', null, row.name), el('td', null, world.mode === 'battle' ? String(row.wave) : fmt(row.score)), el('td', null, world.mode === 'battle' ? fmt(row.score) : fmt(row.dist) + ' m')); tb.append(tr); }
-      $('worldPrev').disabled = world.page === 0; $('worldNext').disabled = (world.page + 1) * 50 >= r.total;
-    } catch (e) { st.textContent = WORLD_ERR[e.code] || WORLD_ERR[e.message] || 'Classement indisponible pour l’instant.'; }
-    finally { world.busy = false; }
+      if (save.opts.worldVisible) await LR.Online.profileSync().catch(() => {}); // pseudo et avatar actuels, pour les prochaines parties
+      if (save.opts.worldPending) await syncWorldOpt();
+      const r = await LR.Online.worldBoard(world.mode, world.page), m = world.mode, size = r.size || 50;
+      st.textContent = r.total ? `${fmt(r.total)} joueur${r.total > 1 ? 's' : ''} classé${r.total > 1 ? 's' : ''} en ${m.toUpperCase()} · actualisé à ${new Date().toLocaleTimeString(LR.I18n.lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '';
+      me.hidden = false; me.className = 'world-me' + (r.me ? ' ranked' : '');
+      me.textContent = r.me ? `Ta position : ${r.me.rank}e sur ${fmt(r.total)} · ${worldVal(r.me, m)[0]}`
+        : !save.opts.worldVisible || r.visible === false ? 'Tu n’apparais pas dans le classement mondial (Réglages → Classement).'
+        : r.hidden ? 'Ton profil a été masqué du classement mondial par la modération.'
+        : `Tu n’as pas encore de score ${m.toUpperCase()} classé. Joue une partie ${m.toUpperCase()} pour entrer au classement !`;
+      const list = $('worldList'); list.textContent = '';
+      if (!r.rows.length) list.append(el('p', 'world-empty', r.total ? 'Aucun joueur sur cette page.' : `Personne n’a encore de score ${m.toUpperCase()} au classement mondial. Sois le premier !`));
+      for (const row of r.rows) {
+        const avatar = D.byId(D.CHARACTERS, row.avatar) ? row.avatar : 'luma', name = D.safeName(row.name, 'Joueur');
+        const line = el('div', 'ol-row world-row' + (row.me ? ' me' : '') + (row.rank <= 3 ? ' top' + row.rank : ''));
+        const who = el('span', 'identity'), nm = el('b', null, name); nm.setAttribute('translate', 'no');
+        who.append(Pr.avatar(34, avatar, 'default'), nm); if (row.me) who.append(el('em', null, 'MOI'));
+        const [big, small] = worldVal(row, m), score = el('span', 'ol-score'); score.append(el('b', null, big), el('small', null, small));
+        line.append(el('span', 'ol-place', row.rank <= 3 ? ['', '🥇', '🥈', '🥉'][row.rank] : String(row.rank)), who, score);
+        line.setAttribute('aria-label', `${row.rank}e : ${name}, ${big}`);
+        list.append(line);
+      }
+      world.busy = false; pager(r.total, size);
+    } catch (e) { fail(worldErr(e)); }
+    finally { world.busy = false; box.classList.remove('loading'); }
   }
   // Réglages → Classement : choix gardé sur l'appareil et envoyé au serveur dès qu'il répond (inscrit par défaut).
   async function syncWorldOpt() {
     if (!LR.CONFIG.supabaseUrl) return 'Classement en ligne non configuré sur cette version : le choix est gardé et sera appliqué dès qu’il sera actif.';
-    try { await LR.Online.worldOptIn(save.opts.worldVisible); save.opts.worldPending = false; P.persist(); return save.opts.worldVisible ? 'Tu apparais dans le classement général.' : 'Tu n’apparais plus dans le classement général.'; }
-    catch (err) { save.opts.worldPending = true; P.persist(); return (WORLD_ERR[err.code] || WORLD_ERR[err.message] || 'Serveur injoignable') + ' Ton choix sera renvoyé à la prochaine connexion.'; }
+    try { await LR.Online.worldSync(); return save.opts.worldVisible ? 'Tu apparais dans le classement mondial.' : 'Tu n’apparais plus dans le classement mondial.'; }
+    catch (err) {
+      save.opts.worldPending = true; P.persist();
+      if (err.code === 'profil_requis' || err.code === 'base_absente') return save.opts.worldVisible ? 'Choix enregistré.' : 'Choix enregistré : tu n’apparaîtras pas dans le classement mondial.';
+      return worldErr(err) + ' Ton choix sera renvoyé à la prochaine connexion.';
+    }
   }
-  $('worldChk').onchange = async e => { save.opts.worldVisible = e.target.checked; P.persist(); E.sfx('click'); $('worldChkNote').textContent = 'Envoi…'; $('worldChkNote').textContent = await syncWorldOpt(); };
-  $('worldOpt').onchange = async e => { save.opts.worldVisible = e.target.checked; P.persist(); try { await LR.Online.worldOptIn(e.target.checked); renderWorld(); } catch (err) { e.target.checked = !e.target.checked; $('worldStatus').textContent = WORLD_ERR[err.code] || WORLD_ERR[err.message] || 'Réglage impossible pour l’instant.'; } };
-  $('worldRefresh').onclick = () => renderWorld();
-  $('worldPrev').onclick = () => { world.page = Math.max(0, world.page - 1); renderWorld(); };
-  $('worldNext').onclick = () => { world.page++; renderWorld(); };
+  const setWorld = async v => { save.opts.worldVisible = v; save.opts.worldPending = true; P.persist(); E.sfx('click'); return syncWorldOpt(); };
+  $('worldChk').onchange = async e => { $('worldChkNote').textContent = 'Envoi…'; $('worldChkNote').textContent = await setWorld(e.target.checked); };
+  $('worldOpt').onchange = async e => { await setWorld(e.target.checked); renderWorld(); };
+  $('worldRefresh').onclick = () => { E.sfx('click'); renderWorld(); };
+  $('worldPrev').onclick = () => { if (world.busy || world.page === 0) return; world.page--; renderWorld(); };
+  $('worldNext').onclick = () => { if (world.busy) return; world.page++; renderWorld(); };
+  addEventListener('online', () => { if (boardView === 'world' && $('board').classList.contains('on')) renderWorld(); });
+  addEventListener('offline', () => { if (boardView === 'world' && $('board').classList.contains('on')) renderWorld(); });
   function renderLocalBoard() {
     renderRecords();
     const s = save.stats, h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
@@ -1097,6 +1131,7 @@
   $('soloBtn').onclick = () => startGame('battle');
   $('friendsBtn').onclick = () => openCoop(); // « COOP » : le vrai salon de coopération (remplace « Défier mes amis »)
   $('groupBoardBtn').onclick = () => groupBoard(false);
+  $('worldBtn').onclick = () => { boardView = 'world'; go('board'); };
   $('resGroupBtn').onclick = () => { if (!overReady) return; const m = mode; toMenu(); groupBoard(m === 'battle', m); };
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
   // Retour : vers la pause si l'écran a été ouvert pendant une partie, sinon vers le menu.

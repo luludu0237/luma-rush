@@ -17,6 +17,7 @@
     trop_de_demandes: 'Trop de demandes : patiente un moment.',
     score_refuse: 'Score refusé par le serveur.',
     session_perdue: 'Ta connexion au classement a expiré. Rejoins ton groupe avec son code.',
+    profil_manquant: 'Profil en ligne absent : il sera recréé à ta prochaine partie.',
   };
   const fail = code => Object.assign(new Error(MESSAGES[code] || 'Erreur du serveur. Réessaie plus tard.'), { code });
 
@@ -119,10 +120,10 @@
   function outcome(mine) {
     if (!mine) return { ok: false, text: 'Hors ligne : ton score est gardé et sera envoyé plus tard.' };
     if (mine.error) return { ok: false, text: MESSAGES[mine.error] || MESSAGES.score_refuse };
-    return { ok: true, text: mine.best ? 'Score envoyé à tes amis : nouveau record du classement !' : 'Score envoyé. Ton record du classement reste meilleur.' };
+    return { ok: true, text: mine.best ? 'Score envoyé : nouveau record au classement en ligne !' : 'Score envoyé. Ton record du classement reste meilleur.' };
   }
 
-  // Classement général (migration 20261201000000, non appliquée par défaut) : apparaître sur accord, page de 50, ma position.
+  // Classement mondial (migration 20261201000000) : inscrit par défaut, retrait dans les Réglages, pages de 50, ma position.
   const world = {
     board: (c, mode, page = 0) => c.rpc('lr_world_board', { p_mode: mode, p_page: page }),
     optin: (c, visible) => c.rpc('lr_world_optin', { p_visible: !!visible }),
@@ -138,7 +139,7 @@
   const api = () => client || (client = makeClient(LR.CONFIG, netFetch, localStorage));
   // Client avec sa propre identité invitée (signalements), sans effet sur le classement entre amis.
   O.separate = sessionKey => makeClient(LR.CONFIG, netFetch, localStorage, sessionKey);
-  O.reset = () => { client = null; };
+  O.reset = () => { client = null; ready = null; };
   O.worldBoard = (mode, page) => world.board(api(), mode, page);
   O.worldOptIn = visible => world.optin(api(), visible);
   O.profileSync = () => profileSync();
@@ -149,8 +150,19 @@
     const c = api();
     // mode vide (partie EASY) : aucun ticket, donc aucun score ne peut partir au classement
     // La vraie raison d'un échec est gardée pour la dire au joueur à la fin.
-    ticket = mode && c.configured && c.session() ? c.rpc('lr_start_game', { p_mode: mode }).catch(e => ({ failed: e.message })) : null;
+    // Classement mondial accepté (Réglages) : l'identité invitée et le profil sont créés ici, sans rien demander au joueur.
+    const join = mode && c.configured && (c.session() || save.opts.worldVisible);
+    if (!c.session()) ready = null; // nouvelle identité invitée : son profil reste à créer
+    ticket = join ? prepare().then(() => c.rpc('lr_start_game', { p_mode: mode })).catch(e => { if (e.code === 'profil_manquant') ready = null; return { failed: e.message }; }) : null;
   };
+  // Une fois par lancement, avant la première partie classée : un retrait du classement mondial en attente est appliqué d'abord
+  // (jamais de score visible contre l'avis du joueur), puis le pseudo et l'avatar actuels sont envoyés.
+  let ready = null;
+  const prepare = () => ready || (ready = (async () => {
+    if (save.opts.worldVisible) await profileSync().catch(e => { if (e.code !== 'profil_invalide') throw e; }); // pseudo refusé : parties entre amis inchangées
+    if (save.opts.worldPending) await O.worldSync().catch(e => { if (e.code !== 'base_absente') throw e; }); // sans classement mondial, rien à retirer
+  })().catch(e => { ready = null; throw e; }));
+  O.worldSync = async () => { await world.optin(api(), save.opts.worldVisible); save.opts.worldPending = false; P.persist(); };
   let sending = Promise.resolve();
   // Renvoie l'état de l'envoi de la partie ({ ok, text }), ou null si elle n'est pas classée.
   O.finish = sum => { const p = send(sum).catch(() => outcome(undefined)); sending = p; return p; };

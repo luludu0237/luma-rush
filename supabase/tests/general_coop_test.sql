@@ -34,6 +34,42 @@ select t_ok((select string_agg(r->>'name', ',') from json_array_elements(lr_worl
 select lr_world_optin(false);
 select t_ok((select string_agg(r->>'name', ',') from json_array_elements(lr_world_board('battle')->'rows') r) = 'Bob_é' and json_typeof(lr_world_board('battle')->'me') = 'null', 'retrait à tout moment');
 
+-- 4.8 : champs ajoutés, modération par l'administrateur, accès direct interdit.
+select t_as('b');
+select t_ok((lr_world_board('battle')->>'scored')::boolean and not (lr_world_board('run')->>'scored')::boolean, 'le jeu sait si j’ai un score dans ce mode');
+select t_ok((lr_world_board('battle')->>'size')::int = 50, 'taille de page annoncée');
+select t_as('c'); select t_ok((lr_world_board('battle')->>'hidden')::boolean, 'un joueur masqué le sait (pas de faux espoir)');
+select t_denied('select public.lr_world_admin(''battle'')', 'interdit');
+select t_denied('select * from luma.world_opt', 'permission denied');
+select t_denied('select * from luma.scores', 'permission denied');
+select t_denied('update luma.scores set score = 1', 'permission denied');
+select t_denied('insert into luma.world_opt(user_id, hidden) values (auth.uid(), false)', 'permission denied');
+select t_as('e');
+select t_ok(json_array_length(lr_world_admin('battle')) = 4 and lr_world_admin('battle')::text like '%-0000-%', 'le propriétaire voit tous les joueurs (masqués compris) avec leur identifiant');
+select t_denied('select public.lr_world_hide(''00000000-0000-0000-0000-0000000000ff'', true)', 'joueur_inconnu');
+select lr_world_hide('00000000-0000-0000-0000-00000000000c', false);
+select t_as('c'); select t_ok(not (lr_world_board('battle')->>'hidden')::boolean and (lr_world_board('battle')->'me'->>'rank')::int = 1, 'réaffiché par le propriétaire');
+-- Un score falsifié (impossible pour la durée mesurée par le serveur) n'entre jamais au classement mondial.
+select t_as('c'); insert into t_vars select 'tw', lr_start_game('run');
+select t_ok(lr_submit_score((select v from t_vars where k = 'tw')::uuid, 99999999, 99999, 0, 0)->>'error' = 'score_refuse', 'score falsifié refusé');
+select t_ok(lr_world_board('run')::text not like '%99999999%' and json_typeof(lr_world_board('run')->'me') = 'null' and not (lr_world_board('run')->>'scored')::boolean, 'il n’apparaît pas au classement mondial');
+-- Personne ne peut modifier le score d'un autre : rejouer le ticket d'Alice est refusé.
+select t_as('a'); insert into t_vars select 'tw2', lr_start_game('run');
+select t_as('c'); select t_denied(format('select public.lr_submit_score(%L, 10, 1, 0, 0)', (select v from t_vars where k = 'tw2')), 'ticket_invalide');
+-- Pagination et égalités sur 120 joueurs (RUN) : 3 pages, rangs continus, à score égal le plus ancien devant.
+reset role;
+insert into auth.users select ('00000000-0000-0000-0001-' || lpad(i::text, 12, '0'))::uuid from generate_series(1, 120) i;
+insert into luma.players(user_id, name, avatar) select ('00000000-0000-0000-0001-' || lpad(i::text, 12, '0'))::uuid, 'Joueur' || i, 'luma' from generate_series(1, 120) i;
+insert into luma.scores(user_id, mode, score, dist, wave, kills, updated_at)
+  select ('00000000-0000-0000-0001-' || lpad(i::text, 12, '0'))::uuid, 'run', 1000 * (i / 2), 10, 0, 0, now() - make_interval(secs => i) from generate_series(1, 120) i;
+set role authenticated; select t_as('a'); select lr_world_optin(true); -- Alice revient
+select t_ok((lr_world_board('run')->>'total')::int = 121, '121 joueurs classés en RUN');
+select t_ok(json_array_length(lr_world_board('run', 0)->'rows') = 50 and json_array_length(lr_world_board('run', 1)->'rows') = 50 and json_array_length(lr_world_board('run', 2)->'rows') = 21, 'pages de 50, 50 et 21');
+select t_ok((lr_world_board('run', 1)->'rows'->0->>'rank')::int = 51 and (lr_world_board('run', 2)->'rows'->20->>'rank')::int = 121, 'rangs continus d’une page à l’autre');
+select t_ok(lr_world_board('run')->'rows'->0->>'name' = 'Joueur120' and lr_world_board('run')->'rows'->1->>'name' = 'Joueur119' and lr_world_board('run')->'rows'->2->>'name' = 'Joueur118', 'égalité (59 000) : Joueur119, plus ancien, passe devant Joueur118');
+select t_ok(lr_world_board('run')->'me'->>'rank' is not null and (lr_world_board('run')->'me'->>'score')::int = 5000, 'ma position au-delà de la première page');
+select t_ok(json_array_length(lr_world_board('run', 9999)->'rows') = 0, 'page hors limites bornée, sans erreur');
+
 -- Salles de coop en ligne.
 select t_as('a'); insert into public.t_vars select 'salle', lr_coop_create();
 select t_ok((select v ~ '^[A-HJ-NP-Z2-9]{5}$' from t_vars where k = 'salle'), 'code lisible de 5 caractères');
@@ -60,4 +96,4 @@ reset role;
 insert into luma.coop_rooms(code, host, seen_at) values ('ZZZZZ', '00000000-0000-0000-0000-00000000000a', now() - interval '20 minutes');
 select luma.coop_sweep();
 select t_ok(not exists (select 1 from luma.coop_rooms where code = 'ZZZZZ'), 'salle inactive supprimée');
-select 'TOUS LES TESTS SQL REUSSIS (classement général, salles de coop)';
+select 'TOUS LES TESTS SQL REUSSIS (classement mondial, salles de coop)';

@@ -23,7 +23,7 @@
 <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-828x1792.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-750x1334.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307021a'/%3E%3Crect x='14' y='12' width='36' height='42' rx='16' fill='%233ef2ff'/%3E%3Crect x='27' y='21' width='21' height='14' rx='7' fill='%23120626'/%3E%3Crect x='34' y='24' width='3' height='8' rx='1.5' fill='%23fff'/%3E%3Crect x='40' y='24' width='3' height='8' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=4.7">
+<link rel="stylesheet" href="css/style.css?v=4.8">
 </head>
 <body>
 <canvas id="game" aria-label="Luma Rush"></canvas>
@@ -87,6 +87,7 @@
           <button class="mode adv" id="advBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M4 2h16v14H4zm2 2v10h12V4zm-4 14h20v2H2zm7-11h2v2H9zm4 0h2v2h-2zM9 10h6v1H9z"/></svg></span><b>AVENTURE</b><small id="advNext">Le Dernier Commit · chapitre 1</small></button>
         </div>
         <nav class="navgrid">
+          <button id="worldBtn" class="nav-world"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 17.9A8 8 0 0 1 4.2 10.2L9 15v1a2 2 0 0 0 2 2zm6.9-2.5A2 2 0 0 0 16 16h-1v-3a1 1 0 0 0-1-1H8v-2h2a1 1 0 0 0 1-1V7h2a2 2 0 0 0 2-2v-.4a8 8 0 0 1 2.9 12.8z"/></svg>CLASSEMENT MONDIAL</button>
           <button data-go="shop"><svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6L5.2 14A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.8-1l3.6-6.5A1 1 0 0 0 20.5 4H5.2l-.9-2zm16 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>BOUTIQUE</button>
           <button id="charsBtn"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.200 10.300 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>PERSONNAGES</button>
           <button id="profileBtn"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>PROFIL</button>
@@ -131,10 +132,14 @@
 <section id="collection" class="screen" aria-label="Collection"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>COLLECTION</h2><span class="pill" id="colCount"></span></div><div class="tabs wide" id="colTabs"></div><div class="grid" id="colGrid"></div></div></section>
 <section id="custom" class="screen" aria-label="Personnalisation"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>PERSONNALISATION</h2><div class="pill"><i class="shard"></i><b class="coinsNow">0</b></div></div><h3>Thèmes <small>changent le décor, les couleurs, la musique et l’interface (deux modes)</small></h3><div class="grid" id="themeGrid"></div><h3>Apparence de <span id="skinFor"></span></h3><div class="grid" id="skinGrid"></div></div></section>
 <section id="achievements" class="screen" aria-label="Succès"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>SUCCÈS</h2><span class="pill" id="achTotal"></span></div><div class="list" id="achList"></div></div></section>
-<section id="board" class="screen" aria-label="Classement"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>CLASSEMENT</h2><span class="pill" id="boardPill">Local · cet appareil</span></div><div class="tabs" id="boardViews"><button data-t="online">ENTRE AMIS</button><button data-t="local" class="on">CET APPAREIL</button></div><div id="onlineBox" hidden></div><div id="worldBox" hidden><p class="hint">Classement de tous les joueurs qui ont accepté d’y apparaître. Les scores sont vérifiés par le serveur, mais le jeu tourne sur l’appareil : ce classement n’est <b>pas garanti</b> contre la triche, et peut être modéré.</p>
-  <div class="tabs" id="worldModes"></div><label class="check-line"><input type="checkbox" id="worldOpt"> Apparaître dans le classement général</label>
-  <p id="worldStatus" class="hint" role="status" aria-live="polite"></p><p id="worldMe" class="world-me"></p><table class="table" id="worldTable"></table>
-  <div class="row"><button class="btn" id="worldPrev">PRÉCÉDENT</button><button class="btn" id="worldRefresh">ACTUALISER</button><button class="btn" id="worldNext">SUIVANT</button></div></div>
+<section id="board" class="screen" aria-label="Classement"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>CLASSEMENT</h2><span class="pill" id="boardPill">Local · cet appareil</span></div><div class="tabs" id="boardViews"><button data-t="online">ENTRE AMIS</button><button data-t="local" class="on">CET APPAREIL</button></div><div id="onlineBox" hidden></div><div id="worldBox" hidden>
+  <div class="tabs" id="worldModes"></div>
+  <p id="worldMe" class="world-me" hidden></p>
+  <p id="worldStatus" class="hint world-status" role="status" aria-live="polite"></p>
+  <div class="ol-list world-list" id="worldList"></div>
+  <div class="row world-pager"><button class="btn" id="worldPrev">‹ PRÉCÉDENT</button><span id="worldPage" class="world-page"></span><button class="btn" id="worldNext">SUIVANT ›</button></div>
+  <div class="row world-foot"><button class="btn" id="worldRefresh">↻ ACTUALISER</button><label class="check-line"><input type="checkbox" id="worldOpt"> Apparaître dans le classement mondial</label></div>
+  <p class="hint">RUN : meilleur score. BATTLE : meilleure vague, puis score. À égalité, le premier à l’avoir atteint passe devant. Seuls les scores vérifiés par le serveur (ticket de partie, durée, limites) sont classés ; le jeu tourne sur l’appareil, le classement est donc modéré.</p></div>
 <div id="localBox"><div class="stats-grid" id="statGrid"></div><div class="tabs" id="boardTabs"><button data-t="run" class="on">RUN</button><button data-t="battle">BATTLE</button></div><table class="table" id="boardTable"></table>
   <h3 class="rec-h">Records par personnage</h3><table class="table" id="charRecords"></table>
   <h3 class="rec-h">Mondes du BATTLE</h3><div id="worldRecords" class="world-recs"></div>
@@ -165,8 +170,8 @@
     </div>
   </div>
   <div class="set-group menu-only"><h3>Clavier (PC)</h3><div class="setline"><button class="btn" id="keysBtn">PERSONNALISER LES TOUCHES</button></div></div>
-  <div class="set-group menu-only"><h3>Classement</h3><div class="setline"><label class="check-line"><input type="checkbox" id="worldChk"> Apparaître dans le classement général</label></div>
-    <p class="hint" id="worldChkNote">Activé par défaut. Décoche pour ne plus apparaître : ton choix s’applique aussitôt. Le classement entre amis n’est pas concerné.</p></div>
+  <div class="set-group menu-only"><h3>Classement</h3><div class="setline"><label class="check-line"><input type="checkbox" id="worldChk"> Apparaître dans le classement mondial</label></div>
+    <p class="hint" id="worldChkNote">Activé par défaut : tes meilleurs scores RUN et BATTLE vérifiés y apparaissent avec ton pseudo et ton avatar, rien d’autre. Décoche pour ne plus apparaître : ton choix s’applique aussitôt. Le classement entre amis n’est pas concerné.</p></div>
   <div class="set-group"><h3>Aide</h3><div class="ctrl-help" id="helpAll"></div><div class="setline menu-only"><button class="btn" id="btutoBtn">TUTORIEL DU BATTLE MODE</button><button class="btn" id="tutoBtn">TUTORIEL DU RUN</button></div></div>
   <div class="set-group menu-only"><h3>Compte et application</h3><p class="ctrl-help" id="accountInfo">Aucun compte en ligne pour le moment : ta progression est enregistrée sur cet appareil. Utilise le transfert ci-dessous pour la retrouver ailleurs.</p>
     <div class="ctrl-help" id="installHelp"></div>
@@ -314,50 +319,50 @@
   });
 })();
 </script>
-<script src="js/input-core.js?v=4.7"></script>
-<script src="js/data.js?v=4.7"></script>
-<script src="js/build.js?v=4.7"></script>
-<script src="js/engine.js?v=4.7"></script>
-<script src="js/vfx.js?v=4.7"></script>
-<script src="js/skins.js?v=4.7"></script>
-<script src="js/progress.js?v=4.7"></script>
-<script src="js/lang-en.js?v=4.7"></script>
-<script src="js/i18n.js?v=4.7"></script>
-<script src="js/session.js?v=4.7"></script>
-<script src="js/bosses.js?v=4.7"></script>
-<script src="js/maps.js?v=4.7"></script>
-<script src="js/camera.js?v=4.7"></script>
-<script src="js/status.js?v=4.7"></script>
-<script src="js/worlds.js?v=4.7"></script>
-<script src="js/pixel.js?v=4.7"></script>
-<script src="js/battle-hud.js?v=4.7"></script>
-<script src="js/transfer.js?v=4.7"></script>
-<script src="js/worlds/foret-art.js?v=4.7"></script>
-<script src="js/worlds/foret.js?v=4.7"></script>
-<script src="js/worlds/volcan-art.js?v=4.7"></script>
-<script src="js/worlds/volcan.js?v=4.7"></script>
-<script src="js/worlds/glace-art.js?v=4.7"></script>
-<script src="js/worlds/glace.js?v=4.7"></script>
-<script src="js/worlds/manoir-art.js?v=4.7"></script>
-<script src="js/worlds/manoir.js?v=4.7"></script>
-<script src="js/decor.js?v=4.7"></script>
-<script src="js/run.js?v=4.7"></script>
-<script src="js/battle.js?v=4.7"></script>
-<script src="js/controls.js?v=4.7"></script>
-<script src="js/profile.js?v=4.7"></script>
-<script src="js/config.js?v=4.7"></script>
-<script src="js/online.js?v=4.7"></script>
-<script src="js/feedback.js?v=4.7"></script>
-<script src="js/art/hero.js?v=4.7"></script>
-<script src="js/art/rooky.js?v=4.7"></script>
-<script src="js/art/bureau.js?v=4.7"></script>
-<script src="js/aventure.js?v=4.7"></script>
-<script src="js/aventure-mac.js?v=4.7"></script>
-<script src="js/aventure-boss.js?v=4.7"></script>
-<script src="js/boss-art.js?v=4.7"></script>
-<script src="js/coop.js?v=4.7"></script>
-<script src="js/ui.js?v=4.7"></script>
-<script src="js/update.js?v=4.7"></script>
+<script src="js/input-core.js?v=4.8"></script>
+<script src="js/data.js?v=4.8"></script>
+<script src="js/build.js?v=4.8"></script>
+<script src="js/engine.js?v=4.8"></script>
+<script src="js/vfx.js?v=4.8"></script>
+<script src="js/skins.js?v=4.8"></script>
+<script src="js/progress.js?v=4.8"></script>
+<script src="js/lang-en.js?v=4.8"></script>
+<script src="js/i18n.js?v=4.8"></script>
+<script src="js/session.js?v=4.8"></script>
+<script src="js/bosses.js?v=4.8"></script>
+<script src="js/maps.js?v=4.8"></script>
+<script src="js/camera.js?v=4.8"></script>
+<script src="js/status.js?v=4.8"></script>
+<script src="js/worlds.js?v=4.8"></script>
+<script src="js/pixel.js?v=4.8"></script>
+<script src="js/battle-hud.js?v=4.8"></script>
+<script src="js/transfer.js?v=4.8"></script>
+<script src="js/worlds/foret-art.js?v=4.8"></script>
+<script src="js/worlds/foret.js?v=4.8"></script>
+<script src="js/worlds/volcan-art.js?v=4.8"></script>
+<script src="js/worlds/volcan.js?v=4.8"></script>
+<script src="js/worlds/glace-art.js?v=4.8"></script>
+<script src="js/worlds/glace.js?v=4.8"></script>
+<script src="js/worlds/manoir-art.js?v=4.8"></script>
+<script src="js/worlds/manoir.js?v=4.8"></script>
+<script src="js/decor.js?v=4.8"></script>
+<script src="js/run.js?v=4.8"></script>
+<script src="js/battle.js?v=4.8"></script>
+<script src="js/controls.js?v=4.8"></script>
+<script src="js/profile.js?v=4.8"></script>
+<script src="js/config.js?v=4.8"></script>
+<script src="js/online.js?v=4.8"></script>
+<script src="js/feedback.js?v=4.8"></script>
+<script src="js/art/hero.js?v=4.8"></script>
+<script src="js/art/rooky.js?v=4.8"></script>
+<script src="js/art/bureau.js?v=4.8"></script>
+<script src="js/aventure.js?v=4.8"></script>
+<script src="js/aventure-mac.js?v=4.8"></script>
+<script src="js/aventure-boss.js?v=4.8"></script>
+<script src="js/boss-art.js?v=4.8"></script>
+<script src="js/coop.js?v=4.8"></script>
+<script src="js/ui.js?v=4.8"></script>
+<script src="js/update.js?v=4.8"></script>
 
 </body>
 </html>

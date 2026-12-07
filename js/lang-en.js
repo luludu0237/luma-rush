@@ -131,8 +131,35 @@ Colle ton code dans la zone ci-dessous, puis touche « Charger ce code ».|Paste
 Ce navigateur ne sait pas lire ce code : mets-le à jour, ou utilise le fichier de sauvegarde|This browser cannot read this code: update it, or use the save file
 Code incomplet ou abîmé : recopie-le en entier|Incomplete or damaged code: copy it again in full
 Terminer l’Aventure|Finish the Adventure
-Tu apparais dans le classement général.|You appear in the global leaderboard.
-Tu n’apparais plus dans le classement général.|You no longer appear in the global leaderboard.
+Tu apparais dans le classement mondial.|You appear in the world ranking.
+Classement mondial|World ranking
+Nouveau bouton CLASSEMENT MONDIAL au menu : compare-toi à tous les joueurs, en RUN (meilleur score) et en BATTLE (meilleure vague, puis score). Podium, ta position, pages et actualisation.|New WORLD RANKING button in the menu: compare yourself with every player, in RUN (best score) and BATTLE (best wave, then score). Podium, your position, pages and refresh.
+Scores vérifiés|Verified scores
+Seuls les scores vérifiés par le serveur entrent au classement, à partir de tes prochaines parties RUN et BATTLE (pas en EASY ni en HARDCORE). Les joueurs abusifs peuvent être masqués.|Only server-verified scores enter the ranking, starting with your next RUN and BATTLE games (not EASY or HARDCORE). Abusive players can be hidden.
+Ton choix, sans compte|Your choice, no account
+Aucun compte ni mot de passe : ton pseudo et ton avatar suffisent. Tu y apparais par défaut ; décoche Réglages → Classement pour ne plus y apparaître. Ta progression et le classement entre amis ne changent pas.|No account or password: your nickname and avatar are enough. You appear by default; untick Settings → Ranking to stop appearing. Your progress and the friends ranking don't change.
+Version 4.8 — Classement mondial|Version 4.8 — World ranking
+CLASSEMENT MONDIAL|WORLD RANKING
+‹ PRÉCÉDENT|‹ PREVIOUS
+SUIVANT ›|NEXT ›
+↻ ACTUALISER|↻ REFRESH
+RUN : meilleur score. BATTLE : meilleure vague, puis score. À égalité, le premier à l’avoir atteint passe devant. Seuls les scores vérifiés par le serveur (ticket de partie, durée, limites) sont classés ; le jeu tourne sur l’appareil, le classement est donc modéré.|RUN: best score. BATTLE: best wave, then score. On a tie, whoever reached it first goes ahead. Only scores verified by the server (game ticket, duration, limits) are ranked; the game runs on the device, so the ranking is moderated.
+Activé par défaut : tes meilleurs scores RUN et BATTLE vérifiés y apparaissent avec ton pseudo et ton avatar, rien d’autre. Décoche pour ne plus apparaître : ton choix s’applique aussitôt. Le classement entre amis n’est pas concerné.|On by default: your best verified RUN and BATTLE scores appear with your nickname and avatar, nothing else. Untick to stop appearing: your choice applies at once. The friends ranking is not affected.
+Score envoyé : nouveau record au classement en ligne !|Score sent: new online ranking best!
+Profil en ligne absent : il sera recréé à ta prochaine partie.|Online profile missing: it will be recreated on your next game.
+En ligne · tous les joueurs|Online · all players
+Joue une partie RUN ou BATTLE pour créer ton profil en ligne.|Play a RUN or BATTLE game to create your online profile.
+Connexion au classement expirée : elle sera recréée à ta prochaine partie.|Ranking connection expired: it will be recreated on your next game.
+Connexion au classement indisponible pour l’instant.|Ranking connection unavailable right now.
+Classement indisponible pour l’instant. Réessaie plus tard.|Ranking unavailable right now. Try again later.
+Hors ligne : connecte-toi à Internet pour voir le classement mondial. Tes scores sont gardés et seront envoyés plus tard.|Offline: connect to the Internet to see the world ranking. Your scores are kept and will be sent later.
+Chargement du classement…|Loading the ranking…
+Tu n’apparais pas dans le classement mondial (Réglages → Classement).|You don't appear in the world ranking (Settings → Ranking).
+Ton profil a été masqué du classement mondial par la modération.|Your profile was hidden from the world ranking by moderation.
+Aucun joueur sur cette page.|No player on this page.
+Choix enregistré.|Choice saved.
+Choix enregistré : tu n’apparaîtras pas dans le classement mondial.|Choice saved: you won't appear in the world ranking.
+Tu n’apparais plus dans le classement mondial.|You no longer appear in the world ranking.
 Envoi…|Sending…
 Chapitre 2 : la forêt qui compile|Chapter 2: the compiling forest
 Chapitre 3 : le cœur en fusion|Chapter 3: the molten core
@@ -255,12 +282,12 @@ Des copies sortent du Fork|Copies pour out of the Fork
 Classement de tous les joueurs qui ont accepté d’y apparaître. Les scores sont vérifiés par le serveur, mais le jeu tourne sur l’appareil : ce classement n’est|Ranking of every player who agreed to appear. Scores are checked by the server, but the game runs on the device: this ranking is
 pas garanti|not guaranteed
 contre la triche, et peut être modéré.|against cheating, and may be moderated.
-Apparaître dans le classement général|Appear in the global ranking
+Apparaître dans le classement mondial|Appear in the world ranking
 PRÉCÉDENT|PREVIOUS
 SUIVANT|NEXT
-MONDIAL|GLOBAL
+MONDIAL|WORLD
 En ligne · non garanti|Online · not guaranteed
-Le classement général n’est pas encore activé : la migration n’est pas appliquée sur le serveur.|The global ranking is not enabled yet: the migration has not been applied on the server.
+Le classement mondial n’est pas encore activé sur le serveur. Réessaie après la prochaine mise à jour.|The world ranking is not enabled on the server yet. Try again after the next update.
 Crée d’abord ton profil dans l’onglet ENTRE AMIS (pseudo vérifié).|First create your profile in the FRIENDS tab (checked nickname).
 Connexion au classement impossible pour l’instant.|Can't connect to the ranking right now.
 Serveur injoignable : réessaie plus tard.|Server unreachable: try again later.
@@ -1790,6 +1817,10 @@ const PATTERNS = [
   [/^Mission : antennes (\d+) \/ 3$/, 'Mission: antennas $1 / 3'], [/^Le portail est fermé : antennes (\d+) \/ 3$/, 'The portal is closed: antennas $1 / 3'], [/^Mission : vague (\d+) \/ 3$/, 'Mission: wave $1 / 3'],
   // Les formes précises passent avant les formes générales.
   [/^(\d+) joueurs? classés?$/, '$1 ranked player(s)'], [/^Ta position : (\d+)e · (.+)$/, 'Your position: #$1 · $2'],
+  [/^([\d\s\u00a0\u202f,.]+) joueurs? classés? en (RUN|BATTLE) · actualisé à (.+)$/, '$1 player(s) ranked in $2 · updated at $3'], [/^Ta position : (\d+)e sur ([\d\s\u00a0\u202f,.]+) · (.+)$/, 'Your position: #$1 of $2 · $3'],
+  [/^Tu n’as pas encore de score (RUN|BATTLE) classé\. Joue une partie \1 pour entrer au classement !$/, 'No ranked $1 score yet. Play a $1 game to enter the ranking!'],
+  [/^Personne n’a encore de score (RUN|BATTLE) au classement mondial\. Sois le premier !$/, 'Nobody has a $1 score in the world ranking yet. Be the first!'],
+  [/^Page (\d+) \/ (\d+)$/, 'Page $1 / $2'], [/^(.+) Ton choix sera renvoyé à la prochaine connexion\.$/, '$1 Your choice will be sent again on the next connection.'], [/^(\d+)e : (.+), (.+)$/, '#$1: $2, $3'],
   [/^REVENIR DANS LA SALLE (\w{5})$/, 'BACK TO ROOM $1', [1]], [/^(.+) a rejoint la partie$/, '$1 joined the game', [1]], [/^Il peut revenir avec le code (\w{5})$/, 'They can come back with code $1', [1]],
   [/^Partie terminée à la vague (\d+) · \+(\d+) éclats pour chacun$/, 'Game over at wave $1 · +$2 shards each'], [/^COOP · VAGUE (\d+)( · avec (.+))?$/, 'CO-OP · WAVE $1$2'], [/^ · avec (.+)$/, ' · with $1', [1]],
   [/^Vagues (\d+)-(\d+) · (\d+)\/10( · boss battu ✓)?$/, 'Waves $1-$2 · $3/10$4'], [/^ · boss battu ✓$/, ' · boss beaten ✓'], [/^vague (\d+)$/, 'wave $1'], [/^([\d\s\u00a0\u202f]+) pts$/, '$1 pts', [1]],

@@ -19,7 +19,7 @@ create table luma.reports (
 );
 create index reports_user on luma.reports(user_id, created_at);
 create index reports_date on luma.reports(created_at);
-create table luma.owners (user_id uuid primary key references auth.users(id) on delete cascade);
+create table if not exists luma.owners (user_id uuid primary key references auth.users(id) on delete cascade);
 alter table luma.reports enable row level security;
 alter table luma.owners enable row level security;
 revoke all on luma.reports, luma.owners from public, anon, authenticated;
@@ -83,7 +83,7 @@ begin
   return json_build_object('id', found_id, 'duplicate', false);
 end $$;
 
-create function luma.owner() returns void language plpgsql stable set search_path = '' as $$
+create or replace function luma.owner() returns void language plpgsql stable set search_path = '' as $$
 begin
   if not exists (select 1 from luma.owners where user_id = luma.uid()) then raise exception 'interdit'; end if;
 end $$;
