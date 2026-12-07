@@ -22,6 +22,8 @@ const SEED = `const s = LR.P.save, D = LR.D, pick = (list, own) => (list || []).
   s.coins = 4321; s.xp = 9000; s.best = 12345; s.bestDist = 900; s.bestWave = 14; s.stats.games = 40;
   s.chars = s.chars.concat(pick(D.CHARACTERS, s.chars)); s.skins = s.skins.concat(pick(D.SKINS, s.skins)); s.weapons = s.weapons.concat(pick(D.WEAPONS, s.weapons));
   s.profile = Object.assign(s.profile || {}, { name: 'Ancien' }); s.flags.pseudoChosen = true;
+  if (s.opts) Object.assign(s.opts, { sfxVol: 0.3, musicVol: 0.2, shake: false }); // réglages modifiés par le joueur
+  if (D.ITEMS && Array.isArray(s.items)) s.items = s.items.concat(D.ITEMS.slice(0, 2).map(x => x.id).filter(id => !s.items.includes(id)));
   LR.P.persist(); return JSON.parse(localStorage.getItem('luma-rush-v2'));`;
 const READ = "return JSON.parse(localStorage.getItem('luma-rush-v2'));";
 // Pendant qu'une page se recharge seule, une évaluation en cours peut rester sans réponse : chaque essai est borné.
@@ -59,11 +61,13 @@ async function poll(c, expr, label, ms) { const end = Date.now() + ms; let last;
       assert.equal(after.stats.games, before.stats.games, label + ' : parties jouées');
       for (const k of ['chars', 'skins', 'weapons']) for (const id of before[k]) assert.ok(after[k].includes(id), `${label} : ${k} ${id} conservé`);
       assert.equal(after.profile.name, 'Ancien', label + ' : pseudo');
+      if (before.opts) for (const k of ['sfxVol', 'musicVol', 'shake']) if (k in before.opts) assert.equal(after.opts[k], before.opts[k], `${label} : réglage ${k}`);
+      for (const id of before.items || []) assert.ok(after.items.includes(id), `${label} : relique ${id} conservée`);
       const copy = await c.run(`return localStorage.getItem('luma-rush-v2-avant-${NEW}');`);
       assert.ok(copy && JSON.parse(copy).coins === 4321, label + ' : copie d’avant mise à jour');
       assert.equal(caches, 'luma-rush-' + NEW.replace(/\.0$/, ''), label + ' : ancien cache remplacé');
       assert.deepEqual(c.errors.filter(x => !/favicon/.test(x)), [], label + ' : aucune erreur');
-      console.log(`  ✓ ${label} → ${NEW} : ${how}, ${before.chars.length} personnages, ${before.skins.length} skins, ${before.weapons.length} armes, ${after.coins} éclats conservés ; copie de secours ; cache ${caches}`);
+      console.log(`  ✓ ${label} → ${NEW} : ${how}, ${before.chars.length} personnages, ${before.skins.length} skins, ${before.weapons.length} armes, ${(before.items || []).length} reliques, scores et réglages, ${after.coins} éclats conservés ; copie de secours ; cache ${caches}`);
     } finally { await c.close(); server.close(); }
   }
   console.log('Mise à jour depuis les versions publiées : SUCCÈS (sans son, sans réinstallation)');
