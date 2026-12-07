@@ -13,6 +13,10 @@
   B.beam = (a0, a1, tele, act, col, x0 = -40, x1 = 9999) => add({ k: 'beam', a0, a1, x0, x1, tele, act, col, t: 0 });
   B.strike = (x, w, tele, act, col, h = 2000, anchored = true) => add({ k: 'strike', x, w, h, tele, act, col, t: 0, anchored });
   B.wave = (x, dir, sp, h, col, anchored = true) => hz.push({ k: 'wave', x, dir, sp, h, w: 26, col, anchored, life: 5 });
+  // 4.8 : zone au sol annoncée (eff 'dmg' blesse ; 'slow' et 'freeze' ralentissent ou gèlent sans blesser) et aspiration vers x.
+  B.zone = (x, w, tele, act, col, eff = 'dmg') => add({ k: 'zone', x, w, tele, act, col, eff, fx: eff === 'dmg' ? null : eff, t: 0 });
+  B.pull = (x, force, life, col) => add({ k: 'pull', x, force, life, col, t: 0 });
+  const ZONE_H = 34;
   B.stepHazards = function (dt, dx, mode) {
     const fired = new Set(); // un seul son par type et par image, même si cinq colonnes tombent ensemble
     for (let i = hz.length - 1; i >= 0; i--) {
@@ -28,6 +32,10 @@
         const was = h.t; h.t += dt; if (h.anchored && mode === 'run') h.x -= dx;
         if (h.sfx && was <= h.tele && h.t > h.tele && !fired.has(h.sfx)) { fired.add(h.sfx); LR.E.sfx(h.sfx); } // au moment où le danger s'active
         if (h.t > h.tele + h.act) hz.splice(i, 1);
+      } else if (h.k === 'zone') {
+        h.t += dt; if (h.t > h.tele + h.act) hz.splice(i, 1);
+      } else if (h.k === 'pull') {
+        h.t += dt; if (h.t > h.life) hz.splice(i, 1);
       } else if (h.k === 'wave') {
         h.x += h.dir * h.sp * dt - (h.anchored && mode === 'run' ? dx : 0); h.life -= dt;
         if (h.life <= 0 || h.x < -60 || h.x > span() + 60) hz.splice(i, 1);
@@ -46,10 +54,16 @@
         if (h.t > h.tele && pb.x + pb.w > h.x - h.w / 2 && pb.x < h.x + h.w / 2 && pb.y < h.h) return h;
       } else if (h.k === 'wave') {
         if (pb.x + pb.w > h.x - h.w / 2 && pb.x < h.x + h.w / 2 && pb.y < h.h) return h;
+      } else if (h.k === 'zone' && h.eff === 'dmg') {
+        if (h.t > h.tele && pb.x + pb.w > h.x - h.w / 2 && pb.x < h.x + h.w / 2 && pb.y < ZONE_H) return h;
       }
     }
     return null;
   };
+  // Zone active qui ralentit ou gèle sans blesser (le joueur au sol dessus), ou null.
+  B.softAt = pb => hz.find(h => h.k === 'zone' && h.eff !== 'dmg' && h.t > h.tele && pb.x + pb.w > h.x - h.w / 2 && pb.x < h.x + h.w / 2 && pb.y < ZONE_H) || null;
+  // Vitesse horizontale imposée par les aspirations (plus forte près du centre, nulle au-delà de 700 px).
+  B.pullAt = x => hz.reduce((v, h) => (h.k === 'pull' && h.t > 0.5 && Math.abs(h.x - x) > 12 ? v + Math.sign(h.x - x) * h.force * Math.max(0, 1 - Math.abs(h.x - x) / 700) : v), 0);
   // Code couleur : tout ce qui blesse est rouge ou violet ; le cyan et le doré sont réservés à ce qui aide.
   const DANGER = '#ff2e4c', DANGER2 = '#b44dff';
   B.DANGER = DANGER; B.DANGER2 = DANGER2;
@@ -116,6 +130,21 @@
           g.fillStyle = `rgba(255,255,255,${0.8 * f})`; g.fillRect(h.x - h.w / 6, top, h.w / 3, GY - top);
           g.globalCompositeOperation = 'source-over';
         }
+      } else if (h.k === 'zone') {
+        const zc = h.eff === 'dmg' ? h.col || DANGER : h.eff === 'freeze' ? '#9fe6ff' : '#7fb4ff', x0 = h.x - h.w / 2;
+        if (h.t < h.tele) { // annonce : contour clignotant au sol
+          g.strokeStyle = rgba(zc, 0.4 + 0.5 * (Math.floor(h.t * 8) % 2)); g.lineWidth = 2; g.setLineDash([8, 6]);
+          g.strokeRect(x0, GY - ZONE_H, h.w, ZONE_H); g.setLineDash([]);
+        } else {
+          const f = Math.min(1, (h.tele + h.act - h.t) / 0.3);
+          g.fillStyle = rgba(zc, 0.38 * f); g.fillRect(x0, GY - ZONE_H, h.w, ZONE_H);
+          g.fillStyle = rgba('#ffffff', 0.5 * f);
+          for (let k = 0; k < h.w; k += 22) g.fillRect(x0 + k, GY - 4 - Math.abs(Math.sin(clock * 6 + k)) * (ZONE_H - 8), 3, 3);
+        }
+      } else if (h.k === 'pull') {
+        const y = GY - 60, a = Math.min(1, h.t / 0.5) * Math.min(1, (h.life - h.t) / 0.4);
+        g.strokeStyle = rgba(h.col || DANGER2, 0.6 * a); g.lineWidth = 2;
+        for (let k = 0; k < 3; k++) { const r = 40 + ((clock * 90 + k * 40) % 120); g.beginPath(); g.arc(h.x, y, 160 - r, 0, Math.PI * 2); g.stroke(); }
       } else if (h.k === 'wave') {
         glowAt(g, col, h.x, GY - h.h / 2, h.h, 0.8);
         g.fillStyle = rgba(col, 0.85); g.beginPath(); g.moveTo(h.x - h.w / 2, GY); g.quadraticCurveTo(h.x, GY - h.h * 2, h.x + h.w / 2, GY); g.fill();

@@ -37,21 +37,24 @@ end $$;
 
 -- Une page de 50 lignes et la position de l'appelant. Égalités : à résultat égal, le premier à l'avoir atteint passe devant.
 -- BATTLE : vague d'abord, puis score. RUN : score. Aucun identifiant de joueur n'est renvoyé.
+-- 4.8 : « legend » (badge LÉGENDE, vague 100) est calculé ici, à partir du seul meilleur score BATTLE déjà validé par le serveur
+-- (ticket, durée mesurée, bornes) : vague ≥ 100. Aucune fonction ne permet au jeu de le déclarer lui-même.
 create function public.lr_world_board(p_mode text, p_page int default 0) returns json language plpgsql stable security definer set search_path = '' as $$
 declare u uuid := luma.uid(); pg int := greatest(0, least(coalesce(p_page, 0), 200));
 begin
   if p_mode is null or p_mode not in ('run', 'battle') then raise exception 'mode_invalide'; end if;
   return (with ranked as (
       select s.user_id, p.name, p.avatar, s.score, s.dist, s.wave, s.kills, s.updated_at,
+        exists (select 1 from luma.scores l where l.user_id = s.user_id and l.mode = 'battle' and l.wave >= 100) as legend,
         row_number() over (order by case when p_mode = 'battle' then s.wave else 0 end desc, s.score desc, s.updated_at asc, s.user_id) as rank
       from luma.scores s join luma.players p on p.user_id = s.user_id left join luma.world_opt o on o.user_id = s.user_id
       where s.mode = p_mode and coalesce(o.visible, true) and not coalesce(o.hidden, false))
     select json_build_object(
       'total', (select count(*) from ranked),
       'size', 50,
-      'rows', coalesce((select json_agg(json_build_object('rank', rank, 'name', name, 'avatar', avatar, 'score', score, 'dist', dist, 'wave', wave, 'kills', kills, 'me', user_id = u) order by rank)
+      'rows', coalesce((select json_agg(json_build_object('rank', rank, 'name', name, 'avatar', avatar, 'score', score, 'dist', dist, 'wave', wave, 'kills', kills, 'legend', legend, 'me', user_id = u) order by rank)
         from ranked where rank > pg * 50 and rank <= pg * 50 + 50), '[]'::json),
-      'me', (select json_build_object('rank', rank, 'score', score, 'dist', dist, 'wave', wave) from ranked where user_id = u),
+      'me', (select json_build_object('rank', rank, 'score', score, 'dist', dist, 'wave', wave, 'legend', legend) from ranked where user_id = u),
       'scored', exists (select 1 from luma.scores where user_id = u and mode = p_mode),
       'hidden', coalesce((select hidden from luma.world_opt where user_id = u), false),
       'visible', coalesce((select visible from luma.world_opt where user_id = u), true)));

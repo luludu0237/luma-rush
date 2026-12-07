@@ -40,6 +40,7 @@
   // as(p, fn) fait jouer fn « du point de vue » du joueur p : les fonctions du jeu (mouvement, tir, dégâts, ramassage)
   // s'appliquent à lui, avec ses commandes, son personnage, son arme et son coup d'épée. Hors coop, p est toujours PL.
   function as(p, fn) {
+    if (PL === PLS[0]) W.hostBoost = G.boost; // 4.8 : bonus de l'hôte, lu par les atouts de duo de l'allié
     if (p === PL) return fn();
     const k = { PL, input, mods: G.mods, pal: G.pal, charId: G.charId, skin: G.skin, weapon: W.weapon, slash: W.slash, boost: G.boost };
     PL = p; input = p.input; W.weapon = p.weapon || k.weapon; W.slash = p.slash || null; if (p.boost) G.boost = p.boost; // bonus de vague propres à chaque joueur
@@ -50,6 +51,10 @@
     }
   }
   const living = () => PLS.filter(p => !p.dead && !p.away);
+  // 4.8 : atouts (vagues 100 à 150) — bonus d'un joueur, partenaire proche.
+  const XD = D.XD;
+  const boostOf = q => q.boost || (q === PL ? G.boost : W.hostBoost) || G.boost;
+  const mateNear = (r = 260) => living().find(q => q !== PL && Math.abs(q.x - PL.x) < r && Math.abs(q.alt - PL.alt) < 200) || null;
   // Niveau de maîtrise de l'arme du joueur courant (0 à 3) : il fait évoluer l'apparence de l'arme et de ses tirs.
   const wlv = () => (PL && PL.ally ? PL.wlv || 0 : Math.max(0, Math.min(3, ((save().wlv || {})[W.weapon.id] || 0))));
   // Cible d'un ennemi ou d'un boss : le joueur vivant le plus proche (le joueur local s'il est seul).
@@ -94,14 +99,14 @@
   };
   // ───────────── Point de reprise : l'état au début de la vague qui commence ─────────────
   Bt.snapshot = wave => ({ wave, score: W.score, coins: W.coins, kills: W.kills, bossCount: W.bossCount, perfect: W.perfect, bestStreak: W.bestStreak, picks: W.picks.slice(),
-    boost: Object.assign({}, G.boost), hp: PL.hp, maxHp: PL.maxHp, second: G.second || 0, char: G.charId, weapon: W.weapon.id, weapon2: (PL.weapons && PL.weapons[1 - (PL.wIdx || 0)] || {}).id || null,
+    boost: Object.assign({}, G.boost, { at: Object.assign({}, G.boost.at) }), hp: PL.hp, maxHp: PL.maxHp, second: G.second || 0, char: G.charId, weapon: W.weapon.id, weapon2: (PL.weapons && PL.weapons[1 - (PL.wIdx || 0)] || {}).id || null,
     loadout: (G.slots || []).map(s => (s ? s.id : null)), relics: save().relics.slice(), rankStart: D.rankFor(save().completed), log: W.log });
   Bt.restore = function (c) {
     Object.assign(W, { wave: c.wave - 1, score: c.score, coins: c.coins, kills: c.kills, bossCount: c.bossCount, perfect: c.perfect || 0, bestStreak: c.bestStreak || 0, picks: (c.picks || []).slice() });
     W.log = LR.Build.logFrom(c.log);
     W.weapon = D.byId(D.WEAPONS, c.weapon) || W.weapon;
     if (PL.weapons) { const other = c.weapon2 && c.weapon2 !== W.weapon.id && D.byId(D.WEAPONS, c.weapon2); PL.weapons = [W.weapon, other || PL.weapons.find(w => w && w !== W.weapon) || null]; PL.wIdx = 0; W.mods2 = PL.weapons[1] ? [weaponMods(W.weapon.id), weaponMods(PL.weapons[1].id)] : null; }
-    Object.assign(G.boost, D.newBoost(), c.boost);
+    Object.assign(G.boost, D.newBoost(), c.boost); G.boost.at = XD.clean(G.boost.at); // atouts relus et bornés
     PL.maxHp = c.maxHp; PL.hp = Math.min(c.maxHp, c.hp); PL.inv = 2; G.second = c.second || 0;
     const spot = levelFor(c.wave); setMap(spot.index, spot.level);
     E.setZone(Math.max(0, W.wave), true);
@@ -152,7 +157,9 @@
     Status.onDash(PL.fx); // l'esquive éteint les flammes
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const dir = keys || (Math.abs(input.ax) > 0.05 ? Math.sign(input.ax) : PL.facing); // clavier, puis joystick, puis regard
-    LR.Build.logDash(W.log); PL.facing = dir; PL.dashT = 0.18; PL.dashCd = 0.85 * G.mods.dashCd; PL.inv = Math.max(PL.inv, 0.28);
+    LR.Build.logDash(W.log); PL.facing = dir; PL.dashT = 0.18; PL.dashCd = 0.85 * G.mods.dashCd * XD.k(G.boost, 'dash'); PL.inv = Math.max(PL.inv, 0.28);
+    if (XD.k(G.boost, 'rush')) PL.rushT = XD.k(G.boost, 'rush'); // Élan
+    if (XD.hasSyn(G.boost, 'sprint')) PL.sprintT = 1.5;
     E.sfx('dash'); E.emit(PL.x, E.GY - PL.alt - 20, 12, { c: G.pal(E.clock).glow, sp: 200, life: 0.3, size: 8, ang: dir > 0 ? Math.PI : 0, spread: 0.5 });
   };
   // ───────────── 4.6 : deux armes (niveau 40) ─────────────
@@ -282,8 +289,11 @@
   }
   function updatePlayer(dt) {
     const fx = Status.mods(PL.fx), vd = vodyTick(dt);
-    const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed * vd;
+    const mods = G.mods, sp = 290 * mods.speed * G.boost.speed * (PL.sprintT > 0 ? 1.3 : 1) * (W.hyper > 0 ? 1.6 : 1) * (PL.jet > 0 ? 1.3 : 1) * fx.speed * vd;
     if (PL.fwT > 0) PL.fwT -= dt; // pare-feu qui se recharge
+    if (PL.aegisT > 0) PL.aegisT -= dt; if (PL.rushT > 0) PL.rushT -= dt; if (PL.sprintT > 0) PL.sprintT -= dt; // atouts
+    const rg = XD.k(G.boost, 'regen');
+    if (rg && PL.hp < PL.maxHp && (PL.regenT = (PL.regenT || 0) + dt) >= rg) { PL.regenT = 0; if (heal(1)) E.floatText('+1', PL.x, E.GY - PL.alt - 70, '#4dffb8', 15); }
     PL.inv -= dt; PL.dashCd -= dt; PL.atkCd -= dt; PL.drop -= dt; if (PL.hurtT > 0) PL.hurtT -= dt; if (PL.victoryT > 0) PL.victoryT -= dt;
     if (PL.comboT > 0 && (PL.comboT -= dt) <= 0) PL.combo = 0;
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -346,8 +356,9 @@
   function landP() { const imp = -PL.vy; PL.vy = 0; PL.onGround = true; PL.air = G.mods.airJumps; PL.squash = Math.min(0.4, imp / 2400); if (imp > 520) { E.sfx('land'); E.emit(PL.x, E.GY - PL.alt - 1, 5, { c: '#ffffff', sp: 120, life: 0.25, size: 5, ang: -Math.PI / 2, spread: 1.4 }); } }
 
   // ───────────── Attaques ─────────────
-  const dmgMul = () => G.mods.dmg * G.boost.dmg * Status.mods(PL.fx).dmg;
-  const crit = () => (Math.random() < G.boost.crit ? 2 : 1);
+  const dmgMul = () => G.mods.dmg * G.boost.dmg * Status.mods(PL.fx).dmg * (PL.rushT > 0 ? 1.25 : 1) * (XD.k(G.boost, 'bond') && mateNear() ? 1 + XD.k(G.boost, 'bond') : 1);
+  // Critique : ×2, ou plus avec l'atout Frappe fatale ; synergie Exécution : ×1,3 en plus pendant un combat de boss.
+  const crit = () => (Math.random() < G.boost.crit ? XD.k(G.boost, 'critMul') * (W.boss && XD.hasSyn(G.boost, 'execution') ? 1.3 : 1) : 1);
   // Visée automatique (clavier et tactile, 4.4.1) : cible la plus proche, même derrière, verrouillée tant qu'aucune autre n'est nettement plus proche.
   // On peut donc s'éloigner d'un ennemi tout en le visant. Au clavier, rien ne change.
   // Visée assistée : réglage de l'appareil du joueur (pour l'allié de la coop, celui de l'appareil de l'ami).
@@ -717,6 +728,8 @@
   function hitBoss(n) {
     const b = W.boss; if (!b) return;
     b.lastHit = W.t;
+    if (b.def.extreme && LR.X && b.state === 'fight') { n = LR.X.onHit(b, n, bossCtx()); if (n <= 0) return; } // bouclier, miroir, invulnérabilité
+    n *= XD.k(G.boost, 'boss'); // Tueur de titans
     E.floatText(Math.round(n), b.x + rand(-20, 20), E.GY - b.alt - 30, '#ffffff', 15); E.sfx('hit');
     if (b.state === 'fight') LR.Build.logDeal(W.log, n);
     if (B.damage(b, n)) bossDefeated();
@@ -783,13 +796,31 @@
     e.lastHit = W.t; // la visée sait que sa cible est touchable
     if (e.guard && e.def.armor) n *= e.def.armor; // carapace fermée (Obsidien), pierre (Gargouille)
     if (e.def.front && dir === -e.facing) n *= e.def.front; // bouclier tourné vers le coup (Armure hantée)
+    if (W.bannerE && !W.bannerE.dead && e !== W.bannerE) n *= 0.5; // règle « Cible prioritaire » : le porte-étendard protège les autres
     LR.Build.logDeal(W.log, Math.min(n, e.hp)); if (e.hitAt === undefined) e.hitAt = W.t; e.hp -= n; e.hitT = 0.12;
     // Le pylône est fixé au sol et un bond en cours garde sa trajectoire : le recul ne les déplace pas.
     if (!e.mini && e.type !== 'golem' && e.type !== 'turret' && !e.def.heavy && !e.def.fixed && !e.leap) { e.vx = dir * 160; if (!e.def.fly) e.va = 120; }
     E.floatText(Math.round(n), e.x + rand(-10, 10), E.GY - e.alt - e.h - 6, n >= 40 ? GOLD : '#ffffff', n >= 40 ? 17 : 13);
     E.emit(e.x, E.GY - e.alt - e.h / 2, 5, { c: e.elite ? GOLD : HZ, sp: 200, life: 0.3, size: 7 });
     E.sfx('hit');
-    if (e.hp <= 0) killEnemy(e);
+    if (!W.chain && n > 0) atoutHit(e, n);
+    if (e.hp <= 0 && !e.dead) killEnemy(e);
+  }
+  // Atouts offensifs : arc électrique vers un ennemi proche, onde de choc tous les 8 coups. Jamais en chaîne.
+  function atoutHit(e, n) {
+    const v = XD.k(G.boost, 'volt'), r = XD.k(G.boost, 'blastR');
+    if (!v && !r) return;
+    W.chain = true;
+    try {
+      if (v && Math.random() < v) {
+        const o = W.enemies.find(o => o !== e && !o.dead && Math.abs(o.x - e.x) < 220 && Math.abs(o.alt - e.alt) < 160);
+        if (o) { W.arcs.push({ x0: e.x, a0: e.alt + e.h / 2, x1: o.x, a1: o.alt + o.h / 2, t: 0.16, col: '#7df9ff' }); hurtEnemy(o, n * 0.4 * (XD.hasSyn(G.boost, 'storm') ? crit() : 1), Math.sign(o.x - e.x) || 1); }
+      }
+      if (r && PL && (PL.blastN = (PL.blastN || 0) + 1) % 8 === 0) {
+        E.emit(e.x, E.GY - e.alt - e.h / 2, 1, { c: '#ffb13e', life: 0.35, size: r, kind: 2 });
+        for (const o of W.enemies) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.alt - e.alt) < r) hurtEnemy(o, n * 0.6, Math.sign(o.x - e.x) || 1);
+      }
+    } finally { W.chain = false; }
   }
   function killEnemy(e) {
     e.dead = true; e.deadT = 0;
@@ -801,7 +832,7 @@
     for (let i = 0; i < Math.min(8, coins); i++) W.drops.push({ k: 'coin', v: Math.ceil(coins / Math.min(8, coins)), x: e.x + rand(-14, 14), alt: e.alt + e.h / 2, vx: rand(-120, 120), va: rand(200, 420), t: 0 });
     const r = Math.random();
     if (e.elite || e.mini) W.drops.push({ k: 'medkit', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
-    else if (r < 0.07) W.drops.push({ k: 'heart', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
+    else if (r < 0.07 * ((W.rules || {}).drops || 1)) W.drops.push({ k: 'heart', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     else if (r < 0.12) W.drops.push({ k: 'ammo', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     else if (r < 0.16) W.drops.push({ k: 'battery', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     // Série : éliminations enchaînées en moins de 2,5 s, jusqu'à +50 % de score.
@@ -810,6 +841,9 @@
     W.score += Math.round((e.mscore || e.def.score) * (e.elite ? 3 : 1) * (1 + 0.1 * W.wave) * (1 + Math.min(0.5, 0.05 * (W.streak - 1))));
     Status.onSourceGone(PL.fx, e);
     W.kills++; P.stat('kills');
+    if (e === W.bannerE) { W.bannerE = null; E.floatText('PORTE-ÉTENDARD ABATTU', e.x, E.GY - e.alt - 60, GOLD, 18); }
+    const bat = PL === PLS[0] ? XD.k(G.boost, 'battery') : 0; // Batterie : recharges du joueur local (l'allié gère les siennes sur son appareil)
+    if (bat && W.kills % 15 === 0 && G.refreshCooldowns) { G.refreshCooldowns(1 - bat); E.floatText('BATTERIE', PL.x, E.GY - PL.alt - 84, '#7df9ff', 15); }
     if (e.elite || e.mini) hitStop(0.06);
     if (e.elite) { P.stat('elites'); E.floatText('ÉLITE !', e.x, cy - 30, GOLD, 18); if (Math.random() < 0.12) P.reward({ loot: 'rare' }, `elite:${gameId()}:${W.kills}`, 'Élite vaincue'); }
     if (e.type === 'goldbat') { E.sfx('rare'); E.floatText('JACKPOT !', e.x, cy - 30, GOLD, 20); }
@@ -1010,16 +1044,30 @@
     if (W.shield > 0) { E.sfx('shield'); E.emit(PL.x, E.GY - PL.alt - 24, 12, { c: '#7df9ff', sp: 200, life: 0.4, size: 8 }); PL.inv = 0.4; return; }
     // Pare-feu (Luckenson) : un coup bloqué, puis il se recharge.
     if (G.mods.firewall && !(PL.fwT > 0)) { PL.fwT = G.mods.firewall; PL.inv = 0.6; E.sfx('shield'); E.floatText('PARE-FEU', PL.x, E.GY - PL.alt - 70, '#4dffb8', 16); if (LR.VFX) LR.VFX.firewallPop(PL.x, E.GY - PL.alt - 24); return; }
+    // Atouts défensifs : Égide (un coup bloqué, puis recharge), Armure (esquive), Protecteur (le partenaire proche pare le coup).
+    if (XD.k(G.boost, 'aegis') && !(PL.aegisT > 0)) {
+      PL.aegisT = XD.k(G.boost, 'aegis'); PL.inv = 0.6; E.sfx('shield'); E.floatText('ÉGIDE', PL.x, E.GY - PL.alt - 70, '#ffd34d', 16);
+      if (XD.hasSyn(G.boost, 'rupture')) { E.emit(PL.x, E.GY - PL.alt - 24, 1, { c: '#ffb13e', life: 0.35, size: 150, kind: 2 }); for (const e of W.enemies) if (!e.dead && Math.hypot(e.x - PL.x, e.alt - PL.alt) < 150) hurtEnemy(e, 40 * dmgMul(), Math.sign(e.x - PL.x) || 1); }
+      return;
+    }
+    // Aucun tirage au sort sans l'atout : les parties de test restent rejouables à l'identique.
+    if (XD.k(G.boost, 'armor') && Math.random() < XD.k(G.boost, 'armor')) { PL.inv = 0.4; E.sfx('shield'); E.floatText('PARÉ', PL.x, E.GY - PL.alt - 70, '#c7ccd4', 15); return; }
+    const mate = PLS.length > 1 ? mateNear() : null;
+    if (mate && XD.k(boostOf(mate), 'ward') && Math.random() < XD.k(boostOf(mate), 'ward')) { PL.inv = 0.4; E.sfx('shield'); E.floatText('PROTÉGÉ', PL.x, E.GY - PL.alt - 70, '#ffb13e', 15); return; }
     if (W.boss) W.bossHit = true;
-    n += D.damageBonus(W.wave); // les ennemis frappent plus fort à partir des vagues 15 puis 29
+    n += D.damageBonus(W.wave) + (W.enraged ? 1 : 0); // + règle « Contre la montre » dépassée // les ennemis frappent plus fort à partir des vagues 15 puis 29
     W.waveHit = true; W.streakT = 0; W.streak = 0;
     LR.Build.logHurt(W.log, Math.min(n, PL.hp), source && source.type ? source.type : W.boss ? 'boss:' + W.bossName : effect ? 'piege' : 'coup');
     PL.hp -= n; PL.inv = 1.0; PL.hurtT = 0.3; E.flash = 0.3; E.shake(8, 0.25); E.sfx('hurt'); E.buzz(60);
     if (effect && PL.hp > 0) Bt.affect(effect, source);
     PL.vx = -PL.facing * 260; if (PL.onGround) { PL.vy = 300; PL.onGround = false; PL.plat = null; }
     if (PL.hp <= 0) {
+      if (XD.level(G.boost, 'phoenix') && !G.boost.phx) { // Phénix : une fois par partie (gardé dans le point de reprise)
+        G.boost.phx = true; PL.hp = PL.maxHp; PL.inv = 2.5 + XD.k(G.boost, 'guard'); E.flash = 0.8; E.sfx('rare');
+        E.emit(PL.x, E.GY - PL.alt - 24, 50, { c: '#ff3e8a', sp: 420, life: 0.9, size: 12 }); E.floatText('PHÉNIX !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 22); return;
+      }
       if (G.mods.rollback && !PL.rollbackUsed) { rollback(); return; } // seconde vie de Luckenson (aussi en coop)
-      if (!PL.ally && G.trySecond()) { PL.hp = Math.max(2, Math.ceil(PL.maxHp / 2)); PL.inv = 2.2; E.flash = 0.8; E.floatText('SECONDE CHANCE !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 20); B.hz.length = 0; return; }
+      if (!PL.ally && G.trySecond()) { PL.hp = Math.max(2, Math.ceil(PL.maxHp / 2)); PL.inv = 2.2 + XD.k(G.boost, 'guard'); E.flash = 0.8; E.floatText('SECONDE CHANCE !', PL.x, E.GY - PL.alt - 80, '#ff3e8a', 20); B.hz.length = 0; return; }
       PL.hp = 0; die();
     }
   }
@@ -1034,7 +1082,7 @@
   // Coop : un joueur mort revient de lui-même à la fin de la vague (waveCleared), une seule fois, avec ses PV au complet.
   function revive(p, why) {
     if (!p.dead) return;
-    Object.assign(p, { dead: false, deadT: 0, reviveT: 0, hp: p.maxHp, inv: 2, hurtT: 0, fx: Status.create() });
+    Object.assign(p, { dead: false, deadT: 0, reviveT: 0, hp: p.maxHp, inv: 2 + XD.k(boostOf(p), 'guard'), hurtT: 0, fx: Status.create() });
     E.floatText(why, p.x, E.GY - p.alt - 80, '#4dffb8', 20); E.sfx('rare');
   }
   Bt.revive = revive;
@@ -1045,6 +1093,8 @@
     // Point de reprise écrit AVANT que la vague commence (pas dans la salle cachée).
     if (!W.secret && P.checkpoint) P.checkpoint(Bt.snapshot(W.wave + 1));
     W.wave++; W.waveHit = false; W.waveTotal = 0;
+    // 4.8 : vagues 101 à 150 — règle annoncée sur les vagues impaires, boss sur les vagues paires.
+    W.ruleIds = XD.rulesFor(W.wave); W.rules = XD.ruleMods(W.wave); W.ruleT = W.rules.timer || 0; W.ruleZT = 2.5; W.enraged = false; W.bannerE = null;
     const VW = E.VW;
     if (W.secret) { W.phase = 'boss'; startBoss(D.byId(D.BOSSES, 'neant')); return; }
     P.stat('wave', W.wave, true);
@@ -1054,10 +1104,16 @@
       E.floatText('NOUVELLE ZONE : ' + arena().name, midView(), E.GY - (E.H > E.W ? 200 : 260), '#4dffb8', 20); // portrait : sous la bannière de vague (4.7), paysage inchangé E.flash = 0.5;
       if (world && world.cycle && W.wave === world.from) E.floatText(`CYCLE ${world.cycle + 1} · RENFORCÉ`, midView(), E.GY - 232, '#ff5df0', 18);
     }
-    const ev = D.WAVE_EVENTS[W.wave];
+    const ev = D.WAVE_EVENTS[W.wave], xb = XD.isBossWave(W.wave) ? XD.bossFor(W.wave) : null, extreme = W.wave > XD.FROM && W.wave <= XD.LAST;
+    if (extreme && LR.X) E.music.world = LR.X.EXTREME_SONG;
     if (ev && !ev.cine) { LR.UI.banner(ev.title, ev.sub, '#ff5df0'); E.sfx('alarm'); }
+    if (xb) { // boss du mode EXTRÊME : nom, puis sa mécanique annoncée avant le combat
+      W.phase = 'cine';
+      W.cine = { lines: [`VAGUE ${W.wave} · ${xb.name}`, xb.title, 'MÉCANIQUE : ' + xb.mech], t: 0.4, ev: { boss: 'x_' + xb.id, hp: 1, aggr: 1 + (W.wave - XD.FROM) * 0.006 } };
+      return;
+    }
     if (D.damageBonus(W.wave) > D.damageBonus(W.wave - 1)) LR.UI.banner('MENACE ACCRUE', 'Les ennemis frappent plus fort', '#ff2e4c');
-    if (W.wave % 5 === 0) {
+    if (W.wave % 5 === 0 && !extreme) {
       W.phase = 'boss';
       if (ev && ev.boss) { // événement : boss imposé, précédé d'une courte cinématique à la vague 100
         if (ev.cine) { W.phase = 'cine'; W.cine = { lines: ev.cine.slice(), t: 0.4, ev }; return; }
@@ -1073,23 +1129,35 @@
     const mb = world ? (world.minis || {})[W.wave] : D.miniBossFor(W.wave);
     W.waveTotal = W.queue.filter(k => k !== 'goldbat').length + (mb ? 1 : 0);
     if (mb) { const m = MINIBOSSES[mb]; spawnEnemy(m.base, { mini: mb, scale: m.scale, x: camX() + VW + 40 }); LR.UI.banner(`VAGUE ${W.wave}`, 'Mini-boss : ' + m.name, '#ffb13e'); E.sfx('alarm'); }
+    else if (W.ruleIds.length) { const rs = W.ruleIds.map(id => XD.RULES[id]); LR.UI.banner(`VAGUE ${W.wave} · ${rs.map(r => r.name).join(' + ')}`, rs.map(r => r.text).join(' · '), '#ffb13e'); E.sfx('alarm'); }
     else LR.UI.banner(`VAGUE ${W.wave}`, W.queue.length + ' ennemis', E.accentHex());
+    if (W.rules.banner) { // Cible prioritaire : un porte-étendard d'élite, à abattre en premier
+      const pool = world ? world.enemies : W.queue.filter(k => k !== 'goldbat');
+      const k = pool.find(t => !(D.ENEMIES[t] || {}).fly && t !== 'turret') || pool[0];
+      if (k) { const e = spawnEnemy(k, { x: camX() + E.VW + 40 }); e.elite = true; e.hp = e.maxHp = e.maxHp * 3; e.name = 'PORTE-ÉTENDARD'; W.bannerE = e; W.waveTotal++; }
+    }
     W.phase = 'fight'; W.spawnT = 0.6;
     E.setZone(W.wave - 1);
   }
   // boost : renfort d'un événement (PV et agressivité multipliés).
   function startBoss(def, lesser, boost) {
     // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
-    const s = save(), scale = W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level);
+    const s = save(), scale = (W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level)) * (def.extreme && PLS.length > 1 ? 1.4 : 1); // 4.8 : deux joueurs, +40 % de PV
     const aggr = W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level);
     W.bossName = def.name; W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1) * ((boost && boost.hp) || 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1) * ((boost && boost.aggr) || 1)); W.boss.lesser = !!lesser; W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
+    if (def.extreme === 'roi' && LR.X) { W.prevSong = E.music.world; E.music.world = LR.X.ROI_SONG; } // musique propre au Roi
     LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col);
     LR.UI.bossBar(W.boss);
     W.bossFx = { intro: lesser ? 9 : 0, phase: 0, landed: false }; // mise en scène (js/vfx.js) : la partie ne s'arrête pas
   }
-  function bossCtx() { return { mode: 'battle', px: PL.x, pa: PL.alt + 22, speed: 0, summon: (type, x) => spawnEnemy(type === 'droneLo' ? 'drone' : type, { x: x + rand(-40, 40) }) }; }
+  function bossCtx() {
+    return { mode: 'battle', px: PL.x, pa: PL.alt + 22, pv: PL.vx, speed: 0, summon: (type, x) => spawnEnemy(type === 'droneLo' ? 'drone' : type, { x: x + rand(-40, 40) }),
+      minions: id => W.enemies.filter(e => !e.dead && e.lich === id).length, say: (t, c) => W.boss && E.floatText(t, W.boss.x, E.GY - W.boss.alt - 160, c, 18) };
+  }
+  Bt.nearestTo = x => (W ? nearest(x) : null);
+  Bt.hitBoss = n => hitBoss(n); // scénarios de test : un coup porté au boss par le joueur courant
   // Aventure et coop ne comptent pas de partie (P.game vide) : identifiant propre à cette partie pour ne jamais payer deux fois.
   const gameId = () => (P.game && !P.game.ended && !W.director && PLS.length < 2 ? P.game.id : (W.gid = W.gid || 'hors-' + Date.now().toString(36)));
   function bossDefeated() {
@@ -1106,6 +1174,17 @@
     W.score += 8000; W.bossCount++; W.bossWonT = 2; PL.victoryT = 1.8; hitStop(0.14);
     for (const e of W.enemies) if (!e.dead) killEnemy(e);
     E.music.boss = false;
+    if (b.def.extreme === 'roi') { // victoire mémorable : la couronne tombe, l'arène s'illumine, le mode EXTRÊME s'ouvre
+      E.flash = 1; E.shake(22, 1.2); E.sfx('rare');
+      E.emit(b.x, E.GY - b.alt - 90, 1, { c: '#ffd34d', life: 1.2, size: 260, kind: 2 }); E.emit(b.x, E.GY - b.alt - 90, 90, { c: '#ffd34d', sp: 700, life: 1.6, size: 10 });
+      LR.UI.banner('LE ROI DU NÉANT EST TOMBÉ', 'Tu es une LÉGENDE DE LUMA · le mode EXTRÊME commence (vagues 101 à 150)', '#ffd34d');
+      if (PLS.length > 1) s.flags.roiCoop = true;
+      if (LR.X) E.music.world = LR.X.EXTREME_SONG;
+    } else if (b.def.extreme === 'oeil') {
+      E.flash = 1; E.shake(22, 1.2); E.sfx('rare');
+      LR.UI.banner('LA FAILLE SE REFERME', 'L’Œil est vaincu · vague 150 : tu es allé au bout', '#ffd34d');
+    }
+    P.persist(); // victoire et récompense enregistrées tout de suite (fermeture du jeu juste après)
   }
   function waveCleared() {
     W.phase = 'break'; W.phaseT = 1.2;
@@ -1114,7 +1193,9 @@
     LR.Build.logClose(W.log, W.wave);
     for (const p of PLS) if (p.dead && !p.away) revive(p, 'DE RETOUR !'); // coop : retour automatique à la vague suivante
     PL.fx = Status.create(); // une vague gagnée efface les effets
-    if (PL.hp < PL.maxHp) PL.hp++;
+    if (PL.hp < PL.maxHp && !(W.rules && W.rules.noHeal)) PL.hp++; // règle « Disette » : pas de soin
+    W.enraged = false; W.ruleT = 0; W.bannerE = null;
+    if (W.wave >= XD.LAST && PLS.length > 1) save().flags.duo150 = true;
     for (const d of W.drops) if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); }
     W.drops = W.drops.filter(d => d.k !== 'coin');
     E.floatText(`VAGUE ${W.wave} TERMINÉE · +${bonus} ◆`, midView(), E.GY - 200, '#4dffb8', 20); E.sfx('mission');
@@ -1128,15 +1209,23 @@
   }
   // Choix d'un bonus entre deux vagues (appelé par l'interface).
   const boostState = () => ({ boost: G.boost, hp: PL.hp, maxHp: PL.maxHp, baseHp: G.mods.hp });
-  Bt.offerBoosts = () => D.offerBoosts(boostState(), Math.random);
+  // 4.8 : à partir de la fin de la vague 100, trois atouts (rareté, niveaux) au lieu des bonus classiques.
+  Bt.extreme = () => !!W && W.wave >= XD.FROM;
+  Bt.offerBoosts = () => (Bt.extreme() ? XD.offer(G.boost, { wave: W.wave + 1, coop: PLS.length > 1, mythicOpen: !!save().flags.palier130 }, Math.random).map(a => ({ id: 'at:' + a.id, at: a })) : D.offerBoosts(boostState(), Math.random));
+  Bt.cdRule = () => (W && W.phase === 'fight' ? XD.ruleMods(W.wave).cd || 1 : 1); // règle « Surcharge »
   // État du build pour les recommandations (js/build.js).
   Bt.log = () => W.log;
   Bt.buildState = () => ({ ...boostState(), boost: { ...G.boost }, charId: G.charId, mods: G.mods, weapon: W.weapon, skills: (G.slots || []).filter(Boolean).map(s => s.id), wave: W.wave });
   // Coop : chaque joueur choisit SON bonus parmi les mêmes propositions ; il ne s'applique qu'à lui, une seule fois par vague.
   function applyBoostTo(p, id) {
-    if (!p || !D.WAVE_BOOSTS.some(b => b.id === id)) return false;
+    const at = XD.idOf(id);
+    if (!p || !(at ? XD.byId(at) : D.WAVE_BOOSTS.some(b => b.id === id))) return false;
     p.boostWave = W.wave;
-    as(p, () => { if (p === PLS[0]) W.picks.push(id); const next = D.applyBoost(id, boostState()); PL.hp = next.hp; PL.maxHp = next.maxHp; });
+    as(p, () => {
+      if (p === PLS[0]) W.picks.push(id);
+      if (at) { XD.apply(G.boost, at); return; }
+      const next = D.applyBoost(id, boostState()); PL.hp = next.hp; PL.maxHp = next.maxHp;
+    });
     return true;
   }
   // Choix reçu d'un autre joueur (coop) : jamais deux fois pour la même vague, même si le message arrive en double.
@@ -1254,7 +1343,7 @@
   Bt.netState = () => {
     const out = JSON.stringify({ t: 'etat', wave: W.wave, phase: W.phase, score: W.score, coins: W.coins, kills: W.kills, wt: W.t,
       enemies: W.enemies, bullets: W.bullets, drops: W.drops, arcs: W.arcs, vortices: W.vortices || [], shield: W.shield, boss: W.boss && Object.assign({}, W.boss, { id: W.boss.def.id }),
-      hz: B.hz, players: PLS.map(p => Object.assign({}, p, { weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
+      hz: B.hz, players: PLS.map(p => Object.assign({}, p, { boost: p.boost || (p === PLS[0] ? G.boost : undefined), weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
     return out;
   };
   // Côté ami : on remplace l'état par celui de l'hôte (positions lissées entre deux envois).
@@ -1343,7 +1432,16 @@
         else if (!full && alive < Math.min(10, 4 + Math.floor(W.wave / 2))) { spawnEnemy(W.queue.shift()); W.spawnT = rand(0.5, 1.2) / (1 + W.wave * 0.04); }
         else W.spawnT = 0.4;
       }
-      if (!W.queue.length && !W.enemies.some(e => !e.dead && e.type !== 'goldbat')) waveCleared();
+      if (W.rules && W.rules.zones && (W.ruleZT -= dt) <= 0) { // règle « Sol instable » : colonnes annoncées près d'un joueur
+        W.ruleZT = W.rules.zones; const L = living(), p = L[Math.floor(Math.random() * L.length)];
+        if (p) B.strike(inArena(p.x + rand(-70, 70), 30), 56, 1.0, 0.35, B.DANGER).sfx = 'bossStrike';
+      }
+      if (W.ruleT > 0) { // règle « Contre la montre »
+        const was = W.ruleT; W.ruleT -= dt;
+        for (const m of [30, 10]) if (was > m && W.ruleT <= m) E.floatText(`${m} s !`, midView(), E.GY - 240, '#ffb13e', 22);
+        if (W.ruleT <= 0) { W.enraged = true; LR.UI.banner('TEMPS ÉCOULÉ', 'Les ennemis enragent : +1 dégât', '#ff2e4c'); E.sfx('alarm'); }
+      }
+      if (W.phase === 'fight' && !W.queue.length && !W.enemies.some(e => !e.dead && e.type !== 'goldbat')) waveCleared();
     }
     if (W.boss) {
       const b = W.boss; as(nearest(b.x, b.alt), () => B.update(b, dt, bossCtx()));
@@ -1408,9 +1506,22 @@
     }
     B.stepHazards(dt, 0, 'battle');
     for (const p of living()) as(p, () => {
+      const pv = B.pullAt(PL.x); if (pv && !PL.dashT) PL.x = inArena(PL.x + pv * dt, 20); // aspiration (Dévoreur, Méduse, Sirène, Roi)
+      const soft = B.softAt(pbox()); if (soft) Bt.affect(soft.fx); // gel ou ralentissement au sol
       const h = B.hitTest(pbox()); if (h) { hurtPlayer((h.k === 'strike' || h.r > 15) && !(W.boss && W.boss.lesser) ? 2 : 1, h.fx, h.source); if (h.k === 'orb') h.life = 0; }
-      if (W.boss && B.bodyHits(W.boss, pbox())) hurtPlayer(W.boss.lesser ? 1 : 2);
+      if (W.boss && !(W.boss.gone > 0) && B.bodyHits(W.boss, pbox())) hurtPlayer(W.boss.lesser ? 1 : 2);
     });
+    // 4.8 : coop — rester près d'un partenaire à terre le réanime (3 s, moins avec Secouriste), à moitié de ses PV.
+    if (PLS.length > 1) for (const d of PLS) {
+      if (!d.dead || d.away) continue;
+      const h = living().find(q => Math.abs(q.x - d.x) < 70 && Math.abs(q.alt - d.alt) < 90);
+      if (!h) { d.reviveT = Math.max(0, (d.reviveT || 0) - dt); continue; }
+      d.reviveT = (d.reviveT || 0) + dt; d.reviveNeed = 3 * XD.k(boostOf(h), 'medic');
+      if (d.reviveT >= d.reviveNeed) {
+        revive(d, 'RÉANIMÉ !'); d.hp = Math.max(1, Math.ceil(d.maxHp / 2));
+        if (XD.hasSyn(boostOf(h), 'duo')) { d.inv = Math.max(d.inv, 3); h.inv = Math.max(h.inv, 3); }
+      }
+    }
     E.stepFx(dt, 0);
   };
   function pickup(d) {
@@ -1435,6 +1546,7 @@
     if (art) art.backdrop(g, cx, E.bgX, clock, view);
     else { E.drawBackdrop(g, E.bgX + cx, clock); E.drawAmbient(g, clock, 20); } // le décor lointain défile moins vite : profondeur
     g.save(); g.translate(-cx, 0); // à partir d'ici : coordonnées du niveau
+    if (LR.X && ((W.boss && W.boss.def.extreme === 'roi') || (W.cine && W.cine.ev && W.cine.ev.roi))) LR.X.drawArena(g, W.boss && W.boss.def.extreme === 'roi' ? W.boss : null, clock); // arène du Roi
     drawTerrain(g, clock, ac);
     for (const p of arena().platforms) {
       if (art) { art.platform(g, p, GY); continue; }
@@ -1452,7 +1564,11 @@
     if (W.boss && W.boss.sigil && LR.VFX) { const c = B.center(W.boss); LR.VFX.drawSigil(g, c.x, E.GY - c.a, W.boss.sigil.t, W.boss.sigil.max || 0.5, clock); }
     if (W.director && W.director.draw) W.director.draw(g, API, clock); // Aventure : objets de mission (fragments)
     if (W.boss) B.draw(g, W.boss, clock);
+    if (W.boss && W.boss.def.extreme && LR.X) LR.X.drawOver(g, W.boss, clock); // leurres, bouclier, passage libre
     B.drawHazards(g, clock);
+    for (const p of PLS) if (p.dead && p.reviveT > 0 && p.reviveNeed) { // anneau de réanimation
+      g.strokeStyle = '#4dffb8'; g.lineWidth = 4; g.beginPath(); g.arc(p.x, GY - p.alt - 30, 30, -Math.PI / 2, -Math.PI / 2 + Math.min(1, p.reviveT / p.reviveNeed) * Math.PI * 2); g.stroke();
+    }
     for (const b of W.bullets) drawShot(g, b, GY - b.a, clock);
     drawCharge(g, GY);
     for (const a of W.arcs) { // éclair en zigzag entre deux cibles

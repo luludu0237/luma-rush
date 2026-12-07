@@ -69,6 +69,16 @@ select t_ok((lr_world_board('run', 1)->'rows'->0->>'rank')::int = 51 and (lr_wor
 select t_ok(lr_world_board('run')->'rows'->0->>'name' = 'Joueur120' and lr_world_board('run')->'rows'->1->>'name' = 'Joueur119' and lr_world_board('run')->'rows'->2->>'name' = 'Joueur118', 'égalité (59 000) : Joueur119, plus ancien, passe devant Joueur118');
 select t_ok(lr_world_board('run')->'me'->>'rank' is not null and (lr_world_board('run')->'me'->>'score')::int = 5000, 'ma position au-delà de la première page');
 select t_ok(json_array_length(lr_world_board('run', 9999)->'rows') = 0, 'page hors limites bornée, sans erreur');
+-- Badge LÉGENDE (vague 100) : déduit des seuls scores BATTLE validés par le serveur, jamais d'une déclaration du jeu.
+select t_ok(not exists (select 1 from json_array_elements(lr_world_board('battle')->'rows') r where (r->>'legend')::boolean), 'aucune légende sans vague 100 validée (Eve : 99)');
+reset role; update luma.scores set wave = 100 where user_id = '00000000-0000-0000-0000-00000000000c' and mode = 'battle';
+set role authenticated; select t_as('a');
+select t_ok((select bool_and(((r->>'legend')::boolean) = (r->>'name' = 'Chloé')) and count(*) filter (where (r->>'legend')::boolean) = 1 from json_array_elements(lr_world_board('battle')->'rows') r), 'seule Chloé (vague 100 validée) porte le badge');
+select t_ok(not (lr_world_board('run')->'me'->>'legend')::boolean, 'Alice, sans vague 100 validée, n’a pas le badge (RUN aussi)');
+select t_as('c'); select t_ok((lr_world_board('battle')->'me'->>'legend')::boolean, 'Chloé voit son badge dans sa position');
+select t_ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'lr\_%' and pg_get_function_arguments(p.oid) ilike '%legend%'), 'aucune fonction ne reçoit de badge venu du jeu');
+reset role; update luma.scores set wave = 20 where user_id = '00000000-0000-0000-0000-00000000000c' and mode = 'battle';
+set role authenticated;
 
 -- Salles de coop en ligne.
 select t_as('a'); insert into public.t_vars select 'salle', lr_coop_create();

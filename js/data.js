@@ -2,17 +2,22 @@
 'use strict';
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
+  const XD = typeof module !== 'undefined' && module.exports ? require('./extreme-data.js') : root.LR.XD; // 4.8 : vagues 100 à 150
   const VERSION = '4.8.0';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.
   // Écran de bienvenue. Il réapparaît seulement quand NEWS_ID change : à modifier pour une mise à jour IMPORTANTE,
   // pas pour une petite correction. N'y décrire que ce qui est réellement disponible dans cette version.
-  const NEWS_ID = '4.8-mondial';
+  const NEWS_ID = '4.8-neant';
   // 4.7 : historique complet, un groupe par version (le plus récent ouvert, les autres repliés).
   // N'y mettre que ce qui est réellement livré : pas la coop EN LIGNE tant qu'elle n'est pas active en ligne.
-  const NEWS_GROUPS = ['Version 4.8 — Classement mondial', 'Version 4.7 — Dernières finitions', 'Version 4.6 — ROOKY et la Comète', 'Version 4.5 — Mise à jour sans réinstaller', 'Version 4.4 — Luckenson et les armes', 'Version 4.3 — Mondes et boss redessinés', 'Version 4.2 — Combats plus lisibles', 'Version 4.1 — Coop à deux', 'Version 4.0 — Quatre mondes et l’Aventure', 'Versions 3.4 à 3.6 — Le jeu s’enrichit', 'Versions 3.0 à 3.3'];
+  const NEWS_GROUPS = ['Version 4.8 — Le Roi du Néant, le mode Extrême et le classement mondial', 'Version 4.7 — Dernières finitions', 'Version 4.6 — ROOKY et la Comète', 'Version 4.5 — Mise à jour sans réinstaller', 'Version 4.4 — Luckenson et les armes', 'Version 4.3 — Mondes et boss redessinés', 'Version 4.2 — Combats plus lisibles', 'Version 4.1 — Coop à deux', 'Version 4.0 — Quatre mondes et l’Aventure', 'Versions 3.4 à 3.6 — Le jeu s’enrichit', 'Versions 3.0 à 3.3'];
   const NEWS = [
+    { g: 0, icon: 'rpg:57', title: 'Vague 100 : le Roi du Néant', text: 'Un nouveau boss final t’attend à la vague 100 : cinématique, arène et musique propres, trois phases différentes. Le vaincre donne le succès LÉGENDE DE LUMA, un titre et une récompense mythique. Le Néant de la vague 50 ne change pas.' },
+    { g: 0, icon: 'rpg:46', title: 'Mode Extrême : vagues 101 à 150', text: 'Après le Roi, la partie continue : une règle annoncée sur chaque vague impaire, et 25 nouveaux boss (un toutes les deux vagues), chacun avec sa silhouette et sa mécanique, présentée avant le combat. Récompenses aux vagues 110, 120, 130, 140 et 150.' },
+    { g: 0, icon: 'rpg:6', title: 'Atouts', text: 'À partir de la vague 100, trois atouts au choix après chaque vague : de commun à mythique, avec niveaux, synergies, comparaison avant / après, une recommandation et l’écran MON ÉQUIPEMENT (aussi en pause). Ils sont gardés quand tu reprends ta partie.' },
+    { g: 0, icon: 'rpg:35', title: 'Coop : réanimation', text: 'En coop, reste près de ton ami à terre pendant 3 secondes pour le relever. Chacun choisit ses propres atouts et voit ceux de l’autre.' },
     { g: 0, icon: 'rpg:33', title: 'Classement mondial', text: 'Nouveau bouton CLASSEMENT MONDIAL au menu : compare-toi à tous les joueurs, en RUN (meilleur score) et en BATTLE (meilleure vague, puis score). Podium, ta position, pages et actualisation.' },
     { g: 0, icon: 'rpg:19', title: 'Scores vérifiés', text: 'Seuls les scores vérifiés par le serveur entrent au classement, à partir de tes prochaines parties RUN et BATTLE (pas en EASY ni en HARDCORE). Les joueurs abusifs peuvent être masqués.' },
     { g: 0, icon: 'rpg:40', title: 'Ton choix, sans compte', text: 'Aucun compte ni mot de passe : ton pseudo et ton avatar suffisent. Tu y apparais par défaut ; décoche Réglages → Classement pour ne plus y apparaître. Ta progression et le classement entre amis ne changent pas.' },
@@ -574,6 +579,14 @@
     return t.getUTCFullYear() + '-S' + Math.ceil(((t - y0) / 86400000 + 1) / 7);
   }
 
+  // 4.8 : Roi du Néant (vague 100), 25 boss des vagues 102 à 150, succès, titres et skin. Jamais tirés au hasard (weight 0).
+  BOSSES.push({ id: XD.ROI.id, name: XD.ROI.name, title: XD.ROI.title, weight: 0, minKills: 0, hp: XD.ROI.hp, runHp: 30, col: XD.ROI.col, col2: XD.ROI.col2,
+    first: XD.ROI.first, coins: XD.ROI.coins, lore: XD.ROI.lore, extreme: 'roi' });
+  for (const b of XD.BOSSES) BOSSES.push({ id: 'x_' + b.id, name: b.name, title: b.title, weight: 0, minKills: 0, hp: XD.bossHp(b.wave, 1), runHp: 30, col: b.col, col2: b.col2,
+    first: { loot: b.wave % 10 === 0 ? 'mythic' : 'legendary' }, coins: 1500 + (b.wave - 100) * 60, lore: b.mech, extreme: b.id, wave: b.wave });
+  for (const a of XD.ACHIEVEMENTS) { ACHIEVEMENTS.push({ id: a.id, name: a.name, desc: a.desc, test: a.test, reward: a.reward }); TITLES[a.id] = a.title; }
+  SKINS.push(XD.SKIN);
+
   // ───────────── Règles de jeu pures ─────────────
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
@@ -819,7 +832,7 @@
   };
 
   L.BOOST_CAPS = BOOST_CAPS;
-  L.newBoost = () => ({ dmg: 1, rate: 1, speed: 1, cd: 1, crit: 0, leech: 0, greed: false });
+  L.newBoost = () => ({ dmg: 1, rate: 1, speed: 1, cd: 1, crit: 0, leech: 0, greed: false, at: {} }); // at : atouts des vagues 100 à 150 (4.8)
   const round = v => Math.round(v * 1000) / 1000;
   // Applique un bonus à { boost, hp, maxHp, baseHp }. Utilisé par le jeu ET par les recommandations.
   L.applyBoost = (id, s) => {
@@ -845,13 +858,15 @@
 
   // Paliers de vagues : une seule fois chacun, enregistrés dans la sauvegarde.
   L.MILESTONES = { 10: { coins: 300, loot: 'rare' }, 15: { weapon: 'mortar' }, 20: { coins: 600, loot: 'epic' }, 25: { coins: 800, loot: 'epic' }, 30: { coins: 1200, loot: 'legendary' },
-    50: { coins: 3000, loot: 'legendary' }, 75: { coins: 5000, loot: 'legendary' }, 100: { coins: 10000, loot: 'mythic' } };
+    50: { coins: 3000, loot: 'legendary' }, 75: { coins: 5000, loot: 'legendary' }, 100: { coins: 10000, loot: 'mythic' }, ...XD.MILESTONES };
+  L.XD = XD;
   // 4.0 : grands événements du BATTLE (la vague 10 est le premier : le Gardien des Racines).
   L.WAVE_EVENTS = {
     25: { id: 'faille', title: 'FAILLE INSTABLE', sub: 'Un ancien boss arrive avec son escorte' },
     50: { id: 'eveil', title: 'LE NÉANT S’ÉVEILLE', sub: 'Événement majeur : affronte ton reflet', boss: 'neant', hp: 1.2, aggr: 1.1 },
     75: { id: 'nuit', title: 'NUIT DE LA FAILLE', sub: 'Désormais : ennemis plus rapides, plus d’élites' },
-    100: { id: 'final', title: 'VAGUE 100', sub: 'Le Néant, forme finale', boss: 'neant', hp: 2.2, aggr: 1.3, cine: ['La faille se déchire…', 'Le Néant : « Tu es allé trop loin. »', 'DERNIER COMBAT'] },
+    100: { id: 'final', title: 'VAGUE 100', sub: 'Le Roi du Néant', boss: 'roi', hp: 1.7, aggr: 1.2, roi: true,
+      cine: ['La faille se déchire…', 'Une couronne d’ombre flotte au-dessus de l’arène.', 'Le Roi du Néant : « Cent vagues… et te voilà à genoux devant mon trône. »', 'Le Roi du Néant : « Le Néant que tu as vaincu n’était que mon reflet. »', 'Le Roi du Néant : « Approche. Que la faille se souvienne de ta chute. »', 'DERNIER COMBAT'] },
   };
   // À partir de la vague 75 (Nuit de la faille) : ennemis 12 % plus rapides et plus d'élites.
   L.NIGHT_FROM = 75;
@@ -893,7 +908,7 @@
   // Composition d'une vague (budget croissant, ennemis débloqués progressivement).
   // pool : ennemis propres au monde en cours ; sans lui, les ennemis d'origine selon la vague.
   L.waveList = function (wave, rng, pool) {
-    if (wave % 5 === 0) return [];
+    if (wave % 5 === 0 && !(wave > XD.FROM && wave <= XD.LAST)) return []; // 101-150 : les boss sont sur les vagues paires
     // Au-delà d'une soixantaine d'unités, les vagues ne s'allongent plus : la difficulté vient de la résistance et des dégâts.
     let budget = Math.min(64, 5 + Math.round(wave * 2.6));
     const types = pool ? pool.filter(k => wave >= (ENEMIES[k].from || 1)) : Object.keys(ENEMIES).filter(k => !ENEMIES[k].world && ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];

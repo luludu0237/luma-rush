@@ -139,6 +139,15 @@ Seuls les scores vérifiés par le serveur entrent au classement, à partir de t
 Ton choix, sans compte|Your choice, no account
 Aucun compte ni mot de passe : ton pseudo et ton avatar suffisent. Tu y apparais par défaut ; décoche Réglages → Classement pour ne plus y apparaître. Ta progression et le classement entre amis ne changent pas.|No account or password: your nickname and avatar are enough. You appear by default; untick Settings → Ranking to stop appearing. Your progress and the friends ranking don't change.
 Version 4.8 — Classement mondial|Version 4.8 — World ranking
+Version 4.8 — Le Roi du Néant, le mode Extrême et le classement mondial|Version 4.8 — The Void King, Extreme mode and the world ranking
+Vague 100 : le Roi du Néant|Wave 100: the Void King
+Un nouveau boss final t’attend à la vague 100 : cinématique, arène et musique propres, trois phases différentes. Le vaincre donne le succès LÉGENDE DE LUMA, un titre et une récompense mythique. Le Néant de la vague 50 ne change pas.|A new final boss awaits you at wave 100: its own cutscene, arena and music, three different phases. Defeating it grants the LEGEND OF LUMA achievement, a title and a mythic reward. The Void at wave 50 does not change.
+Mode Extrême : vagues 101 à 150|Extreme mode: waves 101 to 150
+Après le Roi, la partie continue : une règle annoncée sur chaque vague impaire, et 25 nouveaux boss (un toutes les deux vagues), chacun avec sa silhouette et sa mécanique, présentée avant le combat. Récompenses aux vagues 110, 120, 130, 140 et 150.|After the King, the game goes on: an announced rule on every odd wave, and 25 new bosses (one every two waves), each with its own silhouette and mechanic, introduced before the fight. Rewards at waves 110, 120, 130, 140 and 150.
+Atouts|Perks
+À partir de la vague 100, trois atouts au choix après chaque vague : de commun à mythique, avec niveaux, synergies, comparaison avant / après, une recommandation et l’écran MON ÉQUIPEMENT (aussi en pause). Ils sont gardés quand tu reprends ta partie.|From wave 100, pick one of three perks after each wave: from common to mythic, with levels, synergies, a before / after comparison, a recommendation and the MY GEAR screen (also in pause). They are kept when you resume your game.
+Coop : réanimation|Co-op: revive
+En coop, reste près de ton ami à terre pendant 3 secondes pour le relever. Chacun choisit ses propres atouts et voit ceux de l’autre.|In co-op, stay next to your downed friend for 3 seconds to revive them. Each player picks their own perks and sees the other’s.
 CLASSEMENT MONDIAL|WORLD RANKING
 ‹ PRÉCÉDENT|‹ PREVIOUS
 SUIVANT ›|NEXT ›
@@ -1810,6 +1819,239 @@ Version 4.1 — Coop à deux|Version 4.1 — Two-player co-op
 Version 4.0 — Quatre mondes et l’Aventure|Version 4.0 — Four worlds and the Adventure
 Versions 3.4 à 3.6 — Le jeu s’enrichit|Versions 3.4 to 3.6 — The game grows
 Versions 3.0 à 3.3|Versions 3.0 to 3.3
+👑 LÉGENDE|👑 LEGEND
+Vague 100 validée par le serveur|Wave 100 validated by the server
+Choisis un atout puis valide|Pick a perk, then confirm
+VALIDER|CONFIRM
+ÉQUIPEMENT|GEAR
+Aucun atout pour l’instant|No perks yet
+Synergies actives|Active synergies
+Tous tes atouts sont au maximum.|All your perks are maxed out.
+bon choix polyvalent|a good all-round pick
+il te reste peu de PV|you are low on HP
+tu prends beaucoup de coups|you take a lot of hits
+un boss arrive à la prochaine vague|a boss arrives next wave
+renforce votre duo|strengthens your duo
+tu bouges peu et tu es souvent touché|you move little and get hit often
+ton build est électrique|your build is electric
+PV|HP
+Critiques|Crits
+Recharge des compétences|Skill cooldowns
+Dégâts aux boss|Boss damage
+ton ami|your friend
+LE ROI DU NÉANT|THE VOID KING
+Souverain de la faille|Sovereign of the rift
+Roi du Néant|Void King
+Le Néant a fini par se couronner. Son armure date d’avant la première faille.|The Void finally crowned itself. Its armour is older than the first rift.
+LE DÉVOREUR|THE DEVOURER
+Gueule de la faille|Maw of the rift
+Il t’aspire vers sa gueule : cours dans l’autre sens.|It sucks you towards its maw: run the other way.
+LA REINE DE GLACE|THE ICE QUEEN
+Souveraine du givre|Sovereign of frost
+Elle gèle le sol : ne reste pas sur la glace.|She freezes the ground: don’t stay on the ice.
+LE COLOSSE VOLCANIQUE|THE VOLCANIC COLOSSUS
+Cœur de magma|Magma heart
+La lave gagne l’arène à chaque phase.|Lava spreads over the arena with each phase.
+LE FANTÔME FRACTURÉ|THE SHATTERED GHOST
+Écho brisé|Broken echo
+Il se téléporte et laisse de faux reflets : vise le vrai.|It teleports and leaves fake reflections: aim at the real one.
+LE GARDIEN DU TEMPS|THE TIME WARDEN
+Horloger de la faille|Clockmaker of the rift
+Des bulles de temps ralenti apparaissent : contourne-les.|Bubbles of slowed time appear: go around them.
+L’HYDRE DE CÂBLES|THE CABLE HYDRA
+Trois têtes, un réseau|Three heads, one network
+Ses trois têtes tirent de trois côtés.|Its three heads fire from three sides.
+LE MIROIR NOIR|THE BLACK MIRROR
+Reflet sans fond|Bottomless reflection
+Quand il brille, ne tire pas : il renvoie tes coups.|When it shines, don’t shoot: it sends your hits back.
+LA FOURMILIÈRE|THE ANTHILL
+Reine des nuées|Queen of swarms
+Elle lâche des nuées : élimine-les vite.|She releases swarms: take them out fast.
+LE JUGE DE FER|THE IRON JUDGE
+Sentence d’acier|Steel sentence
+Un bouclier le protège : brise-le avant de le blesser.|A shield protects him: break it before you can hurt him.
+L’ARCHITECTE|THE ARCHITECT
+Bâtisseur de murs|Builder of walls
+Des murs d’énergie laissent un seul passage libre.|Energy walls leave a single safe gap.
+LA MÉDUSE STELLAIRE|THE STAR JELLYFISH
+Dérive des étoiles|Drift of the stars
+Un puits de gravité t’attire : garde tes distances.|A gravity well pulls you in: keep your distance.
+LE TISSEUR|THE WEAVER
+Fileur d’ombres|Spinner of shadows
+Ses toiles ralentissent : saute par-dessus.|Its webs slow you down: jump over them.
+LE SOLEIL MOURANT|THE DYING SUN
+Dernière lumière|Last light
+Ses novas rasent le sol : saute au bon moment.|Its novas sweep the ground: jump at the right time.
+LE PROPHÈTE|THE PROPHET
+Celui qui voit avant|The one who sees first
+Il marque l’endroit où tu seras : change de direction.|It marks where you will be: change direction.
+LE TITAN BICÉPHALE|THE TWO-HEADED TITAN
+Givre et braise|Frost and ember
+Le sol alterne glace et lave : lis les couleurs.|The ground alternates ice and lava: read the colours.
+L’ESSAIM ÉCARLATE|THE SCARLET SWARM
+Mille ailes|A thousand wings
+Il se disperse puis se reforme ailleurs.|It scatters, then reforms elsewhere.
+LE MONOLITHE|THE MONOLITH
+Pierre de données|Data stone
+Quand il s’emballe, ses attaques doublent de vitesse.|When it overheats, its attacks double in speed.
+LA SIRÈNE DU VIDE|THE VOID SIREN
+Chant de la faille|Song of the rift
+Son chant t’attire pendant qu’elle tire.|Her song pulls you in while she fires.
+LE BOURREAU|THE EXECUTIONER
+La hache de la faille|Axe of the rift
+Trois coups de hache visent ta position : ne reste jamais immobile.|Three axe blows target your position: never stand still.
+LE DRAGON D’ONYX|THE ONYX DRAGON
+Écailles de nuit|Night scales
+Son souffle balaie l’arène, puis la lave reste.|Its breath sweeps the arena, then lava remains.
+LA LICHE|THE LICH
+Maîtresse des os|Mistress of bones
+Tant que ses serviteurs vivent, elle est invulnérable.|While her servants live, she is invulnerable.
+LE CHRONOPHAGE|THE TIME EATER
+Mangeur d’instants|Devourer of moments
+Il remonte le temps et se soigne si tu ne le frappes pas.|It rewinds time and heals if you don’t hit it.
+LE NÉANT JUMEAU|THE TWIN VOID
+Deux fois toi|Twice you
+Deux silhouettes : une seule saigne.|Two silhouettes: only one bleeds.
+L’ARCHONTE|THE ARCHON
+Juge des cieux|Judge of the skies
+Des piliers de lumière tombent en vagues : suis les espaces libres.|Pillars of light fall in waves: follow the gaps.
+L’ŒIL DE LA FAILLE|THE EYE OF THE RIFT
+Origine de tout|Origin of everything
+Il utilise les mécaniques des boss vaincus, une après l’autre.|It uses the mechanics of defeated bosses, one after another.
+LÉGENDE DE LUMA|LEGEND OF LUMA
+Vaincre le Roi du Néant à la vague 100|Defeat the Void King at wave 100
+Au bout de la faille|End of the rift
+Atteindre la vague 150|Reach wave 150
+Inséparables|Inseparable
+Atteindre la vague 150 en coop|Reach wave 150 in co-op
+Couronne partagée|Shared crown
+Vaincre le Roi du Néant en coop|Defeat the Void King in co-op
+Légende de Luma|Legend of Luma
+Fin de la faille|End of the Rift
+Duo légendaire|Legendary duo
+Régicides|Regicides
+Une couronne d’ombre flotte au-dessus de l’arène.|A crown of shadow floats above the arena.
+Le Roi du Néant : « Cent vagues… et te voilà à genoux devant mon trône. »|The Void King: “A hundred waves… and here you are, kneeling before my throne.”
+Le Roi du Néant : « Le Néant que tu as vaincu n’était que mon reflet. »|The Void King: “The Void you defeated was only my reflection.”
+Le Roi du Néant : « Approche. Que la faille se souvienne de ta chute. »|The Void King: “Come closer. Let the rift remember your fall.”
+Le Roi du Néant : « Tu crois m’avoir blessé ? Mon trône, lui, ne saigne pas. »|The Void King: “You think you hurt me? My throne does not bleed.”
+Le Roi du Néant : « Alors disparais avec moi dans le Néant ! »|The Void King: “Then vanish with me into the Void!”
+Le Roi du Néant|The Void King
+LE SOL SE DÉROBE|THE GROUND GIVES WAY
+Rejoins l’autre moitié de l’arène|Get to the other half of the arena
+MIROIR DU NÉANT|VOID MIRROR
+Ne frappe pas tant qu’il brille|Don’t strike while it shines
+L’ŒIL SE SOUVIENT|THE EYE REMEMBERS
+SURCHAUFFE|OVERHEAT
+LE ROI DU NÉANT EST TOMBÉ|THE VOID KING HAS FALLEN
+Tu es une LÉGENDE DE LUMA · le mode EXTRÊME commence (vagues 101 à 150)|You are a LEGEND OF LUMA · EXTREME mode begins (waves 101 to 150)
+LA FAILLE SE REFERME|THE RIFT CLOSES
+L’Œil est vaincu · vague 150 : tu es allé au bout|The Eye is defeated · wave 150: you went all the way
+TEMPS ÉCOULÉ|TIME’S UP
+Les ennemis enragent : +1 dégât|Enemies are enraged: +1 damage
+INVULNÉRABLE : abats ses serviteurs|INVULNERABLE: take down her servants
+BOUCLIER BRISÉ !|SHIELD BROKEN!
+PASSAGE|GAP
+↺ REMONTE LE TEMPS|↺ REWINDING TIME
+PORTE-ÉTENDARD ABATTU|STANDARD-BEARER DOWN
+PORTE-ÉTENDARD|STANDARD-BEARER
+BATTERIE|BATTERY
+ÉGIDE|AEGIS
+PARÉ|BLOCKED
+PROTÉGÉ|PROTECTED
+PHÉNIX !|PHOENIX!
+SURCHARGE|OVERLOAD
+Recharge des compétences +40 %|Skill cooldowns +40%
+DISETTE|SCARCITY
+Aucun soin en fin de vague, cœurs deux fois plus rares|No healing at wave end, hearts twice as rare
+FRÉNÉSIE|FRENZY
+Ennemis 20 % plus rapides|Enemies 20% faster
+SOL INSTABLE|UNSTABLE GROUND
+Des colonnes d’énergie annoncées tombent régulièrement : bouge !|Announced energy columns keep falling: keep moving!
+CIBLE PRIORITAIRE|PRIORITY TARGET
+Un Porte-étendard renforce les ennemis : abats-le en premier|A Standard-bearer strengthens the enemies: take it down first
+CONTRE LA MONTRE|AGAINST THE CLOCK
+75 s pour finir la vague, sinon les ennemis enragent (+1 dégât)|75 s to finish the wave, or enemies get enraged (+1 damage)
+COMMUN|COMMON
+RARE|RARE
+ÉPIQUE|EPIC
+LÉGENDAIRE|LEGENDARY
+MYTHIQUE|MYTHIC
+DÉFENSE|DEFENCE
+MOBILITÉ|MOBILITY
+COOP|CO-OP
+Force brute|Brute force
+Coup précis|Precise strike
+Frappe fatale|Fatal blow
+Arc électrique|Electric arc
+Onde de choc|Shockwave
+Tueur de titans|Titan slayer
+Armure|Armour
+Égide|Aegis
+Régénération|Regeneration
+Second souffle|Second wind
+Foulée|Stride
+Esquive vive|Quick dodge
+Élan|Momentum
+Horloge|Clockwork
+Batterie|Battery
+Secouriste|Medic
+Lien de duo|Duo bond
+Protecteur|Protector
+Cœur du Néant|Heart of the Void
+Phénix|Phoenix
+Éclairs critiques|Critical lightning
+Les arcs électriques peuvent être critiques et se déclenchent 50 % plus souvent|Electric arcs can crit and trigger 50% more often
+Sprint|Sprint
+Après une esquive : vitesse +30 % pendant 1,5 s|After a dodge: speed +30% for 1.5 s
+Rupture|Rupture
+Quand l’Égide bloque un coup, elle explose autour de toi|When the Aegis blocks a hit, it explodes around you
+Bastion|Bastion
+Régénération 30 % plus rapide|Regeneration 30% faster
+Exécution|Execution
+Pendant un combat de boss : coups critiques ×1,3 en plus|During a boss fight: critical hits ×1.3 more
+Duo inséparable|Inseparable duo
+Une réanimation rend les deux joueurs invincibles 3 s|A revive makes both players invincible for 3 s
+Dégâts +25 % et vitesse +10 %|Damage +25% and speed +10%
+Une fois par partie : revient à la vie avec tous ses PV|Once per game: come back to life with full HP
+Aucun|None
+CIBLE PRIORITAIRE + CONTRE LA MONTRE|PRIORITY TARGET + AGAINST THE CLOCK
+Un Porte-étendard renforce les ennemis : abats-le en premier · 75 s pour finir la vague, sinon les ennemis enragent (+1 dégât)|A Standard-bearer strengthens the enemies: take it down first · 75 s to finish the wave, or enemies get enraged (+1 damage)
+DISETTE + SURCHARGE|SCARCITY + OVERLOAD
+Aucun soin en fin de vague, cœurs deux fois plus rares · Recharge des compétences +40 %|No healing at wave end, hearts twice as rare · Skill cooldowns +40%
+CONTRE LA MONTRE + FRÉNÉSIE|AGAINST THE CLOCK + FRENZY
+75 s pour finir la vague, sinon les ennemis enragent (+1 dégât) · Ennemis 20 % plus rapides|75 s to finish the wave, or enemies get enraged (+1 damage) · Enemies 20% faster
+SURCHARGE + SOL INSTABLE|OVERLOAD + UNSTABLE GROUND
+Recharge des compétences +40 % · Des colonnes d’énergie annoncées tombent régulièrement : bouge !|Skill cooldowns +40% · Announced energy columns keep falling: keep moving!
+FRÉNÉSIE + CIBLE PRIORITAIRE|FRENZY + PRIORITY TARGET
+Ennemis 20 % plus rapides · Un Porte-étendard renforce les ennemis : abats-le en premier|Enemies 20% faster · A Standard-bearer strengthens the enemies: take it down first
+SOL INSTABLE + DISETTE|UNSTABLE GROUND + SCARCITY
+Des colonnes d’énergie annoncées tombent régulièrement : bouge ! · Aucun soin en fin de vague, cœurs deux fois plus rares|Announced energy columns keep falling: keep moving! · No healing at wave end, hearts twice as rare
+MÉCANIQUE : Il t’aspire vers sa gueule : cours dans l’autre sens.|MECHANIC: It sucks you towards its maw: run the other way.
+MÉCANIQUE : Elle gèle le sol : ne reste pas sur la glace.|MECHANIC: She freezes the ground: don’t stay on the ice.
+MÉCANIQUE : La lave gagne l’arène à chaque phase.|MECHANIC: Lava spreads over the arena with each phase.
+MÉCANIQUE : Il se téléporte et laisse de faux reflets : vise le vrai.|MECHANIC: It teleports and leaves fake reflections: aim at the real one.
+MÉCANIQUE : Des bulles de temps ralenti apparaissent : contourne-les.|MECHANIC: Bubbles of slowed time appear: go around them.
+MÉCANIQUE : Ses trois têtes tirent de trois côtés.|MECHANIC: Its three heads fire from three sides.
+MÉCANIQUE : Quand il brille, ne tire pas : il renvoie tes coups.|MECHANIC: When it shines, don’t shoot: it sends your hits back.
+MÉCANIQUE : Elle lâche des nuées : élimine-les vite.|MECHANIC: She releases swarms: take them out fast.
+MÉCANIQUE : Un bouclier le protège : brise-le avant de le blesser.|MECHANIC: A shield protects him: break it before you can hurt him.
+MÉCANIQUE : Des murs d’énergie laissent un seul passage libre.|MECHANIC: Energy walls leave a single safe gap.
+MÉCANIQUE : Un puits de gravité t’attire : garde tes distances.|MECHANIC: A gravity well pulls you in: keep your distance.
+MÉCANIQUE : Ses toiles ralentissent : saute par-dessus.|MECHANIC: Its webs slow you down: jump over them.
+MÉCANIQUE : Ses novas rasent le sol : saute au bon moment.|MECHANIC: Its novas sweep the ground: jump at the right time.
+MÉCANIQUE : Il marque l’endroit où tu seras : change de direction.|MECHANIC: It marks where you will be: change direction.
+MÉCANIQUE : Le sol alterne glace et lave : lis les couleurs.|MECHANIC: The ground alternates ice and lava: read the colours.
+MÉCANIQUE : Il se disperse puis se reforme ailleurs.|MECHANIC: It scatters, then reforms elsewhere.
+MÉCANIQUE : Quand il s’emballe, ses attaques doublent de vitesse.|MECHANIC: When it overheats, its attacks double in speed.
+MÉCANIQUE : Son chant t’attire pendant qu’elle tire.|MECHANIC: Her song pulls you in while she fires.
+MÉCANIQUE : Trois coups de hache visent ta position : ne reste jamais immobile.|MECHANIC: Three axe blows target your position: never stand still.
+MÉCANIQUE : Son souffle balaie l’arène, puis la lave reste.|MECHANIC: Its breath sweeps the arena, then lava remains.
+MÉCANIQUE : Tant que ses serviteurs vivent, elle est invulnérable.|MECHANIC: While her servants live, she is invulnerable.
+MÉCANIQUE : Il remonte le temps et se soigne si tu ne le frappes pas.|MECHANIC: It rewinds time and heals if you don’t hit it.
+MÉCANIQUE : Deux silhouettes : une seule saigne.|MECHANIC: Two silhouettes: only one bleeds.
+MÉCANIQUE : Des piliers de lumière tombent en vagues : suis les espaces libres.|MECHANIC: Pillars of light fall in waves: follow the gaps.
+MÉCANIQUE : Il utilise les mécaniques des boss vaincus, une après l’autre.|MECHANIC: It uses the mechanics of defeated bosses, one after another.
 `;
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
@@ -1900,6 +2142,18 @@ const PATTERNS = [
   [/^Actualisé à (.+)$/, 'Updated at $1'], [/^mise à jour automatique$/, 'auto refresh'], [/^(.+) : ajouter une touche$/, '$1: add a key'], [/^(.+) : touche (.+), modifier$/, '$1: key $2, change'],
   [/^« (.+) » sert déjà à « (.+) »\. La déplacer vers « (.+) » \?$/, '“$1” is already used for “$2”. Move it to “$3”?'], [/^Impossible : « (.+) » n’aurait plus de touche$/, 'Not possible: “$1” would have no key left'],
   [/^À (\d+) pts$/, 'At $1 pts'], [/^(\d+) points$/, '$1 points'], [/^(.+) m \((EASY|HARDCORE)\)$/, '$1 m ($2)'], [/^à toi de faire mieux !$/, 'your turn to do better!'], [/^vague (\d+)$/, 'wave $1'], [/^Pavé (\d)$/, 'Numpad $1'],
+  [/^Équipement de (.+)$/, 'Gear of $1', [1]], [/^PRÊT POUR LA VAGUE (\d+)$/, 'READY FOR WAVE $1'], [/^Synergie : (.+)$/, 'Synergy: $1'], [/^Conseillé : (.+)$/, 'Recommended: $1'],
+  [/^complète la synergie (.+)$/, 'completes the $1 synergy'], [/^Prochaine vague (\d+) : boss (.+) — (.+)$/, 'Next wave $1: boss $2 — $3'], [/^Prochaine vague (\d+) : (.+)$/, 'Next wave $1: $2'], [/^Prochaine vague (\d+)$/, 'Next wave $1'],
+  [/^(COMMUN|RARE|ÉPIQUE|LÉGENDAIRE|MYTHIQUE) · (.+)$/, '$1 · $2'], [/^(\d+) % \(×([\d.]+)\)$/, '$1% (×$2)'],
+  [/^(.+) · 👑 LÉGENDE vérifiée$/, '$1 · 👑 verified LEGEND'],
+  [/^VAGUE (\d+) · (.+)$/, 'WAVE $1 · $2'], [/^(.+) accélère$/, '$1 speeds up'], [/^NIV\. (\d) → (\d)$/, 'LV. $1 → $2'], [/^NIV\. (\d)\/(\d)$/, 'LV. $1/$2'],
+  [/^Dégâts \+(\d+) %$/, 'Damage +$1%'], [/^Coups critiques \+(\d+) %$/, 'Critical hits +$1%'], [/^Critiques ×([\d,]+) \(au lieu de ×2\)$/, 'Crits ×$1 (instead of ×2)', [1]],
+  [/^(\d+) % de chances d’électriser un ennemi proche \(40 % des dégâts\)$/, '$1% chance to shock a nearby enemy (40% of the damage)'], [/^Tous les 8 coups : explosion de (\d+) px \(60 % des dégâts\)$/, 'Every 8 hits: $1 px explosion (60% of the damage)'],
+  [/^Dégâts aux boss \+(\d+) %$/, 'Boss damage +$1%'], [/^(\d+) % de chances d’annuler un coup$/, '$1% chance to cancel a hit'], [/^Bouclier qui bloque un coup, rechargé en (\d+) s$/, 'Shield that blocks one hit, recharges in $1 s'],
+  [/^\+1 PV toutes les (\d+) s$/, '+1 HP every $1 s'], [/^Après une réanimation ou une seconde chance : invincible ([\d,]+) s de plus$/, 'After a revive or a second chance: invincible $1 s longer', [1]], [/^Vitesse \+(\d+) %$/, 'Speed +$1%'],
+  [/^Recharge de l’esquive −(\d+) %$/, 'Dodge cooldown −$1%'], [/^Après une esquive : dégâts \+25 % pendant ([\d,]+) s$/, 'After a dodge: damage +25% for $1 s', [1]], [/^Recharge des compétences −(\d+) %$/, 'Skill cooldowns −$1%'],
+  [/^Tous les 15 ennemis : recharges −(\d+) %$/, 'Every 15 enemies: cooldowns −$1%'], [/^Réanimer ton partenaire (\d+) % plus vite$/, 'Revive your partner $1% faster'], [/^Dégâts \+(\d+) % près de ton partenaire$/, 'Damage +$1% near your partner'],
+  [/^(\d+) % de chances d’annuler un coup reçu par ton partenaire proche$/, '$1% chance to cancel a hit taken by your nearby partner'],
 ];
 
 const LANG_EN = { pairs: PAIRS, patterns: PATTERNS };

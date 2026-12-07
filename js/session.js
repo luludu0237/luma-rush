@@ -26,7 +26,7 @@
     const s = G.slots[i];
     if (!s || s.passive) return false;
     if (s.cd > 0) { LR.E.sfx('nope'); return false; }
-    s.cd = s.cdMax * G.boost.cd; s.active = s.dur;
+    s.cd = s.cdMax * G.boost.cd * (LR.Battle && LR.Battle.cdRule ? LR.Battle.cdRule() : 1); s.active = s.dur; // 4.8 : règle « Surcharge »
     if (s.id === 'shield') G.shieldUsed = true;
     LR.E.sfx('skill');
     handler(s.id, s);

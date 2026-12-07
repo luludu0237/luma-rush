@@ -505,7 +505,7 @@
       const r = await LR.Online.worldBoard(world.mode, world.page), m = world.mode, size = r.size || 50;
       st.textContent = r.total ? `${fmt(r.total)} joueur${r.total > 1 ? 's' : ''} classé${r.total > 1 ? 's' : ''} en ${m.toUpperCase()} · actualisé à ${new Date().toLocaleTimeString(LR.I18n.lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '';
       me.hidden = false; me.className = 'world-me' + (r.me ? ' ranked' : '');
-      me.textContent = r.me ? `Ta position : ${r.me.rank}e sur ${fmt(r.total)} · ${worldVal(r.me, m)[0]}`
+      me.textContent = r.me ? `Ta position : ${r.me.rank}e sur ${fmt(r.total)} · ${worldVal(r.me, m)[0]}${r.me.legend ? ' · 👑 LÉGENDE vérifiée' : ''}`
         : !save.opts.worldVisible || r.visible === false ? 'Tu n’apparais pas dans le classement mondial (Réglages → Classement).'
         : r.hidden ? 'Ton profil a été masqué du classement mondial par la modération.'
         : `Tu n’as pas encore de score ${m.toUpperCase()} classé. Joue une partie ${m.toUpperCase()} pour entrer au classement !`;
@@ -516,6 +516,7 @@
         const line = el('div', 'ol-row world-row' + (row.me ? ' me' : '') + (row.rank <= 3 ? ' top' + row.rank : ''));
         const who = el('span', 'identity'), nm = el('b', null, name); nm.setAttribute('translate', 'no');
         who.append(Pr.avatar(34, avatar, 'default'), nm); if (row.me) who.append(el('em', null, 'MOI'));
+        if (row.legend) { const lg = el('em', 'legend', '👑 LÉGENDE'); lg.title = 'Vague 100 validée par le serveur'; who.append(lg); } // badge vérifié côté serveur (4.8)
         const [big, small] = worldVal(row, m), score = el('span', 'ol-score'); score.append(el('b', null, big), el('small', null, small));
         line.append(el('span', 'ol-place', row.rank <= 3 ? ['', '🥇', '🥈', '🥉'][row.rank] : String(row.rank)), who, score);
         line.setAttribute('aria-label', `${row.rank}e : ${name}, ${big}`);
@@ -767,6 +768,7 @@
         : mode === 'run' ? 'Course enregistrée. Tu peux fermer le jeu et la reprendre plus tard.' : `Partie enregistrée au début de la vague ${save.resume.battle.wave}. Tu peux fermer le jeu et la reprendre plus tard.`;
       $('pauseNote').classList.toggle('error', !ok);
     }
+    $('equipBtn').hidden = mode !== 'battle'; $('pauseEquip').hidden = true; // 4.8 : équipement et statistiques
     show('pause');
   }
   function pause() {
@@ -1398,6 +1400,8 @@
   // Bonus de fin de vague. Coop : l'hôte tire les propositions une seule fois et les envoie à l'ami ; chacun choisit le sien
   // (appliqué à lui seul, une fois) ; la vague suivante démarre quand les deux ont choisi (ou si l'ami est parti / trop long).
   function showBoosts(offer) {
+    if ((offer ? offer.wave : Bt.hud().wave) >= D.XD.FROM) return showAtouts(offer); // 4.8 : atouts après la vague 100
+    $('atoutBar').hidden = true; $('boostHint').textContent = 'Choisis un bonus pour la suite';
     state = 'modal'; releaseInputs();
     const h = Bt.hud(), guest = !!offer; $('boostTitle').textContent = `VAGUE ${guest ? offer.wave : h.wave} TERMINÉE`;
     const offered = guest ? offer.ids.map(id => D.WAVE_BOOSTS.find(b => b.id === id)).filter(Boolean) : Bt.offerBoosts();
@@ -1424,15 +1428,103 @@
     else { const l = $('boostList'); l.textContent = ''; l.append(el('p', 'hint', `En attente du choix de ${(coop.lobby.peer || {}).name || 'ton ami'}…`)); }
   }
   function bonusDone() { coop.bonus = null; Bt.boostDone(); show(null); state = 'play'; }
+
+  // ───────────── 4.8 : atouts (vagues 100 à 150) ─────────────
+  // Trois cartes (rareté, niveau, avant → après, synergie complétée, CONSEILLÉ), VALIDER, puis l'écran de préparation :
+  // équipement et statistiques, la vague suivante annoncée, CONTINUER. Coop : chacun son atout ; la vague repart quand les deux sont prêts.
+  const RAR_COL = r => D.XD.RARITY[r].col;
+  const REASONS = new Set();
+  function partnerOf() { const me = Bt.player(); return (Bt.players() || []).find(p => p !== me && !p.away) || null; }
+  function equipEl(boost, hp, maxHp, who) {
+    const X = D.XD, box = el('div', 'equip'), at = (boost && boost.at) || {};
+    box.append(el('h3', null, who ? `Équipement de ${who}` : 'MON ÉQUIPEMENT'));
+    const owned = X.ATOUTS.filter(a => at[a.id] > 0), list = el('div', 'equip-list');
+    if (!owned.length) list.append(el('p', 'hint', 'Aucun atout pour l’instant'));
+    for (const a of owned) { const r = el('div', 'equip-at'); r.style.setProperty('--rar', RAR_COL(a.rarity)); r.append(el('b', null, a.name), el('span', 'lvl', `NIV. ${at[a.id]}/${a.max}`), el('small', null, a.fx(at[a.id]))); list.append(r); }
+    box.append(list);
+    const syn = X.synergies(boost || {});
+    box.append(el('h4', null, 'Synergies actives'));
+    if (!syn.length) box.append(el('p', 'hint', 'Aucune synergie active'));
+    for (const y of syn) { const r = el('p', 'equip-syn'); r.append(el('b', null, y.name), el('span', null, y.text)); box.append(r); }
+    if (!who) { const g = el('div', 'equip-stats'); for (const [k, v] of X.stats(boost || {}, hp, maxHp)) g.append(el('span', null, k), el('b', null, v)); box.append(g); }
+    return box;
+  }
+  function nextWaveText(wave) {
+    const X = D.XD, n = wave + 1, b = X.isBossWave(n) ? X.bossFor(n) : null;
+    if (b) return `Prochaine vague ${n} : boss ${b.name} — ${b.mech}`;
+    const r = X.rulesFor(n).map(id => X.RULES[id]);
+    return r.length ? `Prochaine vague ${n} : ${r.map(x => x.name).join(' + ')}` : `Prochaine vague ${n}`;
+  }
+  function showAtouts(offer) {
+    state = 'modal'; releaseInputs();
+    const X = D.XD, h = Bt.hud(), guest = !!offer, wave = guest ? offer.wave : h.wave;
+    $('boostTitle').textContent = `VAGUE ${wave} TERMINÉE`;
+    $('boostHint').textContent = 'Choisis un atout puis valide';
+    const offered = guest ? offer.ids.map(id => X.byId(X.idOf(id))).filter(Boolean).map(a => ({ id: 'at:' + a.id, at: a })) : Bt.offerBoosts();
+    const hosting = !guest && coop.playing && coop.lobby && coop.lobby.host && coop.ally && !coop.ally.away;
+    if (hosting) { coop.bonus = { wave, ids: offered.map(b => b.id), mine: null, ally: null, t0: Date.now(), atouts: true, ready: false }; coop.link.send({ t: 'bonus', wave, ids: coop.bonus.ids }); }
+    if (guest) coop.bonusWave = wave;
+    const build = Bt.buildState();
+    const adv = $('boostAdvice'); adv.textContent = ''; adv.append(el('p', 'next-wave', nextWaveText(wave)));
+    const mate = partnerOf(); if (mate && mate.boost) adv.append(equipEl(mate.boost, 0, 0, mate.name || 'ton ami'));
+    const list = $('boostList'); list.textContent = '';
+    const bar = $('atoutBar'); bar.textContent = ''; bar.hidden = false;
+    if (!offered.length) { // tous les atouts sont au maximum : on passe directement à la préparation
+      list.append(el('p', 'hint', 'Tous tes atouts sont au maximum.'));
+      return atoutPrep(null, guest ? wave : null, wave);
+    }
+    const recs = X.recommend({ hp: build.hp, maxHp: build.maxHp, boost: build.boost, coop: !!coop.playing, wave: wave + 1, bossNext: X.isBossWave(wave + 1) }, offered.map(o => o.at.id));
+    let picked = null;
+    const ok = el('button', 'btn primary', 'VALIDER'); ok.disabled = true;
+    const eq = el('button', 'btn', 'ÉQUIPEMENT');
+    for (const o of offered) {
+      const a = o.at, d = X.describe(build.boost, a.id), best = recs[0] && recs[0].id === a.id, rec = recs.find(r => r.id === a.id);
+      const card = el('button', 'atout' + (best ? ' best' : '')); card.style.setProperty('--rar', RAR_COL(a.rarity)); card.setAttribute('aria-pressed', 'false');
+      if (best) card.append(el('em', 'tag', '★ CONSEILLÉ'));
+      card.append(el('span', 'rar', X.RARITY[a.rarity].name + ' · ' + X.CATS[a.cat]), E.iconEl(a.icon, 44), el('b', null, a.name), el('span', 'lvl', d.upgrade ? `NIV. ${d.level - 1} → ${d.level}` : 'NOUVEAU'));
+      if (d.upgrade) card.append(el('small', 'was', d.before));
+      card.append(el('small', 'now', d.after));
+      for (const n of d.completes) card.append(el('span', 'syn', 'Synergie : ' + n));
+      if (best && rec) card.append(el('span', 'why', 'Conseillé : ' + rec.why));
+      card.onclick = () => { E.sfx('click'); picked = o.id; for (const c of list.children) c.setAttribute('aria-pressed', String(c === card)); ok.disabled = false; };
+      list.append(card);
+    }
+    ok.onclick = () => { if (!picked) return; E.sfx('power'); atoutPrep(picked, guest ? wave : null, wave); };
+    eq.onclick = () => { E.sfx('click'); const open = adv.querySelector('.equip.mine'); if (open) { open.remove(); return; } const b = Bt.buildState(), e = equipEl(b.boost, b.hp, b.maxHp); e.classList.add('mine'); adv.append(e); };
+    bar.append(ok, eq);
+    show('boost');
+  }
+  // Après VALIDER : l'atout s'applique (ou part chez l'hôte), puis préparation et CONTINUER.
+  function atoutPrep(id, guestWave, wave) {
+    if (id && guestWave != null) { coop.link.send({ t: 'bonus-choix', wave: guestWave, id }); coop.bonusPicked = guestWave; }
+    else if (id && coop.bonus) { Bt.pickBoost(id, true); coop.bonus.mine = id; }
+    else if (id) Bt.pickBoost(id, true);
+    else if (coop.bonus) coop.bonus.mine = 'aucun';
+    const b = Bt.buildState(), list = $('boostList'), bar = $('atoutBar');
+    $('boostTitle').textContent = `PRÊT POUR LA VAGUE ${wave + 1}`; $('boostHint').textContent = nextWaveText(wave);
+    list.textContent = ''; list.append(equipEl(guestWave != null && id ? Object.assign({}, b.boost, { at: Object.assign({}, b.boost.at, { [D.XD.idOf(id)]: (b.boost.at[D.XD.idOf(id)] || 0) + 1 }) }) : b.boost, b.hp, b.maxHp));
+    bar.textContent = '';
+    const go = el('button', 'btn primary', 'CONTINUER');
+    go.onclick = () => {
+      E.sfx('click');
+      if (guestWave != null) { show(null); state = 'play'; return; } // l'ami : l'hôte lance la vague
+      if (!coop.bonus) { Bt.boostDone(); show(null); state = 'play'; return; } // solo
+      coop.bonus.ready = true;
+      if (coop.bonus.ally) bonusDone(); else { bar.textContent = ''; bar.append(el('p', 'hint', `En attente du choix de ${(coop.lobby.peer || {}).name || 'ton ami'}…`)); }
+    };
+    bar.append(go); go.focus && go.focus();
+  }
+  // Pause : consulter son équipement et ses statistiques pendant la partie (BATTLE).
+  $('equipBtn').onclick = () => { E.sfx('click'); const box = $('pauseEquip'); box.hidden = !box.hidden; if (!box.hidden) { const b = Bt.buildState(); box.textContent = ''; box.append(equipEl(b.boost, b.hp, b.maxHp)); const m = partnerOf(); if (m && m.boost) box.append(equipEl(m.boost, 0, 0, m.name || 'ton ami')); } };
   // Hôte : choix de l'ami reçu (une seule fois, parmi les propositions envoyées, pour la vague en cours).
   function allyBoost(msg) {
     const b = coop.bonus; if (!b || b.ally || +msg.wave !== b.wave || !b.ids.includes(msg.id)) return;
-    if (Bt.pickBoostFor(coop.ally, msg.id)) { b.ally = msg.id; if (b.mine) bonusDone(); }
+    if (Bt.pickBoostFor(coop.ally, msg.id)) { b.ally = msg.id; if (b.mine && (!b.atouts || b.ready)) bonusDone(); }
   }
   // Hôte : l'ami ne répond pas (30 s) ou est parti : il reçoit le premier bonus proposé, la partie reprend.
   function bonusWatch() {
-    const b = coop.bonus; if (!b || !b.mine || b.ally) return;
-    if (!coop.ally || coop.ally.away || Date.now() - b.t0 > 30000) { if (coop.ally && !coop.ally.away) Bt.pickBoostFor(coop.ally, b.ids[0]); coop.link.send({ t: 'bonus-fin', wave: b.wave }); bonusDone(); }
+    const b = coop.bonus; if (!b || !b.mine || b.ally || (b.atouts && !b.ready)) return;
+    if (!coop.ally || coop.ally.away || Date.now() - b.t0 > (b.atouts ? 60000 : 30000)) { if (coop.ally && !coop.ally.away) Bt.pickBoostFor(coop.ally, b.ids[0]); coop.link.send({ t: 'bonus-fin', wave: b.wave }); bonusDone(); } // atouts : 60 s (comparaison plus longue)
   }
   // Nom lisible d'une source de dégâts du journal (js/build.js).
   const srcName = k => k.startsWith('boss:') ? k.slice(5) : k === 'effet' ? 'poison et brûlure' : k === 'piege' ? 'pièges et projectiles' : k === 'coup' ? 'coups divers' : (D.ENEMIES[k] || {}).name || k;

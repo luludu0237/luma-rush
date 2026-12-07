@@ -44,11 +44,11 @@ t('sauvegardes : choix du classement gardé, inscrit par défaut, ancienne sauve
   assert.equal(k.opts.worldVisible, false, 'un retrait n’est jamais annulé par une mise à jour'); assert.equal(k.opts.worldPending, true, 'retrait encore à envoyer : gardé');
 });
 
-t('NOUVEAUTÉS 4.8 : le classement mondial en tête, version et cache changés, la coop en ligne toujours pas annoncée', () => {
-  assert.equal(L.VERSION, '4.8.0'); assert.equal(L.NEWS_ID, '4.8-mondial');
-  assert.match(L.NEWS_GROUPS[0], /^Version 4\.8 — Classement mondial$/); assert.match(L.NEWS_GROUPS[1], /^Version 4\.7/);
+t('NOUVEAUTÉS 4.8 : Roi du Néant, mode Extrême, atouts et classement mondial, version et cache changés, la coop en ligne toujours pas annoncée', () => {
+  assert.equal(L.VERSION, '4.8.0'); assert.equal(L.NEWS_ID, '4.8-neant');
+  assert.match(L.NEWS_GROUPS[0], /^Version 4\.8 — .*classement mondial$/); assert.match(L.NEWS_GROUPS[1], /^Version 4\.7/);
   const g0 = L.NEWS.filter(n => n.g === 0).map(n => n.title + ' ' + n.text).join(' ');
-  for (const w of [/CLASSEMENT MONDIAL/, /RUN/, /BATTLE/, /Réglages → Classement/, /vérifiés par le serveur/]) assert.match(g0, w);
+  for (const w of [/CLASSEMENT MONDIAL/, /RUN/, /BATTLE/, /Réglages → Classement/, /vérifiés par le serveur/, /Roi du Néant/, /vagues 101 à 150/, /atouts/, /réanimation/i]) assert.match(g0, w);
   assert.ok(L.NEWS.every(n => n.g >= 0 && n.g < L.NEWS_GROUPS.length));
   assert.ok(!/coop en ligne|entre deux réseaux/i.test(L.NEWS.map(n => n.title + n.text).join(' ')));
   assert.match(read('sw.js'), /const VERSION = 'luma-rush-4\.8'/);

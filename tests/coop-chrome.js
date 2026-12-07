@@ -116,6 +116,24 @@ const RTC = ['--disable-features=WebRtcHideLocalIpsWithMdns']; // même appareil
     assert.ok(p2.h === wave2 && p2.f === wave2, JSON.stringify(p2));
     step(`déconnexion pendant le choix (vague ${wave2}) : Alice attend, Bruno revient et retrouve les 3 mêmes bonus, chacun le sien, une seule fois`);
 
+    // 4.8 : après la vague 100, ATOUTS — mêmes 3 cartes chez les deux, chacun valide le sien, CONTINUER, la vague 101 attend les deux.
+    await a.until("LR.UI.state() === 'play'", 'Alice en jeu (atouts)', 8000);
+    await a.run('const W = LR.Battle.get(); W.wave = 100; W.queue = []; for (const e of W.enemies) e.dead = true; return 1;');
+    const atScreen = c => c.run(`for (let i = 0; i < 120; i++) { if (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.click(); if (${$('boost')}.classList.contains('on') && document.querySelectorAll('#boostList .atout').length === 3) return true; await new Promise(r => setTimeout(r, 100)); } return LR.UI.state() + ' ' + LR.Battle.get().phase + ' ' + LR.Battle.get().wave;`);
+    assert.equal(await atScreen(a), true, 'atouts chez Alice'); assert.equal(await atScreen(b), true, 'atouts chez Bruno');
+    const ata = await titles(a), atb = await titles(b); assert.deepEqual(ata, atb, 'mêmes atouts proposés');
+    await a.run(`document.querySelectorAll('#boostList .atout')[0].click(); ${$('atoutBar')}.querySelector('.primary').click(); await new Promise(r => setTimeout(r, 100)); ${$('atoutBar')}.querySelector('.primary').click(); return 1;`);
+    await sleep(500);
+    assert.ok(await a.run(`return /En attente du choix de Bruno/.test(${$('atoutBar')}.textContent) && LR.Battle.get().phase === 'break';`), 'Alice prête, elle attend Bruno');
+    await b.run(`document.querySelectorAll('#boostList .atout')[1].click(); ${$('atoutBar')}.querySelector('.primary').click(); return 1;`);
+    assert.ok(await b.run(`return ${$('boostTitle')}.textContent === 'PRÊT POUR LA VAGUE 101' && ${$('boostList')}.textContent.includes(${JSON.stringify(atb[1])});`), 'Bruno voit son atout dans son équipement');
+    await b.run(`${$('atoutBar')}.querySelector('.primary').click(); return 1;`);
+    await a.until('LR.Battle.get().wave === 101', 'vague 101 après les deux choix', 10000);
+    const at = await a.run('const [h, f] = LR.Battle.players(); return { h: Object.keys(h.boost ? h.boost.at : LR.G.boost.at), f: Object.keys(f.boost.at) };');
+    assert.equal(at.h.length, 1); assert.equal(at.f.length, 1); assert.notDeepEqual(at.h, at.f, 'chacun son atout : ' + JSON.stringify(at));
+    await b.until(`LR.Battle.players()[0].boost && Object.keys(LR.Battle.players()[0].boost.at).length === 1`, 'Bruno voit les atouts d’Alice', 8000);
+    step(`atouts après la vague 100 : mêmes cartes (${ata.join(', ')}) ; Alice « ${ata[0]} », Bruno « ${atb[1]} » ; la vague 101 attend les deux ; chacun voit l’équipement de l’autre`);
+
     // Bruno recharge sa page : Alice continue seule, puis Bruno revient dans la même partie.
     await b.reload();
     await a.until(`LR.Battle.players()[1].away === true`, 'Alice voit le départ', 15000);

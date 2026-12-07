@@ -972,3 +972,28 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 @keyframes rookyFire { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .rooky-chip.fire { animation: none; } }
 .news-can { width: 16px !important; height: 28px !important; margin: 0 12px; justify-self: center; border-top-width: 3px; }
+
+/* 4.8 : atouts (vagues 100 à 150), préparation, équipement */
+.boosts .atout { --rar: #c7ccd4; border: 2px solid var(--rar); box-shadow: 0 0 18px -8px var(--rar); text-align: center; }
+.boosts .atout[aria-pressed="true"] { background: rgba(60, 30, 110, .98); box-shadow: 0 0 0 3px #fff, 0 0 26px -4px var(--rar); transform: translateY(-4px); }
+.boosts .atout.best { border-width: 3px; }
+.atout .rar { color: var(--rar); font: 900 11px var(--font); letter-spacing: .08em; }
+.atout .lvl, .equip .lvl { color: var(--gold); font: 900 12px var(--font); }
+.atout .was { text-decoration: line-through; opacity: .6; }
+.atout .now { color: #4dffb8; }
+.atout .syn { color: #ff9df5; font-weight: 900; font-size: 12px; }
+.atout-bar { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; width: 100%; }
+.next-wave { color: #ffb13e; font-weight: 800; font-size: 13.5px; text-align: center; margin: 0 0 6px; }
+.equip { width: 100%; display: grid; gap: 6px; text-align: left; }
+.boosts > .equip { grid-column: 1 / -1; }
+.equip h3, .equip h4 { margin: 4px 0 0; font: italic 900 15px var(--display); }
+.equip-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.equip-at { --rar: #c7ccd4; display: grid; gap: 2px; padding: 6px 9px; border-radius: 12px; border: 1px solid var(--rar); background: rgba(24, 12, 54, .8); }
+.equip-at b { color: var(--rar); font-size: 13px; } .equip-at small { color: var(--muted); font-size: 11.5px; }
+.equip-syn { margin: 0; font-size: 12px; } .equip-syn b { color: #ff9df5; margin-right: 6px; }
+.equip-stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 12.5px; }
+.equip-stats b { text-align: right; color: #4dffb8; }
+#pauseEquip { max-height: 46vh; overflow: auto; margin-top: 8px; }
+@media (max-width: 640px), (max-height: 520px) { .equip-list { grid-template-columns: 1fr 1fr; } .boosts .atout { padding: 8px 6px; } .atout .why, .atout .was { display: none; } }
+#boost .boosts button.atout > small.now { display: block; } /* atouts : l'effet chiffré reste visible en portrait (comparaison) */
+.world-row em.legend { background: linear-gradient(90deg, #ffd34d, #ff9f1c); color: #2a1a00; font-style: normal; } /* badge LÉGENDE (vague 100 validée par le serveur) */

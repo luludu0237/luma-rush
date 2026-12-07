@@ -22,7 +22,7 @@ function game(charId, weaponId, seed) {
   let used = false;
   const G = absorb({ mods, boost, slots: [], charId, trySecond: () => (mods.freeSecond && !used ? (used = true) : false), second: 0 });
   const LR = { D: L, E, I, Build: Bd, Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 'sim', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G };
-  for (const f of ['js/bosses.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/battle.js']) load(f, LR, { Math: math });
+  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   return { Bt, W: Bt.get(), PL: Bt.player(), G, rnd };
 }

@@ -73,6 +73,15 @@ function api(req, res) {
     assert.ok(first.av, 'un avatar par ligne'); assert.equal(first.page, 'Page 1 / 2'); assert.ok(first.prev && !first.next);
     assert.ok(!first.all.includes('Joueur 59'), 'joueur masqué par la modération absent');
     step('BATTLE : 59 joueurs (1 masqué), pages de 50, podium distinct (or, argent, bronze), un avatar par ligne');
+    // 4.8 : badge LÉGENDE, calculé par le serveur à partir d'un score BATTLE validé de vague ≥ 100 (jamais déclaré par le jeu).
+    db(`update luma.scores set wave = 120 where user_id = (select user_id from luma.players where name = 'Joueur 60') and mode = 'battle'`);
+    await refresh(); await sleep(150); await c.until(`!${$('worldBox')}.classList.contains('loading')`, 'badge chargé', 15000);
+    const lg = await c.run(`return [...document.querySelectorAll('#worldList .world-row')].filter(r => r.querySelector('em.legend')).map(r => r.querySelector('.identity b').textContent);`);
+    assert.deepEqual(lg, ['Joueur 60'], 'badge LÉGENDE seulement pour la vague 100 validée');
+    await c.shot(path.join(SHOTS, 'mondial-legende.png'));
+    db(`update luma.scores set wave = 60 where user_id = (select user_id from luma.players where name = 'Joueur 60') and mode = 'battle'`);
+    await refresh(); await sleep(150); await c.until(`!${$('worldBox')}.classList.contains('loading')`, 'classement rechargé', 15000);
+    step('badge 👑 LÉGENDE : affiché pour le seul joueur dont la vague 100 est validée par le serveur');
     await c.run(`${$('worldNext')}.click(); return 1;`);
     await c.until(`${rows}.length === 9 && /Page 2 . 2/.test(${$('worldPage')}.textContent)`, 'page 2', 10000);
     assert.equal(await c.run(`return ${rows}[8].querySelector('.ol-place').textContent;`), '59');

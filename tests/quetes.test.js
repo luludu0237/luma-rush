@@ -84,8 +84,8 @@ test('succès : chacun est atteignable, accordé et payé une seule fois, avec u
   const s = L.freshSave();
   Object.assign(s, { best: 60000, bestDist: 6000, bestWave: 100, xp: 5000000 });
   Object.assign(s.stats, { bosses: 12, wavesCleared: 30, coinsEarned: 20000, near: 60, kills: 600, elites: 30, games: 60 });
-  s.chars = L.CHARACTERS.map(c => c.id); s.items = L.ITEMS.map(i => i.id); s.themes = L.THEMES.map(t => t.id); s.bosses = { neant: { kills: 1, seen: 1 } };
-  Object.assign(s.flags, { noshield: true, bossNoHit: true, egg: true, konami: true, word: true, room: true, eclipse: true });
+  s.chars = L.CHARACTERS.map(c => c.id); s.items = L.ITEMS.map(i => i.id); s.themes = L.THEMES.map(t => t.id); s.bosses = { neant: { kills: 1, seen: 1 }, roi: { kills: 1, seen: 1 } }; s.bestWave = 150;
+  Object.assign(s.flags, { noshield: true, bossNoHit: true, egg: true, konami: true, word: true, room: true, eclipse: true, duo150: true, roiCoop: true });
   const got = L.checkAchievements(s);
   assert.deepEqual(L.ACHIEVEMENTS.filter(a => !got.some(g => g.id === a.id)).map(a => a.id), [], 'inatteignables');
   const coins = s.coins; assert.deepEqual(L.checkAchievements(s), []); assert.equal(s.coins, coins);

@@ -232,7 +232,7 @@
 </div></section>
 
 <!-- ───────── Pause / Fin / Vague / Révélation / Confirmation ───────── -->
-<section id="pause" class="screen" aria-label="Pause"><div class="card panel"><h2 class="title">PAUSE</h2><p id="pauseNote" class="note" aria-live="polite" hidden></p><div class="row"><button id="resumeBtn" class="btn primary">REPRENDRE</button><button id="saveQuitBtn" class="btn">SAUVEGARDER ET QUITTER</button><button id="pauseSettingsBtn" class="btn">RÉGLAGES</button><button id="pauseFeedbackBtn" class="btn">SIGNALER UN BUG</button><button id="quitBtn" class="btn">MENU</button></div></div></section>
+<section id="pause" class="screen" aria-label="Pause"><div class="card panel"><h2 class="title">PAUSE</h2><p id="pauseNote" class="note" aria-live="polite" hidden></p><div class="row"><button id="resumeBtn" class="btn primary">REPRENDRE</button><button id="saveQuitBtn" class="btn">SAUVEGARDER ET QUITTER</button><button id="pauseSettingsBtn" class="btn">RÉGLAGES</button><button id="pauseFeedbackBtn" class="btn">SIGNALER UN BUG</button><button id="equipBtn" class="btn" hidden>MON ÉQUIPEMENT</button><button id="quitBtn" class="btn">MENU</button></div><div id="pauseEquip" class="equip" hidden></div></div></section>
 <section id="profilePage" class="screen" aria-label="Profil"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>PROFIL</h2><span></span></div>
   <div class="pfhead panel" id="pfHead"></div>
   <div class="row"><button class="btn primary" id="pfEdit">MODIFIER PSEUDO ET PHOTO</button><button class="btn" id="pfAchBtn">SUCCÈS</button><button class="btn" id="pfBoardBtn">CLASSEMENT</button></div>
@@ -292,7 +292,7 @@
     <p class="hint" id="resHint"><kbd>ESPACE</kbd> pour rejouer instantanément</p>
   </div>
 </section>
-<section id="boost" class="screen" aria-label="Bonus de vague"><div class="card wide"><h2 class="title" id="boostTitle">VAGUE TERMINÉE</h2><div class="advice" id="boostAdvice"></div><p class="hint">Choisis un bonus pour la suite</p><div class="boosts" id="boostList"></div></div></section>
+<section id="boost" class="screen" aria-label="Bonus de vague"><div class="card wide"><h2 class="title" id="boostTitle">VAGUE TERMINÉE</h2><div class="advice" id="boostAdvice"></div><p class="hint" id="boostHint">Choisis un bonus pour la suite</p><div class="boosts" id="boostList"></div><div class="atout-bar" id="atoutBar" hidden></div></div></section>
 <section id="reveal" class="screen" aria-label="Récompense"><div class="reveal" id="revealCard"><div class="rays"></div><small id="rvSource"></small><div class="rv-art" id="rvArt"></div><div class="rv-rarity" id="rvRarity"></div><h2 id="rvName"></h2><p id="rvDesc"></p><button class="btn primary" id="rvOk">SUPER !</button></div></section>
 <section id="btuto" class="screen" aria-label="Tutoriel du Battle Mode" inert><div class="card panel btuto">
   <canvas id="btArt" width="560" height="240" aria-hidden="true"></canvas><p class="bt-step" id="btStep"></p><h2 id="btTitle"></h2><p id="btText"></p>
@@ -320,6 +320,7 @@
 })();
 </script>
 <script src="js/input-core.js?v=4.8"></script>
+<script src="js/extreme-data.js?v=4.8"></script>
 <script src="js/data.js?v=4.8"></script>
 <script src="js/build.js?v=4.8"></script>
 <script src="js/engine.js?v=4.8"></script>
@@ -330,6 +331,7 @@
 <script src="js/i18n.js?v=4.8"></script>
 <script src="js/session.js?v=4.8"></script>
 <script src="js/bosses.js?v=4.8"></script>
+<script src="js/extreme.js?v=4.8"></script>
 <script src="js/maps.js?v=4.8"></script>
 <script src="js/camera.js?v=4.8"></script>
 <script src="js/status.js?v=4.8"></script>

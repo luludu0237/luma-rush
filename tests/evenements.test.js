@@ -15,7 +15,7 @@ function game({ VW = 640, GY = 748, seed = 7 } = {}) {
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
     P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [], trySecond: () => false }) };
-  for (const f of ['js/bosses.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/battle.js']) load(f, LR, { Math: math });
+  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   const W = Bt.get(), PL = Bt.player(); W.phase = 'preview';
   return { LR, Bt, W, PL, B: LR.B };
@@ -43,15 +43,16 @@ test('vague 25 : Faille instable, ancien boss affaibli avec deux ennemis du mond
   assert.deepEqual(g.W.enemies.filter(e => !e.dead).map(e => e.type).sort(), g.LR.Worlds.forWave(25).enemies.slice(0, 2).sort(), 'les deux premiers ennemis de la Banquise');
 });
 
-test('vagues 50 et 100 : le Néant ; à 100, renforcé et précédé d’une cinématique de trois annonces', () => {
+test('vague 50 : le Néant (inchangé) ; vague 100 : le Roi du Néant, plus résistant, après une cinématique dialoguée', () => {
   const g = game(); toWave(g, 50);
   assert.equal(g.W.boss.id, 'neant'); const hp50 = g.W.boss.maxHp;
   const h = game(); toWave(h, 100);
   assert.equal(h.W.phase, 'cine'); assert.equal(h.W.boss, null, 'pas encore de combat');
+  assert.ok(L.WAVE_EVENTS[100].cine.filter(l => l.startsWith('Le Roi du Néant')).length >= 3, 'dialogue du Roi');
   run(h, 3); assert.equal(h.W.phase, 'cine', 'les annonces se suivent');
-  run(h, 5); assert.equal(h.W.phase, 'boss'); assert.equal(h.W.boss.id, 'neant');
+  run(h, 12); assert.equal(h.W.phase, 'boss'); assert.equal(h.W.boss.id, 'roi');
   const base = game(); base.W.bossCount = h.W.bossCount; toWave(base, 50);
-  assert.ok(h.W.boss.maxHp > base.W.boss.maxHp * 1.6, `forme finale : ${h.W.boss.maxHp} PV contre ${base.W.boss.maxHp}`); void hp50;
+  assert.ok(h.W.boss.maxHp > base.W.boss.maxHp * 1.6, `Roi : ${h.W.boss.maxHp} PV contre ${base.W.boss.maxHp}`); void hp50;
 });
 
 test('vague 75 et après : Nuit de la faille, ennemis plus rapides et plus d’élites', () => {
