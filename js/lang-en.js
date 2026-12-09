@@ -482,6 +482,33 @@ Chevalier sans tête|Headless knight
 ROI DES OMBRES|SHADOW KING
 Maître du manoir|Master of the manor
 Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.|He put out every light in the manor so he would no longer see what he had lost.
+LA TRAME DU VIDE|THE WEFT OF THE VOID
+Gardienne de l’abîme|Keeper of the abyss
+Elle recoud le Néant avec les fils de chaque course abandonnée.|It sews the Void back together with the threads of every abandoned run.
+Glitchling|Glitchling
+Se téléporte à côté de toi : sa destination est marquée|Teleports next to you: its destination is marked
+Rongeur de code|Code gnawer
+Crache une flaque qui empoisonne : ne reste pas dedans|Spits a poisonous puddle: don't stay in it
+Œil corrompu|Corrupted eye
+Rayon annoncé à ta hauteur : change d’étage|Announced beam at your height: change level
+Fragment d’ombre|Shadow shard
+Lâche une goutte d’obscurité : écarte-toi|Drops a blob of darkness: step aside
+Marcheur du vide|Void walker
+Ses yeux rougissent, puis il charge : saute par-dessus|Its eyes turn red, then it charges: jump over it
+Reflet|Reflection
+Se place en miroir de toi et tire : la ligne se fige avant le tir|Mirrors your position and shoots: the line locks before the shot
+Glitch primordial|Primordial glitch
+Rongeur-roi|Gnawer king
+Reflet parfait|Perfect reflection
+Colosse du vide|Void colossus
+FAILLE CORROMPUE|CORRUPTED RIFT
+LE SEUIL|THE THRESHOLD
+Faille corrompue|Corrupted rift
+ABÎME DU NÉANT|ABYSS OF THE VOID
+LE MÉTIER|THE LOOM
+Abîme du Néant|Abyss of the Void
+LE VIDE ASPIRE|THE VOID PULLS
+Cours dans l’autre sens|Run the other way
 EXTINCTION|BLACKOUT
 Les lumières s’éteignent|The lights go out
 Le Manoir des Ombres|The Manor of Shadows

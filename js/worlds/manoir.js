@@ -158,5 +158,5 @@
       tune: [77, 0, 76, 0, 77, 0, 80, 0, 79, 0, 0, 0, 77, 0, 0, 0, 76, 0, 74, 0, 76, 0, 79, 0, 77, 0, 0, 0, 0, 0, 0, 0,
         72, 0, 74, 0, 76, 0, 77, 0, 79, 0, 80, 0, 82, 0, 0, 0, 80, 0, 79, 0, 77, 0, 76, 0, 77, 0, 0, 0, 0, 0, 0, 0] },
   });
-  W.loop(); // dernier monde : après la vague 40, les quatre mondes reviennent en cycles renforcés
+  W.loop(); // après le dernier monde enregistré (Abîme du Néant, vague 60 depuis le Lot 6), les mondes reviennent en cycles renforcés
 })(window.LR = window.LR || {});

@@ -12,9 +12,9 @@ function game(level, { seed = 7, worlds = true } = {}) {
   const save = L.freshSave(), mods = L.mods(save, 'luma');
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
+  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), CorrompuArt: absorb({ S: 1.6 }), NeantArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
     P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [], trySecond: () => false }) };
-  const files = worlds ? ['js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js'] : [];
+  const files = worlds ? ['js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/worlds/corrompu.js', 'js/worlds/neant.js'] : [];
   for (const f of ['js/bosses.js', 'js/worlds.js', ...files, 'js/aventure-mac.js', 'js/aventure-boss.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle;
   const ui = { lines: [], goals: [], won: 0, lost: 0, dialog(l, then) { ui.lines.push(...l.map(x => x[1])); if (then) then(); }, goal(t) { ui.goals.push(t); }, win() { ui.won++; }, lose() { ui.lost++; } };

@@ -409,6 +409,9 @@
       first: { loot: 'legendary' }, coins: 1000, lore: 'Endormi sous la banquise depuis le premier hiver ; la faille l’a réveillé en plein rêve.' },
     { id: 'roiombres', name: 'ROI DES OMBRES', title: 'Maître du manoir', weight: 0, minKills: 0, hp: 2900, runHp: 20, col: '#b44dff', col2: '#ff5df0', world: true,
       first: { loot: 'mythic' }, coins: 1300, lore: 'Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.' },
+    // Lot 6 (4.8) : boss du monde 6, l'Abîme du Néant (vague 60).
+    { id: 'trame', name: 'LA TRAME DU VIDE', title: 'Gardienne de l’abîme', weight: 0, minKills: 0, hp: 3300, runHp: 22, col: '#7df9ff', col2: '#b44dff', world: true,
+      first: { loot: 'mythic' }, coins: 1500, lore: 'Elle recoud le Néant avec les fils de chaque course abandonnée.' },
     { id: 'mac', name: 'LE MAC POSSÉDÉ', title: 'Ton propre ordinateur', weight: 0, minKills: 0, hp: 1100, runHp: 14, col: '#4dffb8', col2: '#c7ccd4', world: true,
       first: { loot: 'legendary' }, coins: 500, lore: 'Il a vu chaque ligne de Luma Rush s’écrire. La faille lui a donné une voix.' },
     // Boss exclusifs des chapitres 2, 3 et 4 de l'Aventure (dessins et attaques : js/aventure-boss.js).

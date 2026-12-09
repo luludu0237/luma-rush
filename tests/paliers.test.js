@@ -13,9 +13,9 @@ function game({ VW = 640, GY = 748, seed = 7 } = {}) {
   const save = L.freshSave(), mods = L.mods(save, 'luma');
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
+  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), CorrompuArt: absorb({ S: 1.6 }), NeantArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
     P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [], trySecond: () => false }) };
-  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/battle.js']) load(f, LR, { Math: math });
+  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/worlds/corrompu.js', 'js/worlds/neant.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   const W = Bt.get(), PL = Bt.player(); W.phase = 'preview';
   return { LR, Bt, W, PL, B: LR.B };
@@ -62,7 +62,7 @@ test('palier 70 : boss plus agressif (×1,2) ; palier 90 : boss renforcé (PV ×
   const at = (w, without) => { const keep = L.WAVE_EVENTS[w]; if (without) delete L.WAVE_EVENTS[w]; const g = game(); toWave(g, w); L.WAVE_EVENTS[w] = keep; return g.W.boss; };
   for (const [w, hp, aggr] of [[70, 1, 1.2], [90, 1.2, 1.1]]) {
     const a = at(w), b = at(w, true);
-    assert.ok(Math.abs(a.aggr / b.aggr - aggr) < 1e-9 && Math.abs(a.maxHp / b.maxHp - hp) < 1e-6, `vague ${w}`);
+    assert.ok(Math.abs(a.aggr / b.aggr - aggr) < 1e-9 && Math.abs(a.maxHp - b.maxHp * hp) <= 1 /* PV arrondis à l'entier */, `vague ${w} : ${a.id}/${b.id} aggr ${a.aggr}/${b.aggr} pv ${a.maxHp}/${b.maxHp}`);
   }
 });
 

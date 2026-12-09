@@ -48,18 +48,18 @@ const close = `while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.clic
     }
     step(`chaque personnage blesse en BATTLE et court en RUN : ${res.join(', ')}`);
 
-    // 3. Les quatre mondes et chaque vague de boss du BATTLE : la vague se lance, le monde et le boss s'affichent.
+    // 3. Les six mondes (Corrompu et Néant : Lot 6) et chaque vague de boss du BATTLE : la vague se lance, le monde et le boss s'affichent.
     await c.run(`LR.P.save.resume = null; LR.P.save.char = 'luma'; LR.P.persist(); ${close} ${$('battleBtn')}.click(); await new Promise(r => setTimeout(r, 250)); ${$('startBtn')}.click(); return 1;`);
     await c.until("LR.UI.state() === 'play'", 'BATTLE'); await sleep(400);
     const seen = [];
-    for (const n of [1, 5, 10, 11, 15, 20, 21, 25, 30, 31, 35, 40, 45, 50, 60, 75, 100]) {
+    for (const n of [1, 5, 10, 11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 44, 45, 50, 51, 54, 60, 75, 100]) {
       await c.run(`const W = LR.Battle.get(), P = LR.Battle.player(); P.inv = 1e9; Object.assign(W, { wave: ${n - 1}, phase: 'intro', phaseT: 0, boss: null, enemies: [], queue: [] }); return 1;`);
       await c.until(`(() => { const W = LR.Battle.get(); LR.Battle.player().inv = 1e9; return W.wave === ${n} && (!!W.boss || W.enemies.length + W.queue.length > 0); })()`, 'vague ' + n, 12000).catch(() => {});
       await sleep(600);
       const s = await c.run(`const W = LR.Battle.get(); LR.Battle.player().inv = 1e9; return { wave: W.wave, world: (W.world && (W.world.id || W.world.name)) || (W.level && W.level.id) || '', boss: W.boss ? (W.boss.id || W.boss.def && W.boss.def.id || 'boss') : '', foes: W.enemies.length + W.queue.length };`);
       assert.equal(s.wave, n, 'vague ' + n);
       assert.ok(s.boss || s.foes > 0, `vague ${n} : des ennemis ou un boss ${JSON.stringify(s)}`);
-      if (n % 10 === 0) await c.shot(path.join(SHOTS, `vague-${n}.png`));
+      if (n % 10 === 0 || n === 44 || n === 54) await c.shot(path.join(SHOTS, `vague-${n}.png`));
       seen.push(`${n}${s.boss ? ' (' + s.boss + ')' : ''}${s.world ? ' ' + s.world : ''}`);
     }
     step('vagues lancées et affichées : ' + seen.join(' · '));
@@ -72,7 +72,7 @@ const close = `while (${$('reveal')}.classList.contains('on')) ${$('rvOk')}.clic
       const d = await c.run(`await new Promise(r => setTimeout(r, 250)); /* une image de combat : le bouclier du Juge est créé à la première */ const W = LR.Battle.get(), P = LR.Battle.player(), b = W.boss, hp0 = b.hp + (b.shield || 0); /* 4.8 : le bouclier du Juge de Fer encaisse aussi les tirs */ const k = setInterval(() => { P.inv = 1e9; P.x = Math.max(60, b.x - 220); P.facing = 1; }, 16);
         LR.Battle.pressAttack(); await new Promise(r => setTimeout(r, 1500)); LR.Battle.releaseAttack(); clearInterval(k); return Math.round(hp0 - b.hp - (b.shield || 0));`);
       assert.ok(d > 0, `boss ${id} : touché (${d})`);
-      if (['omega', 'neant', 'mac'].includes(id)) await c.shot(path.join(SHOTS, `boss-${id}.png`));
+      if (['omega', 'neant', 'mac', 'trame'].includes(id)) await c.shot(path.join(SHOTS, `boss-${id}.png`));
       hurt.push(`${id} ${d}`);
     }
     step(`${bosses.length} boss en combat, dessinés et touchés : ${hurt.join(', ')}`);

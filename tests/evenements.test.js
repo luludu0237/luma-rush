@@ -13,9 +13,9 @@ function game({ VW = 640, GY = 748, seed = 7 } = {}) {
   const save = L.freshSave(), mods = L.mods(save, 'luma');
   mods.ch = Object.assign({}, mods.ch, { attack: 'ranged' });
   const math = Object.create(Math); math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
+  const LR = { D: L, E, I, Build: require('../js/build.js'), Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), CorrompuArt: absorb({ S: 1.6 }), NeantArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }),
     P: absorb({ save, game: { id: 't', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G: absorb({ mods, boost: L.newBoost(), slots: [], trySecond: () => false }) };
-  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/battle.js']) load(f, LR, { Math: math });
+  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/worlds/corrompu.js', 'js/worlds/neant.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   const W = Bt.get(), PL = Bt.player(); W.phase = 'preview';
   return { LR, Bt, W, PL, B: LR.B };
@@ -26,15 +26,19 @@ const quiet = g => { g.W.queue = []; g.W.enemies.length = 0; g.W.phase = 'previe
 
 const { play } = require('../tools/equilibrage.js');
 
-test('cycles : après la vague 40, les quatre mondes reviennent dans l’ordre, renforcés, mini-boss décalés', () => {
+// Lot 6 (4.8) : la Faille corrompue (41-50) et l'Abîme du Néant (51-60) s'insèrent avant les cycles, qui commencent donc à 61 (et non plus 41).
+test('cycles : six mondes (Corrompu 41-50, Néant 51-60), puis les six reviennent dans l’ordre, renforcés, mini-boss décalés', () => {
   const g = game(), F = g.LR.Worlds;
   const at = w => { const o = F.forWave(w); return [o.id, o.from, o.to, o.cycle || 0]; };
-  assert.deepEqual(at(41), ['foret', 41, 50, 1]); assert.deepEqual(at(55), ['volcan', 51, 60, 1]); assert.deepEqual(at(80), ['manoir', 71, 80, 1]);
-  assert.deepEqual(at(81), ['foret', 81, 90, 2]); assert.deepEqual(at(100), ['volcan', 91, 100, 2]); assert.deepEqual(at(137), ['volcan', 131, 140, 3]);
-  assert.equal(F.forWave(43).minis[43], 'roncier'); assert.equal(F.forWave(41), F.forWave(49), 'même objet pour tout le monde');
-  toWave(g, 43); assert.equal(g.W.enemies[0].mini, 'roncier'); assert.ok(g.W.queue.every(t => ['ronceux', 'loupmousse', 'sporeur', 'guepe'].includes(t)));
-  toWave(g, 60); assert.equal(g.W.boss.id, 'colosse', 'boss du monde en fin de cycle');
-  assert.ok(L.enemyScale(45) > L.enemyScale(5) * 2, 'ennemis plus résistants au cycle 2');
+  assert.deepEqual(at(41), ['corrompu', 41, 50, 0]); assert.deepEqual(at(55), ['neant', 51, 60, 0]);
+  assert.deepEqual(at(61), ['foret', 61, 70, 1]); assert.deepEqual(at(80), ['volcan', 71, 80, 1]); assert.deepEqual(at(100), ['manoir', 91, 100, 1]);
+  assert.deepEqual(at(105), ['corrompu', 101, 110, 1]); assert.deepEqual(at(137), ['volcan', 131, 140, 2]);
+  assert.equal(F.forWave(63).minis[63], 'roncier'); assert.equal(F.forWave(61), F.forWave(69), 'même objet pour tout le monde');
+  toWave(g, 43); assert.equal(g.W.enemies[0].mini, 'grandglitch'); assert.ok(g.W.queue.every(t => ['glitch', 'rongeur', 'oeil'].includes(t)));
+  toWave(g, 63); assert.equal(g.W.enemies[0].mini, 'roncier'); assert.ok(g.W.queue.every(t => ['ronceux', 'loupmousse', 'sporeur', 'guepe'].includes(t)));
+  toWave(g, 60); assert.equal(g.W.boss.id, 'trame', 'boss du sixième monde');
+  toWave(g, 70); assert.equal(g.W.boss.id, 'racines', 'boss du monde en fin de cycle');
+  assert.ok(L.enemyScale(65) > L.enemyScale(5) * 2, 'ennemis plus résistants au cycle 2');
 });
 
 test('vague 25 : Faille instable, ancien boss affaibli avec deux ennemis du monde en escorte', () => {
