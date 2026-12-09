@@ -5,7 +5,7 @@
   const $ = E.$, fmt = n => E.fmt(n), save = P.save, UI = (LR.UI = {});
   E.clock = 0; E.bgX = 0;
   let shown = null, blurKey = ''; // écran de menu affiché ; filtre CSS du flou de Vody actuellement posé sur le canvas
-  let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', prepCoop = false, lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
+  let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', prepCoop = false, prepSkillsOpen = false, lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
   let overReady = false, overAnim = null, hintT = 0, victory = false, afterReveal = null;
   let isTouch = matchMedia('(pointer: coarse)').matches;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -204,8 +204,11 @@
     }
     const slots = D.skillSlots(save), sk = $('prepSkills'); sk.textContent = '';
     $('prepSlots').textContent = `${save.loadout.slice(0, slots).filter(Boolean).length}/${slots} emplacements${slots < 3 ? ' · 3e au niveau 5' : slots < 4 ? ' · 4e au niveau 20' : ''}`;
-    for (const s of D.SKILLS.filter(s => save.skills.includes(s.id))) {
-      const idx = save.loadout.indexOf(s.id), b = el('button', 'chip' + (idx >= 0 ? ' on' : ''));
+    // 4.9 : écran plus court — seulement les compétences équipées ; la liste complète s'ouvre avec MODIFIER (rien n'est retiré du jeu).
+    const owned = D.SKILLS.filter(s => save.skills.includes(s.id));
+    for (const s of owned) {
+      const idx = save.loadout.indexOf(s.id); if (!prepSkillsOpen && idx < 0) continue;
+      const b = el('button', 'chip' + (idx >= 0 ? ' on' : ''));
       b.append(E.iconEl(s.icon, 26, '#3ef2ff'), el('span', null, s.name));
       if (idx >= 0) b.append(el('span', 'key', s.passive ? 'AUTO' : `[${idx + 1}]`));
       b.onclick = () => {
@@ -214,6 +217,11 @@
         P.persist(); E.sfx('click'); RENDER.prep();
       };
       sk.append(b);
+    }
+    if (owned.length) {
+      const more = owned.length - save.loadout.slice(0, slots).filter(Boolean).length, t = el('button', 'chip chip-edit', prepSkillsOpen ? '✓ TERMINÉ' : more > 0 ? `✎ MODIFIER (${more} de plus)` : '✎ MODIFIER');
+      t.setAttribute('aria-expanded', String(prepSkillsOpen));
+      t.onclick = () => { prepSkillsOpen = !prepSkillsOpen; E.sfx('click'); RENDER.prep(); }; sk.append(t);
     }
     const ch = D.byId(D.CHARACTERS, save.char), wb = $('prepWeapons'); wb.textContent = '';
     $('prepWeaponBox').hidden = prepMode !== 'battle';
@@ -569,7 +577,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    $('fxSel').value = save.opts.fx; $('worldChk').checked = save.opts.worldVisible; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
+    renderUiOpts(); $('fxSel').value = save.opts.fx; $('worldChk').checked = save.opts.worldVisible; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
@@ -1171,6 +1179,11 @@
   $('fxSel').onchange = e => { save.opts.fx = e.target.value; E.opts.fx = e.target.value; P.persist(); E.sfx('click'); };
   $('softDarkChk').onchange = e => { save.opts.softDark = e.target.checked; E.opts.softDark = e.target.checked; P.persist(); };
   $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
+  // 4.9 : AFFICHAGE — taille et marges de l'interface de jeu, aperçu immédiat, enregistrées au relâchement.
+  const UI_OPTS = [['uiScale', v => v / 100, v => Math.round(v * 100), v => v + ' %'], ['uiX', v => +v, v => v, v => v + ' px'], ['uiY', v => +v, v => v, v => v + ' px']];
+  const renderUiOpts = () => { for (const [k, , show, label] of UI_OPTS) { $(k).value = show(save.opts[k]); $(k + 'Val').textContent = label(show(save.opts[k])); } };
+  for (const [k, read, , label] of UI_OPTS) { $(k).oninput = e => { save.opts[k] = read(e.target.value); $(k + 'Val').textContent = label(e.target.value); applyOpts(); }; $(k).onchange = () => P.persist(); }
+  $('uiReset').onclick = () => { Object.assign(save.opts, { uiScale: 1, uiX: 0, uiY: 0 }); renderUiOpts(); applyOpts(); P.persist(); E.sfx('click'); };
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
   $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };
 
@@ -1418,6 +1431,8 @@
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
     Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale, softDark: save.opts.softDark, fx: save.opts.fx });
     E.applyMusic();
+    const st = document.documentElement.style; // 4.9 : AFFICHAGE (HUD uniquement), appliqué tout de suite
+    st.setProperty('--ui-s', save.opts.uiScale); st.setProperty('--ui-x', save.opts.uiX + 'px'); st.setProperty('--ui-y', save.opts.uiY + 'px');
   }
   // Bonus de fin de vague. Coop : l'hôte tire les propositions une seule fois et les envoie à l'ami ; chacun choisit le sien
   // (appliqué à lui seul, une fois) ; la vague suivante démarre quand les deux ont choisi (ou si l'ami est parti / trop long).

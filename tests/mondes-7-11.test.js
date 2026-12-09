@@ -84,7 +84,7 @@ test('ennemis : chacun finit par toucher le joueur, au sol comme sur une platefo
       const plat = g.PL.plat, hold = { x: spot.x, alt: plat ? plat.alt : 0, onGround: true, plat };
       const e = g.Bt.spawnForTest(type, Math.min(m.width - 30, spot.x + 420));
       let hit = false;
-      run(g, 25, () => { if (g.PL.hp < 50) hit = true; Object.assign(g.PL, hold, { vx: 0, vy: 0, hp: 50, maxHp: 50, inv: hit ? 1e9 : g.PL.inv > 100 ? 0 : g.PL.inv, hurtT: 0 }); g.PL.fx = Status.create(); });
+      run(g, 25, () => { assert.ok(Number.isFinite(e.x) && Number.isFinite(e.alt), `${type} : position invalide (${e.state})`); if (g.PL.hp < 50) hit = true; Object.assign(g.PL, hold, { vx: 0, vy: 0, hp: 50, maxHp: 50, inv: hit ? 1e9 : g.PL.inv > 100 ? 0 : g.PL.inv, hurtT: 0 }); g.PL.fx = Status.create(); });
       assert.ok(hit, `${type} n’atteint pas (${Math.round(spot.x)},${Math.round(spot.alt)}) en ${VW}x${GY} : il est en ${Math.round(e.x)},${Math.round(e.alt)} ${e.state}`);
     }
   }
@@ -113,7 +113,7 @@ test('attaques des ennemis : toujours annoncées avant de frapper', () => {
     return out;
   };
   const state = (type, st, min) => { const o = watch(type, 10, (g, e, o) => { if (e.state === st) o.t = Math.max(o.t || 0, e.stT); }); assert.ok(o.t >= min - DT - 1e-9, `${type} : ${st} ${o.t}`); };
-  state('diablotin', 'aim', 0.6); state('garde', 'wind', 0.7); state('requin', 'wind', 0.6); state('baudroie', 'aim', 0.9); state('sylvain', 'crouch', 0.5);
+  state('diablotin', 'aim', 0.6); state('garde', 'wind', 0.7); state('requin', 'wind', 0.6); state('baudroie', 'aim', 0.9); state('sylvain', 'squat', 0.5);
   state('harpie', 'mark', 0.5); state('griffon', 'wind', 0.7); state('fragment', 'blink', 0.6); state('prisme', 'charge', 0.8);
   const hz = (type, test, msg) => { const o = watch(type, 10, (g, e, o) => { for (const h of g.B.hz) if (test(h)) o.ok = true; }); assert.ok(o.ok, type + ' : ' + msg); };
   hz('cracheur', h => h.k === 'zone' && h.tele >= 0.9, 'lave annoncée 0,9 s');

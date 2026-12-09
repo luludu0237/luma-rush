@@ -164,6 +164,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); cursor: pointer; font-weight: 800; font-size: 13px; }
 .chip.on { border-color: var(--theme); background: rgba(62, 242, 255, .12); box-shadow: 0 0 18px -6px var(--theme); }
+.chip.chip-edit { padding: 8px 14px; border-style: dashed; color: var(--theme); font-size: 12px; letter-spacing: .04em; } /* 4.9 : ouvrir / fermer la liste des compétences */
 .chip .key { font-size: 10px; color: var(--theme); }
 .chip small { color: var(--muted); font-weight: 600; font-size: 11px; }
 .ctrl-help { color: var(--muted); font-size: 13px; line-height: 2; margin-top: 14px; }
@@ -1012,3 +1013,14 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .skip-opt.on { border-color: #ffd34d; box-shadow: 0 0 0 2px rgba(255,211,77,.45); }
 .skip-opt.off, .skip-opt:disabled { opacity: .45; cursor: not-allowed; }
 #cfYes:disabled { opacity: .5; }
+
+/* 4.9 : réglages AFFICHAGE — taille et marges du HUD, toujours vers l'intérieur de l'écran (jamais hors champ). Le jeu (canvas, collisions) n'est pas touché. */
+:root { --ui-s: 1; --ui-x: 0px; --ui-y: 0px; }
+#hud .hud-l { transform: translate(var(--ui-x), var(--ui-y)) scale(var(--ui-s)); transform-origin: top left; }
+#hud .hud-r { transform: translate(calc(-1 * var(--ui-x)), var(--ui-y)) scale(var(--ui-s)); transform-origin: top right; }
+.ui-preview { position: relative; height: 92px; margin: 6px 0 10px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(62, 242, 255, .08), rgba(8, 3, 26, .6)); overflow: hidden; }
+.ui-preview span { position: absolute; top: calc(8px + var(--ui-y) * .4); display: grid; gap: 2px; padding: 4px 8px; border-radius: 8px; background: rgba(8, 3, 26, .8); font-size: 12px; transform: scale(var(--ui-s)); }
+.ui-preview .pv-l { left: calc(8px + var(--ui-x) * .4); transform-origin: top left; }
+.ui-preview .pv-r { right: calc(8px + var(--ui-x) * .4); transform-origin: top right; text-align: right; }
+.ui-preview i { font-style: normal; color: #ff5d8a; }
+.ui-preview .pv-pause { justify-self: end; width: 10px; height: 11px; border-left: 3px solid #fff; border-right: 3px solid #fff; }

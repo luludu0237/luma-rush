@@ -197,7 +197,22 @@
     return g.outline(C.ink);
   }
 
-  const api = { body, seated, portrait, colors: C, CAN, FLAVORS, RIG_POSES, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
+  // 4.9 : tenue aux couleurs d'un skin. Seules les couleurs des vêtements changent (veste, col, fermeture, pantalon, chaussures) :
+  // même silhouette, mêmes proportions, aucun membre ajouté. pal = { body, body2, glow } (palette du skin).
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), out = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const shade = (c, k) => out(hex(c).map(v => (k < 0 ? v * (1 + k) : v + (255 - v) * k)));
+  function outfit(grid, pal) {
+    const ok = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+    if (!pal || !ok(pal.body) || !ok(pal.body2)) return grid;
+    const glow = ok(pal.glow) ? pal.glow : pal.body;
+    const map = { [C.coat]: pal.body2, [C.coatD]: shade(pal.body2, -0.35), [C.coatL]: shade(pal.body2, 0.22), [C.neck]: shade(pal.body2, 0.1), [C.zip]: glow, [C.zipD]: shade(glow, -0.4),
+      [C.pant]: pal.body, [C.pantD]: shade(pal.body, -0.18), [C.pantL]: shade(pal.body, 0.35), [C.shoe]: shade(glow, 0.55), [C.shoeD]: shade(glow, -0.2) };
+    const g = P.make(grid.w, grid.h);
+    for (let i = 0; i < grid.d.length; i++) g.d[i] = map[grid.d[i]] || grid.d[i];
+    return g;
+  }
+
+  const api = { body, seated, outfit, portrait, colors: C, CAN, FLAVORS, RIG_POSES, BODY: ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'surprise'], FACES: ['neutre', 'surpris', 'determine', 'blase'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.LR = root.LR || {}).Hero = api;
 })(typeof window !== 'undefined' ? window : globalThis);

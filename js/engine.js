@@ -461,7 +461,8 @@
   // Luckenson (débloqué en finissant l'Aventure) : le dessin validé du héros et ses poses articulées.
   function drawHeroChar(g, x, y, pose, pal, a) {
     const st = pose.st, t = pose.t || 0, T = E.heroFrame(pose);
-    const img = LR.Pixel.image('heros:' + T.name, () => LR.Hero.body(T.name));
+    // 4.9 : le skin choisi habille Luckenson (couleurs de la tenue) ; sans skin, le dessin d'origine.
+    const img = pal.skinId && LR.Hero.outfit ? LR.Pixel.image(`heros:${T.name}:${pal.body}${pal.body2}${pal.glow}`, () => LR.Hero.outfit(LR.Hero.body(T.name), pal)) : LR.Pixel.image('heros:' + T.name, () => LR.Hero.body(T.name));
     g.save(); g.globalAlpha *= a; glowAt(g, pal.glow, x, y - 30, 40, 0.4);
     const f = pose.facing || 1;
     LR.Pixel.draw(g, img, x + f * T.dx, y + 3, 1.15, { flip: f < 0, rot: st === 'dead' ? -1.4 * Math.min(1, t * 3) * f : T.rot * f, sx: T.sx, sy: T.sy });

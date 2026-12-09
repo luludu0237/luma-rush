@@ -1,0 +1,29 @@
+// 4.9 : réglages AFFICHAGE (taille et marges du HUD) et écran de préparation plus court (compétences équipées + MODIFIER).
+'use strict';
+const test = require('node:test'), assert = require('node:assert');
+const { L, read } = require('./helpers.js');
+
+test('AFFICHAGE : valeurs par défaut, bornées à la lecture (jamais hors écran), gardées dans la sauvegarde', () => {
+  const s = L.freshSave(); assert.deepEqual([s.opts.uiScale, s.opts.uiX, s.opts.uiY], [1, 0, 0]);
+  const bad = L.freshSave(); Object.assign(bad.opts, { uiScale: 9, uiX: -50, uiY: 'abc' });
+  const c = L.sanitize(JSON.parse(JSON.stringify(bad))).opts; assert.deepEqual([c.uiScale, c.uiX, c.uiY], [1.2, 0, 0]);
+  const old = L.freshSave(); delete old.opts.uiScale; delete old.opts.uiX; delete old.opts.uiY; // sauvegarde d'avant la 4.9
+  const o = L.sanitize(JSON.parse(JSON.stringify(old))).opts; assert.deepEqual([o.uiScale, o.uiX, o.uiY], [1, 0, 0]);
+  const ok = L.freshSave(); Object.assign(ok.opts, { uiScale: 0.9, uiX: 24, uiY: 12 });
+  const k = L.sanitize(JSON.parse(JSON.stringify(ok))).opts; assert.deepEqual([k.uiScale, k.uiX, k.uiY], [0.9, 24, 12]);
+});
+
+test('AFFICHAGE : seul le HUD bouge, vers l’intérieur ; aperçu, réinitialisation ; le canvas du jeu n’est pas touché', () => {
+  const html = read('index.html'), css = read('css/style.css'), ui = read('js/ui.js');
+  for (const id of ['uiScale', 'uiX', 'uiY', 'uiPreview', 'uiReset']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /id="uiScale" min="80" max="120"/); assert.match(html, /id="uiX" min="0" max="40"/); assert.match(html, /id="uiY" min="0" max="40"/);
+  assert.match(css, /#hud \.hud-l \{ transform: translate\(var\(--ui-x\), var\(--ui-y\)\)/); assert.match(css, /#hud \.hud-r \{ transform: translate\(calc\(-1 \* var\(--ui-x\)\), var\(--ui-y\)\)/);
+  for (const line of css.split('\n').filter(l => l.includes('var(--ui-'))) assert.match(line, /^(#hud \.hud-[lr]|\.ui-preview)/, 'le jeu (canvas) ne dépend pas de ces réglages : ' + line);
+  assert.match(ui, /setProperty\('--ui-s', save\.opts\.uiScale\)/); assert.match(ui, /uiScale: 1, uiX: 0, uiY: 0 \}\); renderUiOpts\(\); applyOpts\(\); P\.persist\(\)/);
+});
+
+test('préparation : seulement les compétences équipées, MODIFIER ouvre toute la liste (rien n’est retiré)', () => {
+  const ui = read('js/ui.js');
+  assert.match(ui, /if \(!prepSkillsOpen && idx < 0\) continue;/); assert.match(ui, /prepSkillsOpen = !prepSkillsOpen/); assert.match(ui, /MODIFIER/);
+  assert.ok(read('index.html').includes('id="prepSkills"'), 'l’éditeur de compétences reste là');
+});

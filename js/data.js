@@ -267,6 +267,11 @@
     { id: 'retro', name: '8-bit', rarity: 'rare', price: null, req: { secret: 'word' }, secret: true, style: 'Héros 8-bit', pal: { body: '#9bbc0f', body2: '#306230', glow: '#8bac0f' } },
     // Stickman : silhouette en bâtons dessinée par le jeu. Cosmétique ; le décor et le style général ne changent pas.
     { id: 'stickman', name: 'Stickman', rarity: 'rare', price: 800, style: 'Combattant', stick: true, pal: { body: '#ffffff', body2: '#c9d2ff', glow: '#3ef2ff' } },
+    // 4.9 : tenues pensées pour Luckenson (veste = body2, pantalon = body, détails = glow) ; elles habillent aussi les autres personnages.
+    { id: 'immacule', name: 'Tenue immaculée', rarity: 'epic', price: 2500, style: 'Tenue de Luckenson', pal: { body: '#1b1b21', body2: '#f2efe6', glow: '#ffd34d' } },
+    { id: 'streetrouge', name: 'Streetwear rouge', rarity: 'rare', price: 1200, style: 'Tenue de Luckenson', pal: { body: '#e9e5da', body2: '#a3122a', glow: '#ff3e6c' } },
+    { id: 'camonuit', name: 'Camouflage nuit', rarity: 'rare', price: 1500, style: 'Tenue de Luckenson', pal: { body: '#4a5a3a', body2: '#1e2a1a', glow: '#9dff8a' } },
+    { id: 'createur', name: 'Tenue du créateur', rarity: 'legendary', price: 6000, style: 'Tenue de Luckenson', pal: { body: '#14102a', body2: '#3a1f8a', glow: '#3ef2ff' } },
     // Exclusifs aux boss (50 % de chance à chaque victoire).
     { id: 'chrome', name: 'Chrome Oméga', rarity: 'epic', boss: 'omega', style: 'Samouraï d’acier', pal: { body: '#e8eef8', body2: '#5a6a8a', glow: '#ff3e6c' } },
     { id: 'omegared', name: 'Œil Rouge', rarity: 'legendary', boss: 'omega', style: 'Chevalier maudit', pal: { body: '#ff5a6e', body2: '#3a0614', glow: '#ff2e4c' } },
@@ -1007,7 +1012,7 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', assisted: { bestWave: 0, games: 0 }, easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true, softDark: false, fx: 'full', worldVisible: true, tutoBattle: false },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, uiScale: 1, uiX: 0, uiY: 0, perf: false, assist: true, floatStick: true, softDark: false, fx: 'full', worldVisible: true, tutoBattle: false },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
@@ -1179,7 +1184,8 @@
     s.runControls = ['buttons', 'tap', 'zones', 'swipe'].includes(rc) ? rc : raw && raw.runTouch === 'zones' ? 'zones' : 'buttons';
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-    s.opts = { ...o, fx: ['full', 'reduced', 'min'].includes(o.fx) ? o.fx : 'full', softDark: o.softDark === true, worldVisible: o.worldVisible !== false, worldPending: o.worldPending === true, tutoBattle: o.tutoBattle === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    const bound = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : d); // 4.9 : AFFICHAGE borné, jamais hors écran
+    s.opts = { ...o, uiScale: bound(o.uiScale, 0.8, 1.2, 1), uiX: bound(o.uiX, 0, 40, 0), uiY: bound(o.uiY, 0, 40, 0), fx: ['full', 'reduced', 'min'].includes(o.fx) ? o.fx : 'full', softDark: o.softDark === true, worldVisible: o.worldVisible !== false, worldPending: o.worldPending === true, tutoBattle: o.tutoBattle === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

@@ -53,15 +53,16 @@
       api.physics(e, dt);
       if (e.leap) return;
       const P = api.player;
-      if (e.state === 'crouch') { if (e.stT > 0.5) { e.state = 'move'; e.pounceT = 2.6; api.leap(e, e.aimX, e.aimAlt, Math.max(e.alt, e.aimAlt) + 80); E.sfx('jump'); } return; }
+      // « squat » et non « crouch » : « crouch » appartient au saut vers une plateforme du moteur (perch), sans cible propre.
+      if (e.state === 'squat') { if (e.stT > 0.5) { e.state = 'move'; e.pounceT = 2.6; api.leap(e, e.aimX, e.aimAlt, Math.max(e.alt, e.aimAlt) + 80); E.sfx('jump'); } return; }
       if (api.perch(e, dt)) return;
       api.dropDown(e);
       const dx = gap(api, e);
       const ready = cool(e, 'pounceT', dt, 1.2); // le délai décompte toujours, même collé au joueur
-      if (ready && e.inside && api.onScreen(e.x) && Math.abs(dx) < 300) { e.state = 'crouch'; e.stT = 0; e.aimX = api.inArena(P.x, e.w); e.aimAlt = P.alt; e.facing = Math.sign(dx) || 1; E.sfx('growl'); return; }
+      if (ready && e.inside && api.onScreen(e.x) && Math.abs(dx) < 300) { e.state = 'squat'; e.stT = 0; e.aimX = api.inArena(P.x, e.w); e.aimAlt = P.alt; e.facing = Math.sign(dx) || 1; E.sfx('growl'); return; }
       api.walk(e, dt, 110);
     },
-    draw(g, e, clock) { art(e, 'sylvain', e.leap || e.state === 'crouch' ? 'leap' : walking(e) ? 'walk' + (Math.floor(e.t * 4) % 2) : 'walk0')(g, clock); },
+    draw(g, e, clock) { art(e, 'sylvain', e.leap || e.state === 'squat' ? 'leap' : walking(e) ? 'walk' + (Math.floor(e.t * 4) % 2) : 'walk0')(g, clock); },
   });
 
   // Spore errante : flotte au-dessus de toi et relâche un nuage de poison au sol (annoncé 0,7 s).

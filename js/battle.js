@@ -64,7 +64,7 @@
   Bt.addAlly = function (spec) {
     const mods = Object.assign({}, G.mods, spec.mods, { ch: D.byId(D.CHARACTERS, spec.char) || D.CHARACTERS[0] });
     const p = newPlayer(mods, PL.x + 60);
-    Object.assign(p, { ally: true, name: spec.name, char: mods.ch.id, mods, weapon: D.byId(D.WEAPONS, spec.weapon) || D.WEAPONS[0], pal: t => E.palette(mods.ch.id, null, t),
+    Object.assign(p, { ally: true, name: spec.name, char: mods.ch.id, skin: spec.skin || null, mods, weapon: D.byId(D.WEAPONS, spec.weapon) || D.WEAPONS[0], pal: t => E.palette(mods.ch.id, spec.skin || null, t), // 4.9 : skin de l'ami visible
       input: { left: false, right: false, down: false, attack: false, ax: 0, ay: 0 }, coins: 0, reviveT: 0, boost: D.newBoost(), wlv: Math.max(0, Math.min(3, Math.floor(+spec.wlv) || 0)) });
     const w2 = spec.weapon2 && spec.weapon2 !== p.weapon.id && D.byId(D.WEAPONS, spec.weapon2); // 2e arme de l'ami (niveau 40)
     p.weapons = [p.weapon, w2 || null]; p.wlvs = [p.wlv, Math.max(0, Math.min(3, Math.floor(+spec.wlv2) || 0))]; p.wIdx = 0;
@@ -1376,7 +1376,7 @@
   Bt.netState = () => {
     const out = JSON.stringify({ t: 'etat', wave: W.wave, phase: W.phase, score: W.score, coins: W.coins, kills: W.kills, wt: W.t,
       enemies: W.enemies, bullets: W.bullets, drops: W.drops, arcs: W.arcs, vortices: W.vortices || [], shield: W.shield, boss: W.boss && Object.assign({}, W.boss, { id: W.boss.def.id }),
-      hz: B.hz, players: PLS.map(p => Object.assign({}, p, { boost: p.boost || (p === PLS[0] ? G.boost : undefined), weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
+      hz: B.hz, players: PLS.map(p => Object.assign({}, p, { boost: p.boost || (p === PLS[0] ? G.boost : undefined), weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, skin: p.skin || (p === PLS[0] ? G.skin : null) || null, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
     return out;
   };
   // Côté ami : on remplace l'état par celui de l'hôte (positions lissées entre deux envois).
@@ -1400,7 +1400,7 @@
     PLS = snap.players.map((o, i) => { const old = PLS[i]; const p = Object.assign(old || {}, o, { tx: o.x, ta: o.alt, weapon: D.byId(D.WEAPONS, o.weaponId) || D.WEAPONS[0], fx: o.fx || Status.create() }); if (old && old.x != null) { p.x = old.x; p.alt = old.alt; } else { p.x = o.x; p.alt = o.alt; } return p; });
     PL = PLS[me]; W.weapon = PL.weapon; W.slash = PL.slashS || null; if (PL.boost) G.boost = Object.assign({}, D.newBoost(), PL.boost); // l'ami voit ses propres bonus
     PLS.forEach((p, i) => { if (p.dead && !wasDead[i] && LR.UI.coopDeath) LR.UI.coopDeath(p.name || 'Ton ami', i === me); }); // l'ami voit les morts comme l'hôte
-    for (const p of PLS) if (p !== PL) { p.ally = true; p.char = p.char || 'luma'; p.pal = t => E.palette(p.char, null, t); p.mods = { ch: D.byId(D.CHARACTERS, p.char) || D.CHARACTERS[0] }; p.slash = p.slashS || null; }
+    for (const p of PLS) if (p !== PL) { p.ally = true; p.char = p.char || 'luma'; p.pal = t => E.palette(p.char, p.skin || null, t); p.mods = { ch: D.byId(D.CHARACTERS, p.char) || D.CHARACTERS[0] }; p.slash = p.slashS || null; }
     for (const [n, a] of snap.fx || []) { if (n === 'banner') LR.UI.banner(...a); else E[n](...a); }
   };
   // L'ami, entre deux envois : rapprocher les positions, faire suivre la caméra, animer les effets.
@@ -1823,7 +1823,9 @@
   };
   Bt.heroGrip = heroGrip;
   function drawHero(g, pose, y, clock) {
-    const P = LR.Pixel, T = E.heroFrame(pose), img = P.image('heros:' + T.name, () => LR.Hero.body(T.name)); // mêmes poses que le personnage Luckenson
+    // mêmes poses que le personnage Luckenson ; 4.9 : avec le skin choisi pour Luckenson (dessin d'origine sinon)
+    const P = LR.Pixel, T = E.heroFrame(pose), pal = E.palette('luckenson', (save().skinByChar || {}).luckenson || 'default', clock);
+    const img = pal.skinId && LR.Hero.outfit ? P.image(`heros:${T.name}:${pal.body}${pal.body2}${pal.glow}`, () => LR.Hero.outfit(LR.Hero.body(T.name), pal)) : P.image('heros:' + T.name, () => LR.Hero.body(T.name));
     g.save(); g.globalAlpha *= pose.alpha == null ? 1 : pose.alpha;
     P.draw(g, img, PL.x + PL.facing * T.dx, y + 3, 1.15, { flip: PL.facing < 0, rot: (pose.st === 'dead' ? -1.4 * Math.min(1, (pose.t || 0) * 3) : T.rot) * PL.facing, sx: T.sx, sy: T.sy });
     g.restore();

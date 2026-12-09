@@ -15,14 +15,14 @@
   Co.profile = (save, D) => {
     const m = D ? D.mods(save, save.char, save.relics, save.weapon) : {};
     const w2 = D && D.weaponSlots(save) >= 2 && save.weapon2 && save.weapon2 !== save.weapon ? save.weapon2 : null; // 4.6 : 2e arme
-    return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, weapon: save.weapon, weapon2: w2, wlv2: w2 ? (save.wlv || {})[w2] || 0 : 0, rooky: D && D.rookyOn(save) ? { r: save.rooky.r || 0, d: save.rooky.d || 0 } : null,
+    return { name: String((save.profile && save.profile.name) || 'Coursier').slice(0, 16), char: save.char, skin: (save.skinByChar || {})[save.char] || null, weapon: save.weapon, weapon2: w2, wlv2: w2 ? (save.wlv || {})[w2] || 0 : 0, rooky: D && D.rookyOn(save) ? { r: save.rooky.r || 0, d: save.rooky.d || 0 } : null,
       relics: (save.relics || []).filter(Boolean).length, level: D ? D.levelInfo(save.xp).level : 1, wlv: (save.wlv || {})[save.weapon] || 0,
       stats: Object.fromEntries(Object.keys(Co.STATS).map(k => [k, m[k]]).filter(([, v]) => Number.isFinite(v))) };
   };
   // Profil reçu : on ne garde que des champs attendus, bornés (l'autre appareil n'est pas digne de confiance).
   Co.cleanProfile = p => ({
     name: String((p && p.name) || 'Coursier').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 16) || 'Coursier',
-    char: String((p && p.char) || 'luma').slice(0, 20), weapon: String((p && p.weapon) || 'blaster').slice(0, 20),
+    char: String((p && p.char) || 'luma').slice(0, 20), skin: p && typeof p.skin === 'string' ? p.skin.replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || null : null, weapon: String((p && p.weapon) || 'blaster').slice(0, 20),
     weapon2: p && typeof p.weapon2 === 'string' ? p.weapon2.slice(0, 20) : null, wlv2: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv2)) || 0)),
     rooky: p && p.rooky && typeof p.rooky === 'object' ? { r: Math.max(0, Math.min(4, Math.floor(+p.rooky.r) || 0)), d: Math.max(0, Math.min(4, Math.floor(+p.rooky.d) || 0)) } : null,
     relics: Math.max(0, Math.min(2, Math.floor(+(p && p.relics)) || 0)), wlv: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),

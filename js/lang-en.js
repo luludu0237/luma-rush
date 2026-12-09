@@ -494,6 +494,28 @@ ROI DES OMBRES|SHADOW KING
 Maître du manoir|Master of the manor
 Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.|He put out every light in the manor so he would no longer see what he had lost.
 LA TRAME DU VIDE|THE WEFT OF THE VOID
+Version 4.9 — Cinq nouveaux mondes|Version 4.9 — Five new worlds
+Mondes 7 à 11|Worlds 7 to 11
+Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, sa musique, trois ennemis à lui, deux mini-boss et un boss en trois phases.|Waves 61 to 150: the Blazing Inferno, the Abyss, the Cursed Forest, the Shattered Skies and the Forgotten Dimension. Each world has its own scenery, music, three enemies of its own, two mini-bosses and a three-phase boss.
+Cinq nouveaux boss|Five new bosses
+Le Seigneur des cendres (vague 70), le Léviathan (80), l’Arbre-mère corrompu (90), l’Archonte des cieux (95) et l’Oublié (125). La première victoire contre chacun donne un skin exclusif.|The Lord of Ashes (wave 70), the Leviathan (80), the Corrupted Mother Tree (90), the Sky Archon (95) and the Forgotten (125). Your first win against each one gives an exclusive skin.
+BATTLE : éclats ramassés tout seuls|BATTLE: shards collected automatically
+Les éclats des ennemis vaincus vont directement dans ton compteur, qui s’illumine : plus besoin de courir après les pièces. Les boss des vagues 110 à 150 donnent une prime en plus.|Shards from defeated enemies go straight to your counter, which lights up: no more chasing coins. Bosses on waves 110 to 150 give an extra bonus.
+Accélérer les vagues|Speed up waves
+En BATTLE, commence directement à une vague que tu as déjà atteinte, contre des éclats : le prix exact s’affiche avant de payer. Les atouts des vagues sautées sont choisis pour toi ; la partie compte dans un record à part.|In BATTLE, start straight at a wave you already reached, for shards: the exact price shows before you pay. Perks for skipped waves are picked for you; the game counts toward a separate record.
+Affichage|Display
+Taille de l’interface|Interface size
+Marge sur les côtés|Side margin
+Marge en haut|Top margin
+RÉINITIALISER L’AFFICHAGE|RESET DISPLAY
+Déplace le score, les cœurs, les éclats et la pause vers l’intérieur de l’écran (utile si un bord est caché). Le jeu lui-même ne change pas.|Moves the score, hearts, shards and pause inward (handy if an edge is hidden). The game itself doesn’t change.
+✓ TERMINÉ|✓ DONE
+✎ MODIFIER|✎ EDIT
+Tenue immaculée|Spotless outfit
+Streetwear rouge|Red streetwear
+Camouflage nuit|Night camo
+Tenue du créateur|Creator’s outfit
+Tenue de Luckenson|Luckenson’s outfit
 Diablotin de braise|Ember imp
 Plonge sur toi : sa trajectoire s’affiche avant|Dives at you: its path shows first
 Cracheur de magma|Magma spitter
@@ -2233,6 +2255,7 @@ MÉCANIQUE : Il utilise les mécaniques des boss vaincus, une après l’autre.|
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^✎ MODIFIER \((\d+) de plus\)$/, '✎ EDIT ($1 more)'],
   [/^Solde : ([\d\s]+) ◆\. Choisis ta vague de départ\. Les récompenses des vagues sautées ne sont pas données ; tes bonus sont choisis automatiquement \(CONSEILLÉ\)\. La partie est assistée : record à part, hors classements\.$/, 'Balance: $1 ◆. Pick your starting wave. Skipped waves give no rewards; your bonuses are picked automatically (RECOMMENDED). The game is assisted: separate record, not ranked.', [1]],
   [/^VAGUE (\d+)$/, 'WAVE $1'], [/^Atteins la vague (\d+) d’abord$/, 'Reach wave $1 first'], [/^Il manque ([\d\s]+) ◆$/, '$1 ◆ short', [1]],
   [/^PAYER ([\d\s]+) ◆ ET JOUER$/, 'PAY $1 ◆ AND PLAY', [1]], [/^départ vague (\d+)$/, 'start at wave $1'], [/^−([\d\s]+) ◆$/, '−$1 ◆', [1]],
