@@ -11,7 +11,8 @@ la branche 4.8 a 6 commits d'avance et peut être fusionnée en avance rapide.
   vague 50 est inchangée).
 - **Fichiers du jeu qui changent à la publication** (servis aux joueurs) : `index.html`, `gestion.html`, `sw.js`, `css/style.css`,
   `js/battle.js`, `js/bosses.js`, `js/coop.js`, `js/data.js`, `js/gestion.js`, `js/lang-en.js`, `js/online.js`, `js/session.js`,
-  `js/ui.js`, **nouveaux** `js/extreme-data.js`, `js/extreme.js`. Inchangés : `manifest.webmanifest`, `assets/`, `icons/`, autres `js/`.
+  `js/ui.js`, `js/worlds/manoir.js` (commentaire), **nouveaux** `js/extreme-data.js`, `js/extreme.js`, `js/worlds/faille-art.js`, `js/worlds/corrompu.js`,
+  `js/worlds/neant.js` (Lots 3 et 6 du 09/12, voir `PALIERS.md`, `MONDES-5-6.md`). Liste à jour : `publication/FICHIERS.md`. Inchangés : `manifest.webmanifest`, `assets/`, `icons/`, autres `js/`.
 - Hors jeu (aussi en ligne, car GitHub Pages sert tout le dépôt suivi ; rien de secret) : documents, `supabase/` (migrations,
   vérifications, retours arrière, tests), `tests/`, `tools/equilibrage.js`.
 - **Jamais publiés** (exclusions locales `.git/info/exclude`) : `.env*`, `supabase/comptes-de-test.sql`, `/backup/`, `/dist/`, `.claude/`.
