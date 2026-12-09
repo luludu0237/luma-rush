@@ -5,6 +5,24 @@ production se fait par toi, une par une, après ton accord explicite (checklist 
 État constaté en lecture seule : le site publié sert la **4.7** (`sw.js` → `luma-rush-4.7`) ; `main` local = `origin/main` (`3a4bcf3`) ;
 la branche 4.8 a 6 commits d'avance et peut être fusionnée en avance rapide.
 
+## 0. Audit 4.7 publiée → 4.8 locale (09/12/2026)
+- **Aucun fichier supprimé**, 49 fichiers modifiés ou ajoutés. Les éléments retirés de la 4.7 ont un équivalent en 4.8 (le tableau
+  du classement mondial est remplacé par l'écran podium + liste ; la vague 100 « le Néant, forme finale » devient le Roi du Néant, la
+  vague 50 est inchangée).
+- **Fichiers du jeu qui changent à la publication** (servis aux joueurs) : `index.html`, `gestion.html`, `sw.js`, `css/style.css`,
+  `js/battle.js`, `js/bosses.js`, `js/coop.js`, `js/data.js`, `js/gestion.js`, `js/lang-en.js`, `js/online.js`, `js/session.js`,
+  `js/ui.js`, **nouveaux** `js/extreme-data.js`, `js/extreme.js`. Inchangés : `manifest.webmanifest`, `assets/`, `icons/`, autres `js/`.
+- Hors jeu (aussi en ligne, car GitHub Pages sert tout le dépôt suivi ; rien de secret) : documents, `supabase/` (migrations,
+  vérifications, retours arrière, tests), `tests/`, `tools/equilibrage.js`.
+- **Jamais publiés** (exclusions locales `.git/info/exclude`) : `.env*`, `supabase/comptes-de-test.sql`, `/backup/`, `/dist/`, `.claude/`.
+- Contrôle des secrets sur tous les fichiers suivis : aucune clé secrète, aucun jeton, aucune clé privée (seule `js/config.js` contient
+  l'URL du projet et la clé **publishable**, publiques par nature).
+- **Comptes de test en production** : 9 comptes invités « Test … » créés le 26/11 apparaîtraient au classement mondial (visible par
+  défaut). Script prêt, non exécuté : `supabase/production/masquer-comptes-de-test.sql` (masque sans rien supprimer, réversible ;
+  testé en local : seuls les comptes de test d'avant le 1er décembre sont masqués).
+- **Prévu au plan 4.8 mais non développé** : Lot 3 (épreuves aux paliers 10 à 90) et Lot 6 (mondes Corrompu / Néant, nouveaux
+  ennemis). Ils changeraient le début de partie de tous les joueurs : décision de contenu à prendre avant de les construire.
+
 ## 1. Relecture des 4 migrations
 
 | Ordre | Fichier | Ajoute | Données touchées |
@@ -129,6 +147,7 @@ D'après la documentation Cloudflare Realtime TURN (relue le 07/12/2026) :
 - [ ] 6. Appliquer `20261130000000_signalements.sql`.
 - [ ] 7. Lancer `supabase/verifications/apres-4.8.sql` (lecture seule) : BILAN = true.
 - [ ] 8. Devenir propriétaire dans `gestion.html` (une ligne `insert into luma.owners`).
+- [ ] 8 bis. Masquer les comptes de test : `supabase/production/masquer-comptes-de-test.sql` (écriture, réversible).
 - [ ] 9. (Facultatif) Notifications Telegram : pg_net + 2 secrets Vault.
 - [ ] 10. Fusionner `maj-4.6-rooky` dans `main` en local (avance rapide) et poser le tag `sauvegarde-avant-publication-4.8`.
 - [ ] 11. **Push de `main` sur GitHub** = publication GitHub Pages.

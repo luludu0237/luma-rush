@@ -33,7 +33,11 @@ bilan() { P -tA -F'|' < "$1" | sed -n 's/^BILAN|.*|\([tf]\)$/\1/p'; }
 { sed '/^create role/d' "$DIR/tests/stub_supabase.sql"; cat "$M/20261126000000_classement_prive.sql"; } | P -o /dev/null
 P -o /dev/null -c "insert into auth.users select ('00000000-0000-0000-0002-' || lpad(i::text, 12, '0'))::uuid from generate_series(1, 30) i;
   insert into luma.players(user_id, name, avatar) select id, 'Prod' || right(id::text, 3), 'luma' from auth.users where id::text like '00000000-0000-0000-0002-%';
-  insert into luma.scores(user_id, mode, score, dist, wave, kills) select user_id, 'battle', 1000, 0, 12, 40 from luma.players;"
+  insert into luma.scores(user_id, mode, score, dist, wave, kills) select user_id, 'battle', 1000, 0, 12, 40 from luma.players;
+  alter table auth.users add column if not exists is_anonymous boolean not null default true, add column if not exists created_at timestamptz not null default now();
+  insert into auth.users(id, created_at) values ('00000000-0000-0000-0003-000000000001', '2026-11-26'), ('00000000-0000-0000-0003-000000000002', '2026-11-26'), ('00000000-0000-0000-0003-000000000003', '2026-12-05');
+  insert into luma.players(user_id, name, avatar) values ('00000000-0000-0000-0003-000000000001', 'Test Alice', 'luma'), ('00000000-0000-0000-0003-000000000002', 'Test Bob', 'kael'), ('00000000-0000-0000-0003-000000000003', 'Test Dan', 'nova');
+  insert into luma.scores(user_id, mode, score, dist, wave, kills) select user_id, 'battle', 900, 0, 9, 30 from luma.players where name like 'Test %';"
 V="$DIR/verifications"; R="$DIR/retour-arriere"; TMPD=$(mktemp -d)
 [ "$(bilan "$V/avant-4.8.sql")" = t ] || { echo "ECHEC : vérification préalable sur une base comme la prod"; P < "$V/avant-4.8.sql"; exit 1; }
 dump() { docker exec "$NAME" pg_dump -h 127.0.0.1 -U postgres -d repetition -s -n luma -n public | grep -Ev '^(--|\\(un)?restrict )' | sed '/^$/d'; } # \restrict : jeton aléatoire de pg_dump
@@ -43,6 +47,10 @@ cat "$M/20261201000000_classement_general.sql" "$M/20261201000200_battle_parties
 [ "$(bilan "$V/avant-4.8.sql")" = f ] || { echo "ECHEC : la vérification préalable ne voit pas les migrations déjà appliquées"; exit 1; }
 [ "$(bilan "$V/apres-4.8.sql")" = t ] || { echo "ECHEC : contrôle après migrations"; P < "$V/apres-4.8.sql"; exit 1; }
 [ "$(data)" = "$D0" ] || { echo "ECHEC : données modifiées par les migrations"; exit 1; }
+P -o /dev/null < "$DIR/production/masquer-comptes-de-test.sql"
+[ "$(P -tA -c "select string_agg(p.name, ',' order by p.name) from luma.world_opt o join luma.players p using (user_id) where o.hidden")" = "Test Alice,Test Bob" ] \
+  || { echo "ECHEC : masquage des comptes de test (seuls les comptes de test du 26/11 doivent être masqués)"; exit 1; }
+P -o /dev/null -c "delete from luma.world_opt"
 cat "$R/4-signalements.sql" "$R/3-salles-coop.sql" "$R/2-battle-parties-longues.sql" "$R/1-classement-general.sql" | P -o /dev/null 2>&1 | grep -v NOTICE || true
 [ "$(bilan "$V/avant-4.8.sql")" = t ] || { echo "ECHEC : retour arrière incomplet"; P < "$V/avant-4.8.sql"; exit 1; }
 [ "$(data)" = "$D0" ] || { echo "ECHEC : données modifiées par le retour arrière"; exit 1; }
