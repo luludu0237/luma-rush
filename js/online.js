@@ -17,6 +17,7 @@
     trop_de_demandes: 'Trop de demandes : patiente un moment.',
     score_refuse: 'Score refusé par le serveur.',
     session_perdue: 'Ta connexion au classement a expiré. Rejoins ton groupe avec son code.',
+    ancien_refus: 'L’ancien serveur refuse la connexion pour le moment. Rien n’est perdu : réessaie plus tard.',
     ancienne_session: 'Ton ancienne connexion n’est plus valable : rien ne peut être récupéré depuis cet appareil.',
     profil_manquant: 'Profil en ligne absent : il sera recréé à ta prochaine partie.',
   };
@@ -71,6 +72,8 @@
         if (!s) { if (cfg.noSignup) throw fail('session_perdue'); return keep(await call('/auth/v1/signup', {})); } // récupération : jamais de compte créé sur l'ancienne base
         try { return keep(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })); }
         catch (e) { // une panne réseau ne doit jamais faire perdre l'identité du joueur
+          // Récupération : seul un jeton déclaré mort (400) efface la session ; une clé refusée (401/403) la garde pour plus tard.
+          if (cfg.noSignup && (e.status === 401 || e.status === 403)) throw fail('ancien_refus');
           if (e.status === 400 || e.status === 401 || e.status === 403) { // refusé : nouvelle identité au prochain appel, jamais de boucle
             write(sessionKey, null); write(sessionKey + '@' + base, null);
             if (s.url !== base) write(sessionKey + '@' + s.url, s); // la session de l'autre base reste gardée pour un retour arrière

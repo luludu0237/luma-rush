@@ -1361,6 +1361,7 @@ Groupe quitté|Group left
 Ton ancienne connexion n’est plus valable : rien ne peut être récupéré depuis cet appareil.|Your old connection is no longer valid: nothing can be recovered from this device.
 Tes groupes d’amis étaient sur l’ancien serveur.|Your friend groups were on the old server.
 RÉCUPÉRER MES DONNÉES|RECOVER MY DATA
+L’ancien serveur refuse la connexion pour le moment. Rien n’est perdu : réessaie plus tard.|The old server is refusing the connection for now. Nothing is lost: try again later.
 Récupérer mes données|Recover my data
 Le classement en ligne a changé de serveur. Ta progression (personnages, éclats, succès, records) est sur cet appareil : elle ne change pas. Tu peux reprendre tes groupes d’amis et ton meilleur score depuis l’ancien serveur.|The online ranking moved to a new server. Your progress (characters, shards, achievements, records) is on this device: it does not change. You can bring back your friend groups and your best score from the old server.
 Lecture seule : rien n’est modifié sur l’ancien serveur, et seules tes propres données sont lues.|Read-only: nothing is changed on the old server, and only your own data is read.

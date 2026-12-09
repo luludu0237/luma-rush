@@ -16,12 +16,14 @@ const psql = (b, sql) => spawnSync('docker', ['exec', '-i', DB[b], 'psql', '-h',
 const db = (b, sql) => { const r = psql(b, sql); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
 const q = v => { if (v == null) return 'null'; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (typeof v === 'object') v = JSON.stringify(v); const t = '$x' + crypto.randomBytes(6).toString('hex') + '$'; return t + v + t; };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), claims = t => JSON.parse(Buffer.from(t.split('.')[1], 'base64url'));
-const log = { signupOld: 0, oldTokenToNew: 0 }; let oldDown = false;
+const log = { signupOld: 0, oldTokenToNew: 0 }; let oldDown = false, oldHang = false; const oldPaths = new Set();
 function api(req, res) {
   let raw = ''; req.on('data', d => { raw += d; }); req.on('end', () => {
     const reply = (status, data) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(data === undefined ? '' : JSON.stringify(data)); };
     const b = req.url.startsWith('/ancienne/') ? 'old' : 'new', p = req.url.replace(/^\/ancienne/, ''), body = JSON.parse(raw || '{}');
+    if (b === 'old') oldPaths.add(p.split('?')[0]);
     if (b === 'old' && oldDown) return reply(503, {});
+    if (b === 'old' && oldHang) { setTimeout(() => reply(503, {}), 15000); return; } // ancienne base qui ne répond plus (délai du jeu : 12 s)
     const session = id => reply(200, { access_token: `e30.${b64({ sub: id, base: b })}.x`, refresh_token: `ref:${b}:${id}`, expires_in: 3600 });
     if (p.startsWith('/auth/v1/signup')) { if (b === 'old') { log.signupOld++; return reply(403, {}); } const id = crypto.randomUUID(); db(b, `insert into auth.users values ('${id}')`); return session(id); }
     if (p.startsWith('/auth/v1/token')) { const [, rb, id] = String(body.refresh_token).split(':'); return rb === b ? session(id) : reply(400, {}); }
@@ -60,6 +62,26 @@ const text = "document.getElementById('onlineBox').innerText";
     server.overrides['js/config.js'] = `window.LR = window.LR || {}; LR.CONFIG = { supabaseUrl: '${origin}', supabaseKey: 'sb_publishable_testlocal0000', recoverFrom: { supabaseUrl: '${origin}/ancienne', supabaseKey: 'sb_publishable_testlocal0000' } };`;
     c = await launch(); // sans son (--mute-audio dans chrome.js)
     await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    // Étape 0 du protocole réel : la SONDE (lecture seule) sur la version publiée, avec la session 4.7 du joueur.
+    const cfg48 = server.overrides['js/config.js'];
+    server.overrides['js/config.js'] = `window.LR = window.LR || {}; LR.CONFIG = { supabaseUrl: '${origin}/ancienne', supabaseKey: 'sb_publishable_testlocal0000' };`;
+    await c.go(server.url); await sleep(500);
+    const probe = 'return await eval(' + JSON.stringify(fs.readFileSync(path.join(ROOT, 'publication/sonde-lecture-4.7.js'), 'utf8').replace("'https://whnqusvoeplokkhnrihn.supabase.co'", `'${origin}/ancienne'`)) + ');';
+    const plant = exp => c.run(`localStorage.setItem('luma-online-session', JSON.stringify({ url: '${origin}/ancienne', access_token: 'e30.${b64({ sub: ME, base: 'old' })}.x', refresh_token: 'ref:old:${ME}', expires_at: ${exp} })); return 1;`);
+    await plant(0); oldPaths.clear();
+    let r = await c.run(probe);
+    assert.ok(!r.ok && /rafraîchir/.test(r.message) && oldPaths.size === 0, 'session périmée : la sonde s’arrête sans aucun appel ni rafraîchissement');
+    await plant('Date.now() + 3600000');
+    const ls0 = await c.run('return JSON.stringify(Object.entries(localStorage).sort());');
+    r = await c.run(probe);
+    assert.ok(r.ok && r.groupes.length === 1 && r.groupes[0].nom === 'Les Rushers' && r.groupes[0]['mon RUN'] === 48000, JSON.stringify(r));
+    assert.ok(!/e30\.|ref:/.test(JSON.stringify(r)), 'aucun jeton dans le résultat de la sonde');
+    assert.equal(await c.run('return JSON.stringify(Object.entries(localStorage).sort());'), ls0, 'localStorage inchangé');
+    assert.deepEqual([...oldPaths].sort(), ['/rest/v1/rpc/lr_board', '/rest/v1/rpc/lr_my_groups'], 'sonde : lectures seulement, aucun rafraîchissement');
+    assert.equal(sum(), before, 'ancienne base inchangée par la sonde');
+    step('sonde de lecture : refuse une session périmée sans appel ; sinon « forme conforme », 1 groupe, aucun jeton affiché, localStorage et ancienne base inchangés');
+    await c.run("localStorage.clear(); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); return 1;"); // cache de l'ancienne configuration
+    server.overrides['js/config.js'] = cfg48;
     await c.go(server.url); await sleep(500);
     // Appareil d'un joueur 4.7 : sa progression et SA session de l'ancienne base (expirée : le jeu la rafraîchit, comme la 4.7).
     await c.run(`const s = LR.P.save; s.flags.pseudoChosen = true; s.flags.pseudoOk = true; s.stats.games = 3; s.profile.name = 'Testeur'; s.profile.avatar = 'kael'; s.coins = 4321; s.best = 77777; s.seenNews = LR.D.NEWS_ID; LR.P.persist();
@@ -72,7 +94,25 @@ const text = "document.getElementById('onlineBox').innerText";
     assert.equal(log.signupOld, 0);
     await c.shot(path.join(SHOTS, '1-entree.png'));
     step('groupes vides sur la nouvelle base : entrée discrète « Récupérer mes données »');
-    // Panne de l'ancienne base : message, le jeu reste utilisable.
+    // L'ancienne base ne répond plus : le joueur n'attend pas, il quitte l'écran et joue une partie normalement.
+    await c.until(click('RÉCUPÉRER MES DONNÉES'), 'ouvrir');
+    await c.until(`${text}.includes('Lecture seule')`, 'explication');
+    oldHang = true; await c.until(click('VOIR CE QUI EST RÉCUPÉRABLE'), 'lire (sans réponse)');
+    const t0 = Date.now();
+    await c.run("document.querySelector('#board [data-back]').click(); return 1;"); await sleep(300);
+    await c.run("document.getElementById('soloBtn').click(); return 1;");
+    await c.until("LR.UI.state() === 'play'", 'partie lancée pendant la récupération', 10000);
+    await sleep(Math.max(0, 13500 - (Date.now() - t0))); // la lecture de l'ancienne base a expiré pendant la partie
+    assert.ok(['play', 'dying', 'over'].includes(await c.run('return LR.UI.state();')), 'la partie a tourné jusqu’au bout (le joueur immobile finit par perdre)');
+    assert.deepEqual(c.errors, [], 'aucune erreur JavaScript pendant la partie');
+    await c.shot(path.join(SHOTS, '0-partie-pendant.png'));
+    oldHang = false;
+    step('ancienne base muette : partie BATTLE lancée et jouée pendant la lecture ; délai de 12 s écoulé sans gêner la partie (jouée jusqu’à la fin), 0 erreur');
+    await c.reload(); await sleep(600);
+    const save1 = JSON.parse(await c.run("return localStorage.getItem('luma-rush-v2');")); assert.ok(save1.coins >= JSON.parse(save0).coins, 'gains de la partie gardés');
+    await c.run("while (document.getElementById('reveal').classList.contains('on')) document.getElementById('rvOk').click(); document.getElementById('groupBoardBtn').click(); return 1;");
+    await c.until(`${text}.includes('RÉCUPÉRER MES DONNÉES')`, 'toujours proposé après l’échec', 10000);
+    // Panne franche (503) : message, le jeu reste utilisable.
     await c.until(click('RÉCUPÉRER MES DONNÉES'), 'ouvrir');
     await c.until(`${text}.includes('Lecture seule')`, 'explication');
     oldDown = true; await c.until(click('VOIR CE QUI EST RÉCUPÉRABLE'), 'lire');
@@ -103,12 +143,14 @@ const text = "document.getElementById('onlineBox').innerText";
     await c.run("document.getElementById('groupBoardBtn').click(); return 1;");
     await c.until(`${text}.includes('(unverified)')`, 'anglais : ancien score', 15000);
     step('anglais : « (unverified) »');
-    assert.equal(await c.run("return localStorage.getItem('luma-rush-v2');").then(v => JSON.parse(v).coins), JSON.parse(save0).coins);
+    assert.equal(await c.run("return localStorage.getItem('luma-rush-v2');").then(v => JSON.parse(v).coins), save1.coins, 'progression (dont les gains de la partie) intacte après la récupération');
     assert.equal(sum(), before, 'ancienne base inchangée');
+    assert.deepEqual([...oldPaths].sort(), ['/auth/v1/token', '/rest/v1/rpc/lr_board', '/rest/v1/rpc/lr_my_groups'], 'seuls appels reçus par l’ancienne base');
     assert.equal(log.signupOld, 0, 'aucun compte créé sur l’ancienne base'); assert.equal(log.oldTokenToNew, 0, 'aucun jeton ancien envoyé à la nouvelle');
-    assert.equal(db('new', "select count(*) from luma.scores"), '0', 'aucun score non vérifié parmi les scores validés');
+    // Le seul score validé est celui de la partie jouée pendant la panne (envoyé normalement) ; l'ancien (70 000, vague 23) reste à part.
+    assert.equal(db('new', "select count(*) || ':' || bool_and(not (score = 70000 and wave = 23)) from luma.scores"), '1:true', 'score de la partie validé, ancien score jamais mêlé');
     assert.deepEqual(c.errors, []);
-    step('progression locale intacte ; ancienne base identique ; aucun compte ni jeton croisé ; 0 erreur JavaScript');
+    step('score de la partie jouée pendant la panne validé par la nouvelle base ; progression locale intacte ; ancienne base identique ; aucun compte ni jeton croisé ; 0 erreur JavaScript');
     console.log('Écran de récupération (Chrome) : SUCCÈS — captures : ' + SHOTS);
   } finally {
     if (c) await c.close().catch(() => {}); if (server) server.close();

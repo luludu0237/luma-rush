@@ -103,4 +103,16 @@ echo "   OK : vidage refusé sans confirmation, base vidée avec, ré-import vé
 R=$(Q "$A" -A -F' | ' -t -f - < "$T/03-comparer.sql" | md5)
 [ "$R" = "$(cat "$OUT/export/comptes.txt" | md5)" ] || { echo "ECHEC : l'ancienne base a changé"; exit 1; }
 echo "8. OK : l'ancienne base est restée identique du début à la fin (empreintes des 12 tables)"
+echo "9. Récupération progressive : refus de l'ancienne base, application, relance, retour arrière (sans OUI : refus), réapplication"
+grep -q "REFUS : NOUVELLE_DB_URL désigne l'ANCIENNE" <<<"$(NOUVELLE_DB_URL='postgresql://postgres.whnqusvoeplokkhnrihn:x@aws-0-eu-west-1.pooler.supabase.com:5432/postgres' bash "$T/06-appliquer-recuperation.sh" 2>&1 || true)" || { echo "ECHEC : 06 sur l'ancienne"; exit 1; }
+grep -q "REFUS : NOUVELLE_DB_URL désigne l'ANCIENNE" <<<"$(NOUVELLE_DB_URL='postgresql://postgres.whnqusvoeplokkhnrihn:x@aws-0-eu-west-1.pooler.supabase.com:5432/postgres' bash "$T/07-retirer-recuperation.sh" OUI 2>&1 || true)" || { echo "ECHEC : 07 sur l'ancienne"; exit 1; }
+AV=$(Q "$B" -A -F' | ' -t -f - < "$T/03-comparer.sql" | md5)
+NOUVELLE_DB_URL=$(U "$B") bash "$T/06-appliquer-recuperation.sh" | tail -1 | grep -q 'RÉCUPÉRATION EN PLACE' || { echo "ECHEC : application"; exit 1; }
+NOUVELLE_DB_URL=$(U "$B") bash "$T/06-appliquer-recuperation.sh" | tail -1 | grep -q 'DÉJÀ EN PLACE' || { echo "ECHEC : relance"; exit 1; }
+[ "$(Q "$B" -A -F' | ' -t -f - < "$T/03-comparer.sql" | md5)" = "$AV" ] || { echo "ECHEC : données importées modifiées par la migration"; exit 1; }
+grep -q 'REFUS : confirmation manquante' <<<"$(NOUVELLE_DB_URL=$(U "$B") bash "$T/07-retirer-recuperation.sh" 2>&1 || true)" || { echo "ECHEC : retrait sans OUI"; exit 1; }
+NOUVELLE_DB_URL=$(U "$B") bash "$T/07-retirer-recuperation.sh" OUI | tail -1 | grep -q 'RÉCUPÉRATION RETIRÉE' || { echo "ECHEC : retrait"; exit 1; }
+[ "$(Q "$B" -A -F' | ' -t -f - < "$T/03-comparer.sql" | md5)" = "$AV" ] || { echo "ECHEC : données importées modifiées par le retour arrière"; exit 1; }
+NOUVELLE_DB_URL=$(U "$B") bash "$T/06-appliquer-recuperation.sh" | tail -1 | grep -q 'RÉCUPÉRATION EN PLACE' || { echo "ECHEC : réapplication"; exit 1; }
+echo "   OK : ancienne base refusée par 06 et 07 ; données importées identiques (empreintes) après application, relance, retour arrière et réapplication"
 echo "Transfert ancienne → nouvelle base : SUCCÈS (local)"
