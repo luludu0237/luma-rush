@@ -120,9 +120,10 @@
 
   // ───────────── Partie en cours ─────────────
   P.game = null;
-  P.startGame = function (mode, easy) {
+  P.startGame = function (mode, easy, assisted) {
     P.ensureTasks();
     P.game = { mode, easy: !!easy, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), stats: {}, seen: {}, t0: performance.now(), bosses: 0 };
+    if (assisted) P.game.assisted = true; // 4.9 : partie accélérée (vagues sautées)
   };
   const TOTALS = { jumps: 'jumps', near: 'near', kills: 'kills', elites: 'elites', skillsUsed: 'skillsUsed', bosses: 'bosses', wavesCleared: 'wavesCleared' };
   const TASK_STATS = ['dist', 'coins', 'kills', 'wavesCleared', 'skillsUsed', 'near', 'games', 'bosses'];
@@ -206,14 +207,14 @@
   P.checkpoint = function (data) {
     const g = P.game; if (!g || g.ended) return false;
     // seen est le même objet que celui de la partie : il est écrit en même temps que les totaux qu'il décrit.
-    const c = { v: 1, at: Date.now(), game: { id: g.id, easy: !!g.easy, stats: Object.assign({}, g.stats), seen: g.seen, elapsed: Math.round(performance.now() - g.t0) } };
+    const c = { v: 1, at: Date.now(), game: { id: g.id, easy: !!g.easy, assisted: !!g.assisted, stats: Object.assign({}, g.stats), seen: g.seen, elapsed: Math.round(performance.now() - g.t0) } };
     c[g.mode === 'run' ? 'run' : 'battle'] = data;
     save.resume = c;
     return P.persist();
   };
   const revive = c => {
     if (!c.game.seen || typeof c.game.seen !== 'object') c.game.seen = Object.assign({}, c.game.stats); // sauvegarde plus ancienne
-    P.game = { mode: c.run ? 'run' : 'battle', easy: !!c.game.easy, id: c.game.id, stats: Object.assign({}, c.game.stats), seen: c.game.seen, t0: performance.now() - (c.game.elapsed || 0), bosses: 0 };
+    P.game = { mode: c.run ? 'run' : 'battle', easy: !!c.game.easy, id: c.game.id, stats: Object.assign({}, c.game.stats), seen: c.game.seen, t0: performance.now() - (c.game.elapsed || 0), bosses: 0, assisted: !!c.game.assisted };
   };
   // La sauvegarde reste en place jusqu'à la fin de la partie : refermer le jeu ne fait jamais perdre la progression.
   P.resume = function () {
@@ -252,6 +253,9 @@
       out.record = sum.score > rec.best; rec.best = Math.max(rec.best, sum.score); rec.bestDist = Math.max(rec.bestDist, sum.dist);
       out.rank = D.submitScore(save, hard ? 'hard' : 'run', { score: sum.score, dist: sum.dist, char: save.char, date: D.dayKey(new Date()) });
       D.noteGame(save, hard ? 'hard' : 'run', sum, save.char, D.dayKey(new Date()));
+    } else if (g.assisted) { // partie accélérée : record assisté à part, jamais dans le record ni le classement BATTLE classiques
+      out.assisted = true; out.record = sum.wave > save.assisted.bestWave;
+      save.assisted.bestWave = Math.max(save.assisted.bestWave, sum.wave); save.assisted.games++;
     } else {
       out.record = sum.wave > save.bestWave; save.bestWave = Math.max(save.bestWave, sum.wave);
       out.rank = D.submitScore(save, 'battle', { wave: sum.wave, score: sum.score, kills: sum.kills, char: save.char, date: D.dayKey(new Date()) });

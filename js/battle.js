@@ -111,6 +111,21 @@
     const spot = levelFor(c.wave); setMap(spot.index, spot.level);
     E.setZone(Math.max(0, W.wave), true);
   };
+  // 4.9 : accélération — la partie commence à la vague dest. Les bonus des vagues sautées sont choisis automatiquement
+  // (le choix CONSEILLÉ, comme un joueur qui les aurait joués) ; aucune récompense de ces vagues n'est donnée.
+  Bt.skipTo = function (dest) {
+    dest = Math.max(2, Math.min(XD.FROM, Math.floor(dest) || 0));
+    for (let w = 1; w < dest; w++) {
+      W.wave = w;
+      const offered = Bt.offerBoosts(), ranked = LR.Build.recommend(Bt.buildState(), offered, W.log);
+      const id = (ranked[0] && ranked[0].id) || (offered[0] && offered[0].id);
+      if (id) applyBoostTo(PL, id);
+    }
+    PL.hp = PL.maxHp;
+    Object.assign(W, { wave: dest - 1, phase: 'intro', phaseT: 1.2, assisted: dest });
+    const spot = levelFor(dest); setMap(spot.index, spot.level);
+    E.setZone(Math.max(0, W.wave), true);
+  };
   // Niveau joué à une vague donnée : celui d'un monde enregistré, sinon l'arène d'origine.
   function levelFor(wave) {
     const world = LR.Worlds ? LR.Worlds.forWave(wave) : null;

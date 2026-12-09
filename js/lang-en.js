@@ -2,7 +2,14 @@
    PAIRS : « français|english », une paire par ligne. PATTERNS : textes avec des valeurs variables. */
 'use strict';
 (function (root) {
-const PAIRS = `Dernière grande mise à jour — Luma Rush|Latest big update — Luma Rush
+const PAIRS = `⏩ ACCÉLÉRER LES VAGUES|⏩ SPEED UP WAVES
+ACCÉLÉRER LES VAGUES|SPEED UP WAVES
+CHOISIS UNE VAGUE|PICK A WAVE
+Disponible|Available
+Accélération impossible : vague non atteinte ou éclats insuffisants|Can’t speed up: wave not reached yet or not enough shards
+Partie accélérée|Sped-up game
+record assisté, hors classement|assisted record, not ranked
+Dernière grande mise à jour — Luma Rush|Latest big update — Luma Rush
 Aussi dans Luma Rush|Also in Luma Rush
 Les 4 mondes refaits|The 4 worlds remade
 Forêt, Volcan, Banquise et Manoir gagnent des plans de décor animés : volcan en éruption, aurore boréale, galerie hantée…|Forest, Volcano, Ice Field and Manor gain animated scenery layers: erupting volcano, northern lights, haunted gallery…
@@ -2130,6 +2137,9 @@ MÉCANIQUE : Il utilise les mécaniques des boss vaincus, une après l’autre.|
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^Solde : ([\d\s]+) ◆\. Choisis ta vague de départ\. Les récompenses des vagues sautées ne sont pas données ; tes bonus sont choisis automatiquement \(CONSEILLÉ\)\. La partie est assistée : record à part, hors classements\.$/, 'Balance: $1 ◆. Pick your starting wave. Skipped waves give no rewards; your bonuses are picked automatically (RECOMMENDED). The game is assisted: separate record, not ranked.', [1]],
+  [/^VAGUE (\d+)$/, 'WAVE $1'], [/^Atteins la vague (\d+) d’abord$/, 'Reach wave $1 first'], [/^Il manque ([\d\s]+) ◆$/, '$1 ◆ short', [1]],
+  [/^PAYER ([\d\s]+) ◆ ET JOUER$/, 'PAY $1 ◆ AND PLAY', [1]], [/^départ vague (\d+)$/, 'start at wave $1'], [/^−([\d\s]+) ◆$/, '−$1 ◆', [1]],
   [/^Ancien record RUN : (.+) \(non vérifié\)$/, 'Old RUN record: $1 (unverified)', [1]], [/^Ancien record BATTLE : vague (\d+) \(non vérifié\)$/, 'Old BATTLE record: wave $1 (unverified)'],
   [/^Ancien : vague (\d+) \(non vérifié\)$/, 'Old: wave $1 (unverified)'], [/^Ancien : (.+) \(non vérifié\)$/, 'Old: $1 (unverified)', [1]],
   [/^(.+) restaure sa dernière sauvegarde$/, '$1 restores their last save', [1]],

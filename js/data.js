@@ -897,6 +897,11 @@
   // Progression dans chaque monde du BATTLE : vagues atteintes (sur 10) et boss battu.
   L.worldRecords = (save, worlds) => worlds.map(w => ({ id: w.id, name: w.name, from: w.from, to: w.to,
     reached: Math.max(0, Math.min(w.to - w.from + 1, save.bestWave - w.from + 1)), boss: !!(save.bosses[w.boss] && save.bosses[w.boss].kills > 0) }));
+  // 4.9 : accélérer les vagues (BATTLE solo). Une vague n'est proposée que si le joueur l'a déjà atteinte sans aide (bestWave) ;
+  // le prix est payé une fois, au lancement réel de la partie. La partie est « assistée » : record à part, hors classements.
+  L.WAVE_SKIP = { 20: 2000, 30: 5000, 40: 7500, 50: 10000, 60: 13000, 75: 20000, 100: 40000 };
+  L.skipOptions = save => Object.entries(L.WAVE_SKIP).map(([w, price]) => ({ wave: +w, price, locked: (save.bestWave || 0) < +w, afford: (save.coins || 0) >= price }));
+  L.skipPrice = (save, wave) => { const o = L.skipOptions(save).find(x => x.wave === wave); return o && !o.locked ? o.price : null; };
   L.BOSS_ENC_CAP = 20;
   L.BOSS_TROPHY = { 110: 2000, 120: 3000, 130: 4000, 140: 5000, 150: 15000 };
   L.milestone = (save, wave) => { const r = L.MILESTONES[wave], k = 'palier' + wave; if (!r || save.flags[k]) return null; save.flags[k] = true; return r; };
@@ -979,7 +984,7 @@
       chars: ['luma'], char: 'luma', skins: ['default'], skinByChar: {}, skills: ['shield'], loadout: ['shield', null, null],
       upgrades: {}, wlv: {}, adventure: { done: {} }, history: [], charBest: {}, weapons: ['blaster'], weapon: 'blaster', weapon2: null, rooky: { r: 0, d: 0, on: true }, items: [], relics: [null, null], themes: ['cyber'], theme: 'cyber',
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
-      saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
+      saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', assisted: { bestWave: 0, games: 0 }, easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
       opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, perf: false, assist: true, floatStick: true, softDark: false, fx: 'full', worldVisible: true, tutoBattle: false },
     };
@@ -1089,6 +1094,7 @@
     for (const k of ['coins', 'xp', 'best', 'bestDist', 'bestWave', 'completed']) s[k] = num(s[k]);
     s.levelClaimed = Math.max(1, num(s.levelClaimed));
     s.lives = Math.min(LIFE_PACK.max, num(s.lives));
+    { const a = isObj(s.assisted) ? s.assisted : {}; s.assisted = { bestWave: num(a.bestWave), games: num(a.games) }; } // 4.9 : records des parties accélérées, à part
     for (const k of ['easy', 'hard']) { const x = isObj(s[k]) ? s[k] : {}; s[k] = { best: num(x.best), bestDist: num(x.bestDist), board: (Array.isArray(x.board) ? x.board : []).filter(isObj).slice(0, 10) }; }
     s.nameChangedAt = num(s.nameChangedAt);
     s.saveId = typeof s.saveId === 'string' && /^[a-z0-9-]{8,48}$/.test(s.saveId) ? s.saveId : '';

@@ -1003,3 +1003,12 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .pill.gain { animation: coinGain 0.35s ease-out; }
 @keyframes coinGain { 0% { transform: scale(1.18); box-shadow: 0 0 10px rgba(255, 211, 77, 0.7); } 100% { transform: scale(1); box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .pill.gain { animation: none; } }
+
+/* 4.9 : ACCÉLÉRER LES VAGUES */
+.skip-way { border-color: #ffd34d; color: #ffd34d; }
+#cfExtra.skip-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; max-height: 46vh; overflow-y: auto; }
+.skip-opt { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(255,255,255,.05); color: inherit; font: inherit; cursor: pointer; }
+.skip-opt b { color: #ffd34d; } .skip-opt small { opacity: .75; font-size: 11px; }
+.skip-opt.on { border-color: #ffd34d; box-shadow: 0 0 0 2px rgba(255,211,77,.45); }
+.skip-opt.off, .skip-opt:disabled { opacity: .45; cursor: not-allowed; }
+#cfYes:disabled { opacity: .5; }

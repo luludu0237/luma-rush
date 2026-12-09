@@ -627,7 +627,7 @@
 
   // ───────────── Confirmation ─────────────
   function confirmBox(titleTxt, text, word, onYes) {
-    $('cfExtra').textContent = ''; $('cfExtra').hidden = true;
+    $('cfExtra').textContent = ''; $('cfExtra').hidden = true; $('cfExtra').className = ''; $('cfYes').textContent = 'CONFIRMER'; $('cfYes').disabled = false;
     $('cfTitle').textContent = titleTxt; $('cfText').textContent = text;
     const inp = $('cfInput'); inp.hidden = !word; inp.value = ''; inp.placeholder = word || '';
     overlay('confirm', true); if (word) setTimeout(() => inp.focus(), 50);
@@ -673,16 +673,20 @@
       confirmBox('Remplacer la partie sauvegardée ?', 'Une partie est en attente. Si tu en lances une nouvelle, ses gains sont comptés et elle ne pourra plus être reprise.', null, () => startGame(m, Object.assign({}, opts, { replace: true })));
       return;
     }
+    // 4.9 : accélération payée ici, au lancement réel (jamais si l'on annule avant), une seule fois.
+    const skip = m === 'battle' && opts && opts.skip ? opts.skip : 0, skipPrice = skip ? D.skipPrice(save, skip) : 0;
+    if (skip && (skipPrice == null || save.coins < skipPrice)) { UI.toast('Accélération impossible : vague non atteinte ou éclats insuffisants', '⛔'); return; }
     E.unlockAudio();
-    mode = m; lastOpts = opts || {};
+    mode = m; lastOpts = Object.assign({}, opts || {}); delete lastOpts.skip; // « Revanche » ne repaie jamais en silence
     const easy = m === 'run' && !!lastOpts.easy, hard = m === 'run' && !!lastOpts.hard, resume = lastOpts.resume || null;
     const again1 = easy ? { easy: true } : hard ? { hard: true } : {};
     const assist = easy && D.assistReady(save);
     delete lastOpts.replace;
     if (resume) lastOpts = again1; // « Revanche » relancera une partie neuve, jamais le même point de reprise
     else if (save.resume && !adv && !coopGame) settleSaved(); // une nouvelle partie remplace celle en attente, dont les gains sont comptés d'abord
-    G.begin(m); if (!resume && !adv && !coopGame) P.startGame(m, easy);
-    LR.Online.begin(easy || hard || resume || adv || coopGame ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
+    if (skip) { save.coins -= skipPrice; P.persist(); }
+    G.begin(m); if (!resume && !adv && !coopGame) P.startGame(m, easy, !!skip);
+    LR.Online.begin(easy || hard || resume || adv || coopGame || skip ? null : m); // seul le RUN normal rejoint le classement entre amis ; une partie reprise n'est pas classée
     resumed = !!resume;
     // 4.6 : boutons d'appoint de cette partie (2e arme au niveau 40, Vody pour Luckenson), avant la mise en page.
     const ranged = (D.byId(D.CHARACTERS, save.char) || {}).attack !== 'melee';
@@ -694,6 +698,7 @@
     Bt.partner = null; if (coopGame) coop.playing = true;
     $('advGoal').hidden = !adv; $('advGoal').textContent = '';
     if (resume) (m === 'run' ? Run : Bt).restore(resume);
+    if (skip) { Bt.skipTo(skip); UI.toast(`Partie accélérée : départ vague ${skip} · −${fmt(skipPrice)} ◆ · record assisté, hors classement`, '⏩'); }
     if (assist) { Run.get().power.shield = true; save.fail = null; P.persist(); UI.toast('Coup de pouce : bouclier offert', '🛡'); }
     E.clearFx(); clearBanner(); victory = false;
     state = 'play'; hintT = 3.5; show(null); $('hud').classList.add('on');
@@ -1132,6 +1137,22 @@
   if (pendingInvite) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* adresse non modifiable en fichier local */ } }
   function openInvite() { if (!pendingInvite || state !== 'menu') return; LR.Online.invite(pendingInvite); pendingInvite = null; groupBoard(true); }
   $('soloBtn').onclick = () => startGame('battle');
+  $('skipBtn').onclick = () => { E.sfx('click'); openSkip(); };
+  // 4.9 : ACCÉLÉRER LES VAGUES — choix de la vague, prix exact, solde ; rien n'est payé avant « C'EST PARTI ».
+  function openSkip() {
+    let pick = 0;
+    confirmBox('ACCÉLÉRER LES VAGUES', `Solde : ${fmt(save.coins)} ◆. Choisis ta vague de départ. Les récompenses des vagues sautées ne sont pas données ; tes bonus sont choisis automatiquement (CONSEILLÉ). La partie est assistée : record à part, hors classements.`, null, () => startGame('battle', { skip: pick }));
+    const box = $('cfExtra'), yes = $('cfYes'); box.hidden = false; box.className = 'skip-list';
+    const label = () => { yes.textContent = pick ? `PAYER ${fmt(D.WAVE_SKIP[pick])} ◆ ET JOUER` : 'CHOISIS UNE VAGUE'; yes.disabled = !pick; };
+    for (const o of D.skipOptions(save)) {
+      const b = el('button', 'skip-opt' + (o.locked || !o.afford ? ' off' : ''));
+      b.append(el('b', null, `VAGUE ${o.wave}`), el('span', null, `${fmt(o.price)} ◆`), el('small', null, o.locked ? `Atteins la vague ${o.wave} d’abord` : !o.afford ? `Il manque ${fmt(o.price - save.coins)} ◆` : 'Disponible'));
+      b.disabled = o.locked || !o.afford;
+      b.onclick = () => { pick = o.wave; for (const x of box.children) x.classList.toggle('on', x === b); E.sfx('click'); label(); };
+      box.append(b);
+    }
+    label();
+  }
   $('friendsBtn').onclick = () => openCoop(); // « COOP » : le vrai salon de coopération (remplace « Défier mes amis »)
   $('groupBoardBtn').onclick = () => groupBoard(false);
   $('worldBtn').onclick = () => { boardView = 'world'; go('board'); };
