@@ -494,6 +494,15 @@ ROI DES OMBRES|SHADOW KING
 Maître du manoir|Master of the manor
 Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.|He put out every light in the manor so he would no longer see what he had lost.
 LA TRAME DU VIDE|THE WEFT OF THE VOID
+Vague en partie accélérée|Wave in sped-up game
+Parties RUN|RUN games
+Parties BATTLE|BATTLE games
+Vagues terminées|Waves cleared
+Élites éliminées|Elites defeated
+Distance totale|Total distance
+Compétences utilisées|Skills used
+Sauts|Jumps
+Secrets trouvés|Secrets found
 Version 4.9 — Cinq nouveaux mondes|Version 4.9 — Five new worlds
 Mondes 7 à 11|Worlds 7 to 11
 Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, sa musique, trois ennemis à lui, deux mini-boss et un boss en trois phases.|Waves 61 to 150: the Blazing Inferno, the Abyss, the Cursed Forest, the Shattered Skies and the Forgotten Dimension. Each world has its own scenery, music, three enemies of its own, two mini-bosses and a three-phase boss.
@@ -2255,6 +2264,7 @@ MÉCANIQUE : Il utilise les mécaniques des boss vaincus, une après l’autre.|
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^(\d+)\/(\d+) niveaux$/, '$1/$2 levels'],
   [/^✎ MODIFIER \((\d+) de plus\)$/, '✎ EDIT ($1 more)'],
   [/^Solde : ([\d\s]+) ◆\. Choisis ta vague de départ\. Les récompenses des vagues sautées ne sont pas données ; tes bonus sont choisis automatiquement \(CONSEILLÉ\)\. La partie est assistée : record à part, hors classements\.$/, 'Balance: $1 ◆. Pick your starting wave. Skipped waves give no rewards; your bonuses are picked automatically (RECOMMENDED). The game is assisted: separate record, not ranked.', [1]],
   [/^VAGUE (\d+)$/, 'WAVE $1'], [/^Atteins la vague (\d+) d’abord$/, 'Reach wave $1 first'], [/^Il manque ([\d\s]+) ◆$/, '$1 ◆ short', [1]],

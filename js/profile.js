@@ -42,9 +42,17 @@
     const grid = (host, rows) => { host.textContent = ''; for (const [k, v] of rows) { const d = el('div'); d.append(el('b', null, String(v)), el('span', null, k)); host.append(d); } };
     grid($('pfProgress'), [['Personnages', `${save.chars.length}/${D.CHARACTERS.length}`], ['Skins', `${save.skins.length}/${D.SKINS.length}`], ['Objets', `${save.items.length}/${D.ITEMS.length}`],
       ['Thèmes', `${save.themes.length}/${D.THEMES.length}`], ['Boss différents vaincus', `${D.BOSSES.filter(b => (save.bosses[b.id] || {}).kills).length}/${D.BOSSES.length}`], ['Succès', `${D.ACHIEVEMENTS.filter(a => save.ach[a.id]).length}/${D.ACHIEVEMENTS.length}`]]);
-    grid($('pfRecords'), [['Meilleur score Run', fmt(save.best)], ['Meilleure distance', fmt(save.bestDist) + ' m'], ['Meilleure vague', save.bestWave]]);
+    // 4.9 : uniquement des compteurs réellement enregistrés par le jeu (rien d'estimé, rien compté deux fois).
+    const rec = [['Meilleur score Run', fmt(save.best)], ['Meilleure distance', fmt(save.bestDist) + ' m'], ['Meilleure vague', save.bestWave]];
+    if (save.hard && save.hard.best) rec.push(['Record HARDCORE', fmt(save.hard.best)]);
+    if (save.assisted && save.assisted.bestWave) rec.push(['Vague en partie accélérée', save.assisted.bestWave]);
+    const av = LR.Aventure && LR.Aventure.ORDER, done = save.adventure && save.adventure.done ? av ? av.filter(id => save.adventure.done[id]).length : Object.keys(save.adventure.done).length : 0;
+    if (av && av.length) rec.push(['Aventure', `${done}/${av.length} niveaux`]);
+    grid($('pfRecords'), rec);
     const h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
-    grid($('pfStats'), [['Parties', s.games], ['Temps de jeu', `${h} h ${String(m).padStart(2, '0')}`], ['Ennemis éliminés', fmt(s.kills)], ['Boss vaincus', s.bosses], ['Éclats gagnés', fmt(s.coinsEarned)], ['Frôlements', fmt(s.near)]]);
+    grid($('pfStats'), [['Parties', s.games], ['Temps de jeu', `${h} h ${String(m).padStart(2, '0')}`], ['Ennemis éliminés', fmt(s.kills)], ['Boss vaincus', s.bosses], ['Éclats gagnés', fmt(s.coinsEarned)], ['Frôlements', fmt(s.near)],
+      ['Parties RUN', fmt(s.runs)], ['Parties BATTLE', fmt(s.battles)], ['Vagues terminées', fmt(s.wavesCleared)], ['Élites éliminées', fmt(s.elites)], ['Distance totale', fmt(Math.round(s.dist)) + ' m'],
+      ['Compétences utilisées', fmt(s.skillsUsed)], ['Sauts', fmt(s.jumps)], ['Secrets trouvés', fmt(s.secrets)]]);
     const last = D.ACHIEVEMENTS.filter(a => save.ach[a.id]).sort((a, b) => save.ach[b.id] - save.ach[a.id]).slice(0, 4), host = $('pfAch'); host.textContent = '';
     for (const a of last) { const row = el('div', 'ach done'), m2 = el('div', 'medal'); m2.append(E.wingEl(1, 54)); const body = el('div'); body.append(el('b', null, a.name), el('small', null, a.desc)); row.append(m2, body, el('div', 'rw', '✓')); host.append(row); }
     if (!last.length) host.append(el('p', 'hint', 'Aucun succès pour l’instant.'));
