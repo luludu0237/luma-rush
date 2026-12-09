@@ -1321,6 +1321,7 @@
     $('btNext').onclick = () => { if (btI < BTUTO.length - 1) { btI++; btRender(); E.sfx('click'); } else close(); };
   }
   UI.battleTutorial = battleTutorial;
+  if (window.LR_ADMIN === true) UI.admin = { startGame, toMenu }; // version de test ADMIN seulement (tools/admin.js)
   $('btutoBtn').onclick = () => battleTutorial();
   $('newsBtn').onclick = () => { E.sfx('click'); showNews(() => { RENDER.hub(); show('hub'); }); };
   // ───────────── Premier lancement et retour après mise à jour ─────────────

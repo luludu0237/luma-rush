@@ -113,9 +113,10 @@
   };
   // 4.9 : accélération — la partie commence à la vague dest. Les bonus des vagues sautées sont choisis automatiquement
   // (le choix CONSEILLÉ, comme un joueur qui les aurait joués) ; aucune récompense de ces vagues n'est donnée.
-  Bt.skipTo = function (dest) {
-    dest = Math.max(2, Math.min(XD.FROM, Math.floor(dest) || 0));
-    for (let w = 1; w < dest; w++) {
+  // max : 100 pour le joueur ; la version de test ADMIN va jusqu'à 150 (après 100, les atouts des vagues sautées ne sont pas tirés).
+  Bt.skipTo = function (dest, max = XD.FROM) {
+    dest = Math.max(2, Math.min(max, Math.floor(dest) || 0));
+    for (let w = 1; w < Math.min(dest, XD.FROM + 1); w++) {
       W.wave = w;
       const offered = Bt.offerBoosts(), ranked = LR.Build.recommend(Bt.buildState(), offered, W.log);
       const id = (ranked[0] && ranked[0].id) || (offered[0] && offered[0].id);

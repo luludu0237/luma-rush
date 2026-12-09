@@ -25,7 +25,7 @@
     }).catch(() => { /* le jeu marche aussi sans */ });
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { watch }; return; }
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.LR_ADMIN !== true) { // ADMIN : jamais de service worker (ne doit pas toucher au jeu installé)
     const LR = root.LR;
     watch({ sw: navigator.serviceWorker, bar: LR.E.$('updateBar'), button: LR.E.$('updateBtn'), doc: document, flush: () => LR.P.persist(), reload: () => location.reload() });
   }

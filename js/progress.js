@@ -2,8 +2,10 @@
 'use strict';
 (function (LR) {
   const D = LR.D, P = (LR.P = {});
-  const KEY = 'luma-rush-v2', BACKUP = 'luma-rush-v2-backup', OLD = 'luma-rush-v1';
-  const BEFORE = 'luma-rush-v2-avant-' + D.VERSION, CORRUPT = 'luma-rush-v2-corrompu', OWNER = 'luma-rush-v2-onglet';
+  // 4.9 : la version de test ADMIN (générée par tools/admin.js, jamais publiée comme jeu) a ses propres clés : elle ne lit ni n'écrit la sauvegarde du joueur.
+  const NS = typeof window !== 'undefined' && window.LR_ADMIN === true ? 'luma-rush-admin' : 'luma-rush';
+  const KEY = NS + '-v2', BACKUP = NS + '-v2-backup', OLD = NS + '-v1';
+  const BEFORE = NS + '-v2-avant-' + D.VERSION, CORRUPT = NS + '-v2-corrompu', OWNER = NS + '-v2-onglet';
   P.warnings = [];
   const raw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* copie facultative */ } };
@@ -67,7 +69,7 @@
   };
   // Remplacement par une sauvegarde reçue. Rien n'est modifié sans copie de secours réussie ; le résultat est relu et
   // vérifié ; au moindre échec, la progression précédente est remise en place. Trois copies sont conservées.
-  const BACKUPS = ['luma-rush-v2-avant-import', 'luma-rush-v2-avant-import-2', 'luma-rush-v2-avant-import-3'];
+  const BACKUPS = [NS + '-v2-avant-import', NS + '-v2-avant-import-2', NS + '-v2-avant-import-3'];
   const put = data => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, data); };
   function swap(next, keepResume) {
     if (P.isStale()) return { ok: false, error: 'Le jeu est ouvert dans un autre onglet : ferme-le puis recommence.' };
