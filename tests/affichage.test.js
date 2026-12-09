@@ -18,8 +18,8 @@ test('AFFICHAGE : seul le HUD bouge, vers l’intérieur ; aperçu, réinitialis
   for (const id of ['uiScale', 'uiX', 'uiY', 'uiPreview', 'uiReset']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /id="uiScale" min="80" max="120"/); assert.match(html, /id="uiX" min="0" max="40"/); assert.match(html, /id="uiY" min="0" max="40"/);
   assert.match(css, /#hud \.hud-l \{ transform: translate\(var\(--ui-x\), var\(--ui-y\)\)/); assert.match(css, /#hud \.hud-r \{ transform: translate\(calc\(-1 \* var\(--ui-x\)\), var\(--ui-y\)\)/);
-  for (const line of css.split('\n').filter(l => l.includes('var(--ui-'))) assert.match(line, /^(#hud \.hud-[lr]|\.ui-preview)/, 'le jeu (canvas) ne dépend pas de ces réglages : ' + line);
-  assert.match(ui, /setProperty\('--ui-s', save\.opts\.uiScale\)/); assert.match(ui, /uiScale: 1, uiX: 0, uiY: 0 \}\); renderUiOpts\(\); applyOpts\(\); P\.persist\(\)/);
+  for (const line of css.split('\n').filter(l => l.includes('var(--ui-'))) assert.match(line.trim(), /^(#hud \.hud-[lr]|\.ui-preview|#bossBar|@media [^{]+\{ #bossBar)/, 'seuls le HUD et la barre de boss suivent ces réglages, jamais le jeu : ' + line);
+  assert.match(ui, /setProperty\('--ui-s', s\)/); assert.match(ui, /addEventListener\('resize', \(\) => applyUi\(\)\)/); assert.match(ui, /uiScale: 1, uiX: 0, uiY: 0 \}\); renderUiOpts\(\); applyOpts\(\); P\.persist\(\)/);
 });
 
 test('préparation : seulement les compétences équipées, MODIFIER ouvre toute la liste (rien n’est retiré)', () => {

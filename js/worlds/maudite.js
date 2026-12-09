@@ -29,7 +29,7 @@
 
   // Ronce vivante : rampe lentement ; elle s'enfonce, sa sortie est marquée sous tes pieds (0,8 s), puis des épines jaillissent (enraciné).
   W.enemy('ronce', {
-    def: { name: 'Ronce vivante', hp: 120, speed: 50, dmg: 1, cost: 3, from: 81, w: 38, h: 30, heavy: true, coins: 6, score: 400, desc: 'Des épines jaillissent sous tes pieds : la zone est marquée avant' },
+    def: { name: 'Ronce vivante', hp: 150, speed: 50, dmg: 1, cost: 3, from: 81, w: 38, h: 30, heavy: true, coins: 6, score: 400, desc: 'Des épines jaillissent sous tes pieds : la zone est marquée avant' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'burrow') {
@@ -48,7 +48,7 @@
 
   // Sylvain maudit : souche sur pattes ; il s'accroupit (0,5 s) puis bondit là où tu te tiens.
   W.enemy('sylvain', {
-    def: { name: 'Sylvain maudit', hp: 90, speed: 90, dmg: 1, cost: 2, from: 82, w: 32, h: 44, coins: 5, score: 360, desc: 'S’accroupit puis bondit sur toi : esquive au dernier moment' },
+    def: { name: 'Sylvain maudit', hp: 110, speed: 90, dmg: 1, cost: 2, from: 82, w: 32, h: 44, coins: 5, score: 360, desc: 'S’accroupit puis bondit sur toi : esquive au dernier moment' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.leap) return;
@@ -67,7 +67,7 @@
 
   // Spore errante : flotte au-dessus de toi et relâche un nuage de poison au sol (annoncé 0,7 s).
   W.enemy('spore', {
-    def: { name: 'Spore errante', hp: 46, speed: 120, dmg: 1, cost: 2, from: 81, w: 28, h: 28, fly: true, coins: 4, score: 300, desc: 'Relâche un nuage de poison au sol : ne reste pas dessous' },
+    def: { name: 'Spore errante', hp: 70, speed: 120, dmg: 1, cost: 2, from: 81, w: 28, h: 28, fly: true, coins: 4, score: 300, desc: 'Relâche un nuage de poison au sol : ne reste pas dessous' },
     ai(e, dt, api) {
       const P = api.player;
       if (e.state === 'drop') { if (e.stT > 1) { e.state = 'move'; e.dropT = 3.8; } return; }

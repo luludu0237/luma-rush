@@ -14,7 +14,7 @@
   // N'y mettre que ce qui est réellement livré : pas la coop EN LIGNE tant qu'elle n'est pas active en ligne.
   const NEWS_GROUPS = ['Version 4.9 — Cinq nouveaux mondes', 'Version 4.8 — Le Roi du Néant, le mode Extrême et le classement mondial', 'Version 4.7 — Dernières finitions', 'Version 4.6 — ROOKY et la Comète', 'Version 4.5 — Mise à jour sans réinstaller', 'Version 4.4 — Luckenson et les armes', 'Version 4.3 — Mondes et boss redessinés', 'Version 4.2 — Combats plus lisibles', 'Version 4.1 — Coop à deux', 'Version 4.0 — Quatre mondes et l’Aventure', 'Versions 3.4 à 3.6 — Le jeu s’enrichit', 'Versions 3.0 à 3.3'];
   const NEWS = [
-    { g: 0, icon: 'confins:diablotin:fly0', title: 'Mondes 7 à 11', text: 'Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, sa musique, trois ennemis à lui, deux mini-boss et un boss en trois phases.' },
+    { g: 0, icon: 'confins:diablotin:fly0', title: 'Mondes 7 à 11', text: 'Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, trois ennemis à lui, deux mini-boss et un boss en trois phases ; les quatre premiers ont leur musique, l’Oublié a la sienne pendant son combat.' },
     { g: 0, icon: 'rpg:57', title: 'Cinq nouveaux boss', text: 'Le Seigneur des cendres (vague 70), le Léviathan (80), l’Arbre-mère corrompu (90), l’Archonte des cieux (95) et l’Oublié (125). La première victoire contre chacun donne un skin exclusif.' },
     { g: 0, icon: 'rpg:46', title: 'BATTLE : éclats ramassés tout seuls', text: 'Les éclats des ennemis vaincus vont directement dans ton compteur, qui s’illumine : plus besoin de courir après les pièces. Les boss des vagues 110 à 150 donnent une prime en plus.' },
     { g: 0, icon: 'rpg:6', title: 'Accélérer les vagues', text: 'En BATTLE, commence directement à une vague que tu as déjà atteinte, contre des éclats : le prix exact s’affiche avant de payer. Les atouts des vagues sautées sont choisis pour toi ; la partie compte dans un record à part.' },
@@ -513,6 +513,7 @@
     { id: 'd_boss', stat: 'bosses', goals: [1, 2], reward: [150, 300], text: n => `Bats ${n} boss` },
   ];
   const topScore = s => Math.max(s.best, (s.hard || {}).best || 0), topDist = s => Math.max(s.bestDist, (s.hard || {}).bestDist || 0);
+  const CONFINS = ['seigneur', 'leviathan', 'arbremere', 'archonte', 'oublie']; // 4.9 : boss des mondes 7 à 11
   const ACHIEVEMENTS = [
     { id: 'first_boss', name: 'Premier sang de faille', desc: 'Battre son premier boss', test: s => s.stats.bosses >= 1, reward: { coins: 300, xp: 200 } },
     { id: 'score10k', name: 'Cinq chiffres', desc: 'Atteindre 10 000 points en Run', test: s => topScore(s) >= 10000, reward: { coins: 200 } },
@@ -544,9 +545,12 @@
     { id: 'room', name: 'La salle cachée', desc: 'Trouver la salle cachée', secret: true, test: s => !!s.flags.room, reward: { coins: 500 } },
     { id: 'neant', name: 'Face au Néant', desc: 'Vaincre le Néant', secret: true, test: s => (s.bosses.neant || {}).kills > 0, reward: { coins: 1000 } },
     { id: 'eclipse_ev', name: 'Éclipse dorée', desc: 'Vivre l’éclipse dorée en Run', secret: true, test: s => !!s.flags.eclipse, reward: { coins: 300 } },
+    // 4.9 : mondes 7 à 11.
+    { id: 'confins', name: 'Conquérant des confins', desc: 'Vaincre les boss des mondes 7 à 11 (Seigneur des cendres, Léviathan, Arbre-mère, Archonte, l’Oublié)', test: s => CONFINS.every(id => (s.bosses[id] || {}).kills > 0), reward: { coins: 3000, loot: 'legendary' } },
   ];
   // Chaque succès débloque un titre affichable sur le profil. Les succès déjà obtenus donnent le leur sans rien refaire.
   const TITLES = {
+    confins: 'Voyageur des confins',
     first_boss: 'Briseur de faille', score10k: 'Cinq Chiffres', score50k: 'Légende de la piste', dist5k: 'Marathonien néon', wave10: 'Dernier Debout', wave50: 'Éveillé', wave100: 'Cent vagues', waves20: 'Gladiateur',
     coins1k: 'Glaneur d’éclats', coins10k: 'Fortune Néon', chars3: 'Chef de bande', chars10: 'Grand Collectionneur', noshield: 'Sans Filet', boss_nohit: 'Intouchable',
     bosses10: 'Chasseur de failles', near50: 'Frôleur', kills500: 'Exterminateur', elites25: 'Tueur d’élites', level10: 'Vétéran de la faille', level25: 'Maître des failles',
@@ -1063,13 +1067,14 @@
 
   // ───────────── Succès : catégorie, niveau (bronze, argent, or) et progression ─────────────
   const ACH_PROGRESS = {
+    confins: [s => CONFINS.filter(id => (s.bosses[id] || {}).kills > 0).length, 5],
     first_boss: [s => s.stats.bosses, 1], score10k: [s => topScore(s), 10000], score50k: [s => topScore(s), 50000], dist5k: [s => topDist(s), 5000], wave10: [s => s.bestWave, 10], wave50: [s => s.bestWave, 50], wave100: [s => s.bestWave, 100],
     waves20: [s => s.stats.wavesCleared, 20], coins1k: [s => s.stats.coinsEarned, 1000], coins10k: [s => s.stats.coinsEarned, 10000], chars3: [s => s.chars.length, 3], chars10: [s => s.chars.length, 10],
     bosses10: [s => s.stats.bosses, 10], near50: [s => s.stats.near, 50], kills500: [s => s.stats.kills, 500], elites25: [s => s.stats.elites, 25], level10: [s => levelInfo(s.xp).level, 10],
     level25: [s => levelInfo(s.xp).level, 25], games50: [s => s.stats.games, 50], items20: [s => s.items.length, 20], themes: [s => THEMES.filter(t => s.themes.includes(t.id)).length, THEMES.length],
   };
   L.ACH_CATEGORIES = [['run', 'Course'], ['battle', 'Combat'], ['collection', 'Collection'], ['progress', 'Progression'], ['secret', 'Secrets']];
-  const ACH_CAT = { score10k: 'run', score50k: 'run', dist5k: 'run', noshield: 'run', near50: 'run', wave10: 'battle', wave50: 'battle', wave100: 'battle', waves20: 'battle', kills500: 'battle', elites25: 'battle',
+  const ACH_CAT = { confins: 'battle', score10k: 'run', score50k: 'run', dist5k: 'run', noshield: 'run', near50: 'run', wave10: 'battle', wave50: 'battle', wave100: 'battle', waves20: 'battle', kills500: 'battle', elites25: 'battle',
     first_boss: 'battle', boss_nohit: 'battle', bosses10: 'battle', chars3: 'collection', chars10: 'collection', items20: 'collection', mythic: 'collection', themes: 'collection' };
   L.achInfo = (a, save) => {
     const r = a.reward, tier = r.loot === 'epic' || r.loot === 'legendary' || r.coins >= 800 ? 'gold' : r.loot || r.coins >= 400 ? 'silver' : 'bronze';

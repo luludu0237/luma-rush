@@ -30,7 +30,7 @@
 
   // Fragment dimensionnel : se découpe, sa destination (au-dessus de toi) est marquée 0,6 s, puis il retombe en éclat.
   W.enemy('fragment', {
-    def: { name: 'Fragment dimensionnel', hp: 70, speed: 140, dmg: 1, cost: 2, from: 101, w: 26, h: 32, fly: true, coins: 5, score: 380, desc: 'Se téléporte au-dessus de toi puis retombe : la destination est marquée' },
+    def: { name: 'Fragment dimensionnel', hp: 100, speed: 140, dmg: 1, cost: 2, from: 101, w: 26, h: 32, fly: true, coins: 5, score: 380, desc: 'Se téléporte au-dessus de toi puis retombe : la destination est marquée' },
     ai(e, dt, api) {
       const P = api.player;
       if (e.state === 'blink') {
@@ -54,7 +54,7 @@
 
   // Rôdeur du néant : ouvre un petit vortex qui t'attire pendant 1,8 s (sa gueule s'ouvre avant) ; éloigne-toi.
   W.enemy('rodeur', {
-    def: { name: 'Rôdeur du néant', hp: 170, speed: 70, dmg: 1, cost: 3, from: 101, w: 46, h: 32, heavy: true, coins: 7, score: 460, desc: 'Ouvre un vortex qui t’attire : cours dans l’autre sens' },
+    def: { name: 'Rôdeur du néant', hp: 210, speed: 70, dmg: 1, cost: 3, from: 101, w: 46, h: 32, heavy: true, coins: 7, score: 460, desc: 'Ouvre un vortex qui t’attire : cours dans l’autre sens' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'pull') { if (e.stT > 2.2) { e.state = 'move'; e.pullT = 4.6; } return; }
@@ -70,7 +70,7 @@
 
   // Prisme oublié : tourne autour de toi, son œil rougit (0,8 s) puis il tire trois éclats en éventail.
   W.enemy('prisme', {
-    def: { name: 'Prisme oublié', hp: 64, speed: 120, dmg: 1, cost: 2, from: 101, w: 32, h: 32, fly: true, coins: 5, score: 380, desc: 'Son œil rougit puis il tire trois éclats : passe entre eux' },
+    def: { name: 'Prisme oublié', hp: 100, speed: 120, dmg: 1, cost: 2, from: 101, w: 32, h: 32, fly: true, coins: 5, score: 380, desc: 'Son œil rougit puis il tire trois éclats : passe entre eux' },
     ai(e, dt, api) {
       const P = api.player;
       if (e.state === 'charge') {
@@ -115,7 +115,7 @@
     id: 'oubliee', name: 'Dimension oubliée', from: 101, to: 150, bossWave: 125, level, bossLevel, boss: 'oublie',
     enemies: ['fragment', 'rodeur', 'prisme'], minis: { 113: 'grandfragment', 137: 'grandrodeur' },
     // « Nulle part » : musique composée pour Luma Rush (notes écrites ici, sons synthétisés : aucun droit tiers).
-    // Pendant le mode EXTRÊME, la musique de l'EXTRÊME (déjà dans le jeu) reste prioritaire.
+    // Jouée pendant le combat contre L'Oublié (vague 125) ; sur les autres vagues 101-150, la musique du mode EXTRÊME (4.8) reste.
     music: { bpm: 100, bass: [36, 39, 34, 37], ch: [[60, 63, 67], [63, 66, 70], [58, 62, 65], [61, 64, 68]], lead: 'square',
       tune: [72, 0, 0, 75, 0, 0, 79, 0, 78, 0, 0, 0, 75, 0, 72, 0, 70, 0, 0, 74, 0, 0, 77, 0, 75, 0, 0, 0, 70, 0, 0, 0,
         72, 0, 75, 0, 79, 0, 82, 0, 84, 0, 82, 0, 79, 0, 0, 0, 78, 0, 75, 0, 72, 0, 70, 0, 72, 0, 0, 0, 0, 0, 0, 0] },

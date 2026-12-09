@@ -37,7 +37,8 @@ t('avis : pseudo, version et appareil joints, message borné, aucun envoi automa
 t('succès : chacun a une catégorie, un niveau et une progression cohérente avec sa condition', () => {
   const cats = new Set(L.ACH_CATEGORIES.map(c => c[0])), fresh = L.freshSave();
   const rich = L.freshSave();
-  Object.assign(rich, { best: 1e6, bestDist: 1e5, bestWave: 150, xp: 1e8, chars: L.CHARACTERS.map(c => c.id), items: L.ITEMS.map(i => i.id), themes: L.THEMES.map(x => x.id) });
+  Object.assign(rich, { best: 1e6, bestDist: 1e5, bestWave: 150, xp: 1e8, chars: L.CHARACTERS.map(c => c.id), items: L.ITEMS.map(i => i.id), themes: L.THEMES.map(x => x.id),
+    bosses: Object.fromEntries(L.BOSSES.map(b => [b.id, { kills: 1, seen: 1 }])) }); // 4.9 : succès « boss des mondes 7 à 11 »
   for (const k in rich.stats) rich.stats[k] = 1e6;
   for (const a of L.ACHIEVEMENTS) {
     const low = L.achInfo(a, fresh), high = L.achInfo(a, rich);

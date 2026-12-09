@@ -9,8 +9,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Sert un dossier interchangeable à la même adresse, avec le même cache de 10 minutes que GitHub Pages.
 function serve(initial) {
   // overrides : fichiers remplacés à la volée (par exemple la configuration d'un serveur de test).
-  // LR_OFFLINE=1 : configuration vide par défaut — aucun appel possible vers une vraie base (les tests qui fournissent leur propre serveur local la remplacent).
-  const state = { root: initial, offline: false, overrides: process.env.LR_OFFLINE ? { 'js/config.js': 'window.LR = window.LR || {}; LR.CONFIG = { supabaseUrl: "", supabaseKey: "" };' } : {} };
+  // Configuration vide TOUJOURS par défaut : un test ne peut jamais joindre une vraie base (production ancienne ou nouvelle).
+  // Les tests qui ont besoin d'un serveur la remplacent par leur faux serveur local (overrides['js/config.js']).
+  const state = { root: initial, offline: false, overrides: { 'js/config.js': 'window.LR = window.LR || {}; LR.CONFIG = { supabaseUrl: "", supabaseKey: "" };' } };
   const server = http.createServer((req, res) => {
     if (state.offline) { req.socket.destroy(); return; }
     if (state.api && req.method === 'POST') { state.api(req, res); return; }

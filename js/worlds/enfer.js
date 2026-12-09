@@ -53,7 +53,7 @@
 
   // Cracheur de magma : sa gorge s'illumine, puis une bombe de lave tombe là où tu étais (zone rouge annoncée 0,9 s).
   W.enemy('cracheur', {
-    def: { name: 'Cracheur de magma', hp: 140, speed: 58, dmg: 1, cost: 3, from: 62, w: 44, h: 30, heavy: true, coins: 6, score: 400, desc: 'Fait pleuvoir de la lave là où tu te tiens : bouge' },
+    def: { name: 'Cracheur de magma', hp: 110, speed: 58, dmg: 1, cost: 3, from: 62, w: 44, h: 30, heavy: true, coins: 6, score: 400, desc: 'Fait pleuvoir de la lave là où tu te tiens : bouge' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'spit') {
@@ -72,7 +72,7 @@
 
   // Garde de la forteresse : solide, il lève son bouclier (0,7 s) puis donne un coup de bouclier qui repousse. Saute ou recule.
   W.enemy('garde', {
-    def: { name: 'Garde de la forteresse', hp: 170, speed: 62, dmg: 1, cost: 3, from: 63, w: 36, h: 46, heavy: true, coins: 7, score: 440, desc: 'Lève son bouclier puis frappe : saute ou recule' },
+    def: { name: 'Garde de la forteresse', hp: 150, speed: 62, dmg: 1, cost: 3, from: 63, w: 36, h: 46, heavy: true, coins: 7, score: 440, desc: 'Lève son bouclier puis frappe : saute ou recule' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'wind') { if (e.stT > 0.7) { e.state = 'bash'; e.stT = 0; E.sfx('dash'); } return; }

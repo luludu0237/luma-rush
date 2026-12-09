@@ -45,7 +45,7 @@ t('sauvegardes : choix du classement gardé, inscrit par défaut, ancienne sauve
 });
 
 t('NOUVEAUTÉS 4.8 : Roi du Néant, mode Extrême, atouts et classement mondial, version et cache changés, la coop en ligne toujours pas annoncée', () => {
-  assert.ok(['4.8.0', '4.9.0'].includes(L.VERSION)); assert.ok(L.NEWS_ID.startsWith('4.')); // 4.9 : nouvelle version locale
+  assert.equal(L.VERSION, '4.9.0'); assert.equal(L.NEWS_ID, '4.9-confins'); assert.match(L.NEWS_GROUPS[0], /^Version 4\.9 — /); // 4.9 : version locale exacte
   const g48 = L.NEWS_GROUPS.findIndex(g => /^Version 4\.8 — .*classement mondial$/.test(g)); assert.ok(g48 >= 0); assert.match(L.NEWS_GROUPS[g48 + 1], /^Version 4\.7/);
   const g0 = L.NEWS.filter(n => n.g === g48).map(n => n.title + ' ' + n.text).join(' ');
   for (const w of [/CLASSEMENT MONDIAL/, /RUN/, /BATTLE/, /Réglages → Classement/, /vérifiés par le serveur/, /Roi du Néant/, /vagues 101 à 150/, /atouts/, /réanimation/i]) assert.match(g0, w);

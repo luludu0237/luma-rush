@@ -29,7 +29,7 @@
 
   // Méduse abyssale : dérive lentement vers toi ; ses filaments s'illuminent (0,8 s), puis une onde électrique tombe autour d'elle.
   W.enemy('meduse', {
-    def: { name: 'Méduse abyssale', hp: 70, speed: 70, dmg: 1, cost: 2, from: 71, w: 30, h: 40, fly: true, coins: 5, score: 340, desc: 'Ses filaments s’illuminent, puis une onde tombe sous elle : écarte-toi' },
+    def: { name: 'Méduse abyssale', hp: 90, speed: 70, dmg: 1, cost: 2, from: 71, w: 30, h: 40, fly: true, coins: 5, score: 340, desc: 'Ses filaments s’illuminent, puis une onde tombe sous elle : écarte-toi' },
     ai(e, dt, api) {
       const P = api.player;
       if (e.state === 'pulse') { if (e.stT > 1.1) { e.state = 'move'; e.pulseT = 4; } return; }
@@ -43,7 +43,7 @@
 
   // Requin des profondeurs : rapide, ses yeux rougissent (0,6 s) puis il charge au ras du sol. Saute par-dessus.
   W.enemy('requin', {
-    def: { name: 'Requin des profondeurs', hp: 120, speed: 110, dmg: 1, cost: 3, from: 72, w: 56, h: 28, heavy: true, coins: 6, score: 420, desc: 'Ses yeux rougissent, puis il charge au ras du sol : saute' },
+    def: { name: 'Requin des profondeurs', hp: 150, speed: 110, dmg: 1, cost: 3, from: 72, w: 56, h: 28, heavy: true, coins: 6, score: 420, desc: 'Ses yeux rougissent, puis il charge au ras du sol : saute' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'wind') { if (e.stT > 0.6) { e.state = 'dash'; e.stT = 0; E.sfx('dash'); } return; }
@@ -68,7 +68,7 @@
   // Baudroie : son leurre s'allume, la ligne de visée se fige, puis elle crache un trait d'encre (obscurité).
   const BOLT = { aim: 0.9, lock: 0.55, speed: 380 };
   W.enemy('baudroie', {
-    def: { name: 'Baudroie', hp: 64, speed: 70, dmg: 1, cost: 2, from: 71, w: 40, h: 36, coins: 5, score: 340, desc: 'Son leurre s’allume et vise : le tir part quand la ligne se fige' },
+    def: { name: 'Baudroie', hp: 80, speed: 70, dmg: 1, cost: 2, from: 71, w: 40, h: 36, coins: 5, score: 340, desc: 'Son leurre s’allume et vise : le tir part quand la ligne se fige' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.leap) return;

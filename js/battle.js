@@ -1007,7 +1007,8 @@
 
 
   Bt.spawnForTest = (type, x) => spawnEnemy(type, { x });
-  Bt.hurtForTest = (e, n) => hurtEnemy(e, n, 1); // scénarios de test : un coup porté à un ennemi
+  Bt.hurtForTest = (e, n) => hurtEnemy(e, n, 1);
+  Bt.drawTagForTest = (g, p) => drawTag(g, p); // scénarios de test : un coup porté à un ennemi
   // Ce que les ennemis des mondes (js/worlds/) et le metteur en scène de l'Aventure peuvent utiliser.
   const API = {
     get world() { return W; }, get player() { return PL; }, E, B, arena, inArena,
@@ -1125,6 +1126,7 @@
     if (extreme && LR.X) E.music.world = LR.X.EXTREME_SONG;
     if (ev && !ev.cine) { LR.UI.banner(ev.title, ev.sub, '#ff5df0'); E.sfx('alarm'); }
     if (extreme && world && world.bossWave === W.wave && D.byId(D.BOSSES, world.boss)) { // 4.9 : boss du monde 11 (vague 125), à la place de la règle du jour
+      if (world.music) E.music.world = world.music; // sa propre musique pendant le combat ; celle de l'EXTRÊME revient après la victoire
       W.phase = 'boss'; startBoss(D.byId(D.BOSSES, world.boss)); return;
     }
     if (xb) { // boss du mode EXTRÊME : nom, puis sa mécanique annoncée avant le combat
@@ -1614,7 +1616,7 @@
     }
     drawPartner(g, clock);
     // Coop : chaque joueur, son pseudo, et l'anneau de réanimation de celui qui est à terre.
-    for (const p of PLS) if (p !== PL && !p.away) as(p, () => { drawPlayer(g, clock); drawTag(g, p); });
+    for (const p of PLS) if (p !== PL && !p.away) { as(p, () => drawPlayer(g, clock)); drawTag(g, p); } // l'étiquette hors de as() : PL reste le joueur local
     drawPlayer(g, clock);
     if (PLS.length > 1) drawTag(g, PL);
     if (W.slash) {
@@ -1841,7 +1843,14 @@
   function drawTag(g, p) {
     const y = E.GY - p.alt;
     g.fillStyle = p.ally ? '#ffb13e' : '#4dffb8'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText(p.name || 'Toi', p.x, y - 66);
-    if (p.dead) { g.fillStyle = '#ff3e8a'; g.fillText('EN ATTENTE', p.x, y - 50); }
+    if (p.dead) { g.fillStyle = '#ff3e8a'; g.fillText('EN ATTENTE', p.x, y - 50); return; }
+    // 4.9 : vie du partenaire sous son pseudo ; rouge et clignotante quand il est en danger (30 % ou moins).
+    if (p !== PL && PLS.length > 1 && p.maxHp > 0) {
+      const k = clamp(p.hp / p.maxHp, 0, 1), low = k <= 0.3, w = 44, bx = p.x - w / 2, by = y - 60;
+      g.fillStyle = 'rgba(8, 3, 26, .8)'; g.fillRect(bx - 1, by - 1, w + 2, 6);
+      g.fillStyle = low ? (Math.floor(W.t * 6) % 2 ? '#ff3e6c' : '#ffb13e') : '#4dffb8'; g.fillRect(bx, by, w * k, 4);
+      if (low) { g.fillStyle = '#ff3e6c'; g.fillText('!', p.x + w / 2 + 8, by + 6); }
+    }
   }
   // Bulle de dialogue au-dessus du héros (Vody). Le texte du canvas est traduit automatiquement.
   function drawSay(g, x, y, text, col, a) {

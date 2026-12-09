@@ -71,7 +71,12 @@ test('vagues : ennemis propres à chaque monde, mini-boss, boss du monde ; Roi d
   const x = game(); toWave(x, 124); assert.equal(x.W.phase, 'cine'); assert.ok(x.W.cine.ev.boss.startsWith('x_'), 'vague 124 : boss EXTRÊME');
   const last = game(); toWave(last, 150); assert.ok(last.W.cine.ev.boss.startsWith('x_'), 'vague 150 : finale EXTRÊME inchangée');
   const r = game(); toWave(r, 127); assert.ok(r.W.ruleIds.length > 0 && r.W.queue.every(t => WORLDS[4].foes.includes(t)), 'vague impaire de l’EXTRÊME : règle + ennemis du monde 11');
-  assert.ok(L.enemyScale(95) >= L.enemyScale(65) && L.ENEMIES.griffon.hp > L.ENEMIES.garde.hp && L.ENEMIES.rodeur.hp >= L.ENEMIES.griffon.hp * 0.9, 'difficulté progressive');
+  // Le multiplicateur de vague est plafonné (12) dès la vague 46 : au-delà, la difficulté vient des PV de base de chaque monde et des boss.
+  assert.equal(L.enemyScale(46), 12); assert.equal(L.enemyScale(95), L.enemyScale(65));
+  const avg = ids => ids.reduce((a, t) => a + L.ENEMIES[t].hp, 0) / ids.length, steps = [avg(['ombre', 'marcheur', 'reflet']), ...WORLDS.map(w => avg(w.foes))];
+  assert.ok(steps.every((v, i) => i === 0 || v > steps[i - 1]), 'PV moyens croissants du monde 6 au monde 11 : ' + steps.map(Math.round));
+  const bosses = WORLDS.map(w => L.byId(L.BOSSES, w.boss)); assert.ok(bosses.every((b, i) => i === 0 || (b.hp > bosses[i - 1].hp && b.coins > bosses[i - 1].coins)), 'boss de plus en plus forts et mieux payés');
+  const g125 = game(); toWave(g125, 125); assert.strictEqual(g125.LR.E.music.world, g125.LR.Worlds.forWave(125).music, 'L’Oublié a sa musique pendant son combat');
 });
 
 test('ennemis : chacun finit par toucher le joueur, au sol comme sur une plateforme', () => {

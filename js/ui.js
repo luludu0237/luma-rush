@@ -1431,9 +1431,17 @@
     Object.assign(E.prefs, { sfx: save.sfx, music: save.music, sfxVol: save.opts.sfxVol, musicVol: save.opts.musicVol });
     Object.assign(E.opts, { quality: save.opts.quality, shake: save.opts.shake, vibrate: save.opts.vibrate, btnScale: save.opts.btnScale, softDark: save.opts.softDark, fx: save.opts.fx });
     E.applyMusic();
-    const st = document.documentElement.style; // 4.9 : AFFICHAGE (HUD uniquement), appliqué tout de suite
-    st.setProperty('--ui-s', save.opts.uiScale); st.setProperty('--ui-x', save.opts.uiX + 'px'); st.setProperty('--ui-y', save.opts.uiY + 'px');
+    applyUi();
   }
+  // 4.9 : AFFICHAGE (HUD uniquement), appliqué tout de suite et à chaque changement de taille d'écran. Sur un écran étroit,
+  // la taille effective est bornée pour que la gauche et la droite du HUD ne se chevauchent jamais (le réglage choisi est gardé).
+  function applyUi() {
+    const w = innerWidth, o = save.opts, st = document.documentElement.style;
+    // Écran étroit : la marge demandée est respectée en réduisant d'autant le HUD (le score et les éclats occupent presque toute la largeur).
+    const x = o.uiX, s = Math.min(o.uiScale, w < 600 ? 1 : w < 900 ? 1.1 : 1.2, w < 900 && x > 0 ? (w - 34 - 2 * x) / (w - 28) : 1.2); // 28 : bords du HUD ; 6 px d'écart en plus
+    st.setProperty('--ui-s', s); st.setProperty('--ui-x', x + 'px'); st.setProperty('--ui-y', o.uiY + 'px');
+  }
+  addEventListener('resize', () => applyUi());
   // Bonus de fin de vague. Coop : l'hôte tire les propositions une seule fois et les envoie à l'ami ; chacun choisit le sien
   // (appliqué à lui seul, une fois) ; la vague suivante démarre quand les deux ont choisi (ou si l'ami est parti / trop long).
   function showBoosts(offer) {

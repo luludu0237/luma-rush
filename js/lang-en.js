@@ -494,6 +494,9 @@ ROI DES OMBRES|SHADOW KING
 Maître du manoir|Master of the manor
 Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.|He put out every light in the manor so he would no longer see what he had lost.
 LA TRAME DU VIDE|THE WEFT OF THE VOID
+Conquérant des confins|Conqueror of the far reaches
+Vaincre les boss des mondes 7 à 11 (Seigneur des cendres, Léviathan, Arbre-mère, Archonte, l’Oublié)|Defeat the bosses of worlds 7 to 11 (Lord of Ashes, Leviathan, Mother Tree, Archon, the Forgotten)
+Voyageur des confins|Far-reaches traveler
 Vague en partie accélérée|Wave in sped-up game
 Parties RUN|RUN games
 Parties BATTLE|BATTLE games
@@ -505,7 +508,7 @@ Sauts|Jumps
 Secrets trouvés|Secrets found
 Version 4.9 — Cinq nouveaux mondes|Version 4.9 — Five new worlds
 Mondes 7 à 11|Worlds 7 to 11
-Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, sa musique, trois ennemis à lui, deux mini-boss et un boss en trois phases.|Waves 61 to 150: the Blazing Inferno, the Abyss, the Cursed Forest, the Shattered Skies and the Forgotten Dimension. Each world has its own scenery, music, three enemies of its own, two mini-bosses and a three-phase boss.
+Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, trois ennemis à lui, deux mini-boss et un boss en trois phases ; les quatre premiers ont leur musique, l’Oublié a la sienne pendant son combat.|Waves 61 to 150: the Blazing Inferno, the Abyss, the Cursed Forest, the Shattered Skies and the Forgotten Dimension. Each world has its own scenery, three enemies of its own, two mini-bosses and a three-phase boss; the first four have their own music, and the Forgotten has its own during its fight.
 Cinq nouveaux boss|Five new bosses
 Le Seigneur des cendres (vague 70), le Léviathan (80), l’Arbre-mère corrompu (90), l’Archonte des cieux (95) et l’Oublié (125). La première victoire contre chacun donne un skin exclusif.|The Lord of Ashes (wave 70), the Leviathan (80), the Corrupted Mother Tree (90), the Sky Archon (95) and the Forgotten (125). Your first win against each one gives an exclusive skin.
 BATTLE : éclats ramassés tout seuls|BATTLE: shards collected automatically

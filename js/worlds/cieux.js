@@ -30,7 +30,7 @@
 
   // Harpie des vents : passe en rase-mottes ; elle monte, marque sa ligne de vol (0,5 s), puis traverse l'écran à ta hauteur.
   W.enemy('harpie', {
-    def: { name: 'Harpie des vents', hp: 60, speed: 170, dmg: 1, cost: 2, from: 91, w: 36, h: 26, fly: true, coins: 5, score: 360, desc: 'Traverse l’écran à ta hauteur : sa ligne de vol est marquée' },
+    def: { name: 'Harpie des vents', hp: 80, speed: 170, dmg: 1, cost: 2, from: 91, w: 36, h: 26, fly: true, coins: 5, score: 360, desc: 'Traverse l’écran à ta hauteur : sa ligne de vol est marquée' },
     ai(e, dt, api) {
       const P = api.player;
       if (e.state === 'mark') { if (e.stT > 0.5) { e.state = 'sweep'; e.stT = 0; E.sfx('dash'); } return; }
@@ -53,7 +53,7 @@
 
   // Sentinelle céleste : immobile, elle appelle la foudre sur toi (colonne annoncée 0,9 s ; gel en phase de rage du monde).
   W.enemy('sentinelle', {
-    def: { name: 'Sentinelle céleste', hp: 110, speed: 40, dmg: 1, cost: 3, from: 92, w: 28, h: 46, fixed: true, coins: 6, score: 420, desc: 'Appelle la foudre sur toi : la colonne est annoncée' },
+    def: { name: 'Sentinelle céleste', hp: 120, speed: 40, dmg: 1, cost: 3, from: 92, w: 28, h: 46, fixed: true, coins: 6, score: 420, desc: 'Appelle la foudre sur toi : la colonne est annoncée' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'cast') { if (e.stT > 1) { e.state = 'move'; e.castT = 3.8; } return; }
@@ -67,7 +67,7 @@
 
   // Gardien ailé : griffon de pierre ; il se cabre (0,7 s) puis fonce, ailes déployées. Saute par-dessus.
   W.enemy('griffon', {
-    def: { name: 'Gardien ailé', hp: 180, speed: 80, dmg: 1, cost: 4, from: 93, w: 52, h: 36, heavy: true, coins: 8, score: 480, desc: 'Se cabre puis fonce : saute par-dessus' },
+    def: { name: 'Gardien ailé', hp: 190, speed: 80, dmg: 1, cost: 4, from: 93, w: 52, h: 36, heavy: true, coins: 8, score: 480, desc: 'Se cabre puis fonce : saute par-dessus' },
     ai(e, dt, api) {
       api.physics(e, dt);
       if (e.state === 'wind') { if (e.stT > 0.7) { e.state = 'dash'; e.stT = 0; E.sfx('dash'); } return; }

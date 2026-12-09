@@ -482,7 +482,7 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 .tc-slide::before { content: "▼"; }
 /* Portrait : la barre du boss et les notifications passent sous le score, les cœurs et les bonus. */
 @media (orientation: portrait) and (max-width: 700px) {
-  #bossBar { top: calc(max(12px, var(--safe-t)) + 124px); }
+  #bossBar { top: calc(max(12px, var(--safe-t)) + 124px * var(--ui-s, 1) + var(--ui-y, 0px)); } /* 4.9 : suit la taille et la marge du HUD */
   #toasts { top: calc(max(12px, var(--safe-t)) + 176px); }
   #banner { top: 33%; }
   .boss-name b { white-space: nowrap; } .boss-name small { display: none; }
@@ -1024,3 +1024,12 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .ui-preview .pv-r { right: calc(8px + var(--ui-x) * .4); transform-origin: top right; text-align: right; }
 .ui-preview i { font-style: normal; color: #ff5d8a; }
 .ui-preview .pv-pause { justify-self: end; width: 10px; height: 11px; border-left: 3px solid #fff; border-right: 3px solid #fff; }
+/* 4.9 : très petit paysage (≤ 640 px de large) : pas de place au centre pour la barre de boss entre un score à 6 chiffres et les éclats ;
+   elle passe à droite, sous les éclats et la pause, et suit les réglages AFFICHAGE. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 640px) {
+  #bossBar { left: auto; right: calc(max(14px, var(--safe-r)) + var(--ui-x, 0px)); margin: 0; top: calc(max(8px, var(--safe-t)) + 56px * var(--ui-s, 1) + var(--ui-y, 0px)); width: min(40vw, 220px); }
+}
+/* 4.9 : la barre de boss centrée rétrécit quand le HUD grandit ou se décale vers l'intérieur (réglage par défaut : 520 px, inchangé). */
+#bossBar { width: min(78vw, calc(520px - (var(--ui-s, 1) - 1) * 400px - 2 * var(--ui-x, 0px))); }
+@media (orientation: landscape) and (max-height: 560px) { #bossBar { width: min(34vw, calc(300px - (var(--ui-s, 1) - 1) * 300px - 2 * var(--ui-x, 0px))); } }
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 640px) { #bossBar { width: min(40vw, 220px); } }
