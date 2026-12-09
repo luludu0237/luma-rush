@@ -36,7 +36,13 @@
     // Bascule vers une nouvelle base (cfg.previousSupabaseUrl) : la session de l'ancienne adresse est reprise et rafraîchie sur la
     // nouvelle (comptes et jetons transférés, voir MIGRATION-SUPABASE.md) au lieu de créer un nouveau joueur.
     const prev = String(cfg.previousSupabaseUrl || '').replace(/\/+$/, '');
-    const session = () => { const s = read(sessionKey); return s && (s.url === base || (prev && prev !== base && s.url === prev)) && s.refresh_token ? s : null; };
+    // Retour arrière (configuration remise sur l'autre base) : la session gardée pour cette adresse (clé « …@adresse ») est reprise.
+    const session = () => {
+      const s = read(sessionKey);
+      if (s && (s.url === base || (prev && prev !== base && s.url === prev)) && s.refresh_token) return s;
+      const kept = read(sessionKey + '@' + base);
+      return kept && kept.url === base && kept.refresh_token ? kept : null; // toute autre session (autre projet) est ignorée, jamais envoyée
+    };
     async function call(path, body, token) {
       let res, data = null;
       const headers = { apikey: key, 'Content-Type': 'application/json' };
@@ -50,6 +56,9 @@
     }
     function keep(d) {
       if (!d || !d.access_token) throw fail('serveur');
+      const cur = read(sessionKey);
+      if (cur && cur.url && cur.url !== base) write(sessionKey + '@' + cur.url, cur); // identité de l'autre base gardée pour un retour arrière
+      write(sessionKey + '@' + base, null);
       write(sessionKey, { url: base, access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 });
       return d.access_token;
     }
@@ -61,7 +70,11 @@
         if (!s) return keep(await call('/auth/v1/signup', {}));
         try { return keep(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })); }
         catch (e) { // une panne réseau ne doit jamais faire perdre l'identité du joueur
-          if (e.status === 400 || e.status === 401 || e.status === 403) { write(sessionKey, null); throw fail('session_perdue'); }
+          if (e.status === 400 || e.status === 401 || e.status === 403) { // refusé : nouvelle identité au prochain appel, jamais de boucle
+            write(sessionKey, null); write(sessionKey + '@' + base, null);
+            if (s.url !== base) write(sessionKey + '@' + s.url, s); // la session de l'autre base reste gardée pour un retour arrière
+            throw fail('session_perdue');
+          }
           throw e;
         }
       })().finally(() => { pending = null; });

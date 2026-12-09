@@ -20,7 +20,7 @@ create table auth.sessions (id uuid primary key default gen_random_uuid(), user_
 create table auth.refresh_tokens (id bigserial primary key, token text unique, user_id uuid references auth.users(id) on delete cascade, session_id uuid references auth.sessions(id) on delete cascade, revoked boolean not null default false);"
 # Ancienne : prod imitée (toutes les migrations). Nouvelle : vierge comme zfhjrlhabdfbhwmaafjx, préparée plus bas par 00-preparer-nouvelle.sh.
 { cat "$DIR/tests/stub_supabase.sql"; echo "$AUTH"; cat "$M/20261126000000_classement_prive.sql" "$M/20261201000000_classement_general.sql" \
-    "$M/20261201000200_battle_parties_longues.sql" "$M/20261201000100_salles_coop.sql" "$M/20261130000000_signalements.sql"; } | Q "$A" -o /dev/null 2>/dev/null
+    "$M/20261201000200_battle_parties_longues.sql" "$M/20261201000100_salles_coop.sql" "$M/20261130000000_signalements.sql" "$M/20261209000000_avatar_luckenson.sql"; } | Q "$A" -o /dev/null 2>/dev/null
 { cat "$DIR/tests/stub_supabase.sql"; echo "$AUTH"; } | Q "$B" -o /dev/null 2>/dev/null
 # Données de l'ancienne base : 40 joueurs invités (sessions et jetons), 1 compte avec mot de passe (empreinte), groupes, scores,
 # tickets, classement mondial, propriétaire, signalements (notification déjà « demandée »), une salle coop.
@@ -60,7 +60,7 @@ echo "0. Garde-fous d'identité (Project Reference, sans connexion)"
   exit 0 ) || exit 1
 grep -q "REFUS : NOUVELLE_DB_URL désigne l'ANCIENNE" <<<"$(NOUVELLE_DB_URL='postgresql://postgres.whnqusvoeplokkhnrihn:x@aws-0-eu-west-1.pooler.supabase.com:5432/postgres' bash "$T/00-preparer-nouvelle.sh" 2>&1 || true)" || { echo "ECHEC : 00 sur l'ancienne non refusé"; exit 1; }
 echo "   OK : même hôte de pooler mais projets distingués ; l'ancienne refusée comme cible d'écriture ; projet inconnu refusé"
-echo "0 bis. Préparation de la nouvelle base vierge (5 migrations), puis relance idempotente"
+echo "0 bis. Préparation de la nouvelle base vierge (6 migrations), puis relance idempotente"
 NOUVELLE_DB_URL=$(U "$B") bash "$T/00-preparer-nouvelle.sh" | tail -1 | grep -q 'NOUVELLE BASE PRÊTE' || { echo "ECHEC : préparation"; exit 1; }
 NOUVELLE_DB_URL=$(U "$B") bash "$T/00-preparer-nouvelle.sh" | tail -1 | grep -q 'DÉJÀ PRÊTE' || { echo "ECHEC : relance de la préparation"; exit 1; }
 echo "   OK : BILAN true, relance sans effet"
