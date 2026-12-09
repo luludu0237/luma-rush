@@ -32,7 +32,7 @@
     const n = bannerQ.shift(); if (!n) return;
     $('bTitle').textContent = n.title; $('bSub').textContent = n.sub; b.style.setProperty('--c', n.color); b.classList.add('show'); bannerT = 2.1;
   }
-  let bossRef = null, gameNo = 0, rotateTipShown = false, resumed = false;
+  let bossRef = null, gameNo = 0, rotateTipShown = false, resumed = false, hudCoins = 0;
   UI.bossBar = function (b) {
     bossRef = b; $('bossBar').hidden = !b;
     if (b) { $('bossName').textContent = b.def.name; $('bossTitle').textContent = b.def.title; $('bossBar').style.setProperty('--bc', b.def.col); }
@@ -913,6 +913,7 @@
       const h = Bt.hud();
       syncFx(h.fx);
       setT('hScore', fmt(h.score)); setT('hMult', 'V' + h.wave); setT('hCoins', fmt(h.coins));
+      if (h.coins > hudCoins) { const pill = $('hCoins').parentNode; pill.classList.remove('gain'); void pill.offsetWidth; pill.classList.add('gain'); } hudCoins = h.coins; // gain discret : le compteur pulse
       if (lastOpts.coop) setT('hSub', `COOP · VAGUE ${h.wave}` + (coop.lobby && coop.lobby.peer ? ' · avec ' + coop.lobby.peer.name : ''));
       else if (lastOpts.adventure) setT('hSub', LR.Aventure.LEVELS[lastOpts.adventure].name.toUpperCase() + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : '')); // l'Aventure n'a pas de vagues
       else setT('hSub', (h.boss ? `BOSS · VAGUE ${h.wave}` : `VAGUE ${h.wave} · ${h.left} ennemi${h.left > 1 ? 's' : ''}`) + (h.streak >= 3 ? ` · SÉRIE x${h.streak}` : ''));

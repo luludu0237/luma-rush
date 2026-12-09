@@ -998,3 +998,8 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 @media (max-width: 640px), (max-height: 520px) { .equip-list { grid-template-columns: 1fr 1fr; } .boosts .atout { padding: 8px 6px; } .atout .why, .atout .was { display: none; } }
 #boost .boosts button.atout > small.now { display: block; } /* atouts : l'effet chiffré reste visible en portrait (comparaison) */
 .world-row em.legend { background: linear-gradient(90deg, #ffd34d, #ff9f1c); color: #2a1a00; font-style: normal; } /* badge LÉGENDE (vague 100 validée par le serveur) */
+
+/* 4.9 : BATTLE, collecte automatique — le compteur d'éclats pulse brièvement à chaque gain */
+.pill.gain { animation: coinGain 0.35s ease-out; }
+@keyframes coinGain { 0% { transform: scale(1.18); box-shadow: 0 0 10px rgba(255, 211, 77, 0.7); } 100% { transform: scale(1); box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .pill.gain { animation: none; } }

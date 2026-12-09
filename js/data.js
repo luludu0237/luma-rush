@@ -897,6 +897,8 @@
   // Progression dans chaque monde du BATTLE : vagues atteintes (sur 10) et boss battu.
   L.worldRecords = (save, worlds) => worlds.map(w => ({ id: w.id, name: w.name, from: w.from, to: w.to,
     reached: Math.max(0, Math.min(w.to - w.from + 1, save.bestWave - w.from + 1)), boss: !!(save.bosses[w.boss] && save.bosses[w.boss].kills > 0) }));
+  L.BOSS_ENC_CAP = 20;
+  L.BOSS_TROPHY = { 110: 2000, 120: 3000, 130: 4000, 140: 5000, 150: 15000 };
   L.milestone = (save, wave) => { const r = L.MILESTONES[wave], k = 'palier' + wave; if (!r || save.flags[k]) return null; save.flags[k] = true; return r; };
   // Vague terminée sans le moindre coup reçu.
   L.perfectBonus = wave => 10 + 2 * wave;
@@ -913,9 +915,11 @@
   // Difficulté progressive : les PV montent peu (plafond ×1,8) ; c'est surtout la cadence des attaques qui augmente (plafond ×1,6).
   L.bossScale = (encounter, level) => Math.min(1.8, 1 + 0.12 * encounter + 0.008 * level);
   L.bossAggression = (encounter, level) => Math.min(1.45, 1 + 0.07 * encounter + 0.005 * level);
-  L.bossReward = function (boss, save, encounter) {
-    const first = !((save.bosses[boss.id] || {}).kills > 0);
-    const bundle = { coins: Math.round(boss.coins * (1 + 0.15 * encounter)), loot: 'boss', bossSkin: boss.id, xp: 300 + 60 * encounter };
+  // wave (BATTLE seulement, 4.9) : le multiplicateur de rencontre est plafonné à x4 (20 boss) pour éviter l'inflation des vagues 101-150,
+  // et les boss des vagues 110, 120, 130, 140 et 150 versent une prime (à chaque victoire). Le RUN appelle sans wave : inchangé.
+  L.bossReward = function (boss, save, encounter, wave) {
+    const first = !((save.bosses[boss.id] || {}).kills > 0), enc = wave ? Math.min(encounter, L.BOSS_ENC_CAP) : encounter;
+    const bundle = { coins: Math.round(boss.coins * (1 + 0.15 * enc)) + ((wave && boss.wave === wave && L.BOSS_TROPHY[wave]) || 0), loot: 'boss', bossSkin: boss.id, xp: 300 + 60 * encounter };
     if (first && boss.first) Object.assign(bundle, boss.first);
     return bundle;
   };

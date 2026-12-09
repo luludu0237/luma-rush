@@ -828,8 +828,9 @@
     const GY = E.GY, cy = GY - e.alt - e.h / 2;
     if (LR.VFX) LR.VFX.defeat(e.x, cy, e.w * (e.sc || 1), e.elite ? GOLD : HZ); else E.emit(e.x, cy, 18, { c: e.elite ? GOLD : HZ, sp: 320, life: 0.6, size: 10, g: 500 });
     if (e.type === 'bomber') explode(e.x, e.alt + 15, 1);
+    // 4.9 : collecte automatique — la récompense va directement au compteur (plus de pièces au sol), un seul petit « +N ◆ ».
     const coins = Math.round((e.mcoins || e.def.coins) * (e.elite ? 4 : 1) * rand(0.8, 1.2));
-    for (let i = 0; i < Math.min(8, coins); i++) W.drops.push({ k: 'coin', v: Math.ceil(coins / Math.min(8, coins)), x: e.x + rand(-14, 14), alt: e.alt + e.h / 2, vx: rand(-120, 120), va: rand(200, 420), t: 0 });
+    if (coins > 0) { W.coins += coins; P.stat('coins', coins); E.sfx('coin', 2); if (e.mini || e.elite || coins >= 20) E.floatText(`+${coins} ◆`, e.x, cy - 30, GOLD, 14); }
     const r = Math.random();
     if (e.elite || e.mini) W.drops.push({ k: 'medkit', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     else if (r < 0.07 * ((W.rules || {}).drops || 1)) W.drops.push({ k: 'heart', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
@@ -991,6 +992,7 @@
 
 
   Bt.spawnForTest = (type, x) => spawnEnemy(type, { x });
+  Bt.hurtForTest = (e, n) => hurtEnemy(e, n, 1); // scénarios de test : un coup porté à un ennemi
   // Ce que les ennemis des mondes (js/worlds/) et le metteur en scène de l'Aventure peuvent utiliser.
   const API = {
     get world() { return W; }, get player() { return PL; }, E, B, arena, inArena,
@@ -1174,7 +1176,7 @@
     E.sfx('boom'); E.shake(16, 0.8); E.flash = 0.7;
     E.emit(b.x, E.GY - b.alt, 60, { c: b.def.col, sp: 600, life: 1.2, size: 14 });
     LR.UI.banner('VICTOIRE !', b.def.name + ' vaincu', '#4dffb8');
-    const bundle = D.bossReward(b.def, s, W.bossCount); // calculé avant le compteur : la récompense de premier kill en dépend
+    const bundle = D.bossReward(b.def, s, W.bossCount, W.wave); // calculé avant le compteur : la récompense de premier kill en dépend
     s.bosses[b.id].kills++;
     if (!W.bossHit) s.flags.bossNoHit = true;
     if (W.secret) { s.flags.room = true; s.stats.secrets++; }
@@ -1512,7 +1514,7 @@
       const d = W.drops[i]; d.t += dt;
       const taken = as(nearest(d.x, d.alt), () => {
       const dist = Math.hypot(PL.x - d.x, PL.alt + 22 - d.alt);
-      if (d.k === 'coin' && dist < magR && d.t > 0.3) { d.x += (PL.x - d.x) * Math.min(1, dt * 10); d.alt += (PL.alt + 22 - d.alt) * Math.min(1, dt * 10); }
+      if ((d.k === 'coin' || W.magnet > 0) && dist < magR && d.t > 0.3) { d.x += (PL.x - d.x) * Math.min(1, dt * 10); d.alt += (PL.alt + 22 - d.alt) * Math.min(1, dt * 10); }
       else { d.va -= 1400 * dt; d.x = inArena(d.x + d.vx * dt, 10); const under = blockAt(d.x, 4), floor = (under ? under.alt : 0) + 8; d.alt = Math.max(floor, d.alt + d.va * dt); if (d.alt <= floor) { d.va = 0; d.vx *= 0.8; } }
       if (dist < 30 && d.t > 0.2 && !((d.k === 'heart' || d.k === 'medkit') && !Status.mods(PL.fx).heal)) { W.drops.splice(i, 1); pickup(d); return true; }
       return false;
