@@ -17,6 +17,7 @@
     trop_de_demandes: 'Trop de demandes : patiente un moment.',
     score_refuse: 'Score refusé par le serveur.',
     session_perdue: 'Ta connexion au classement a expiré. Rejoins ton groupe avec son code.',
+    ancienne_session: 'Ton ancienne connexion n’est plus valable : rien ne peut être récupéré depuis cet appareil.',
     profil_manquant: 'Profil en ligne absent : il sera recréé à ta prochaine partie.',
   };
   const fail = code => Object.assign(new Error(MESSAGES[code] || 'Erreur du serveur. Réessaie plus tard.'), { code });
@@ -67,7 +68,7 @@
       const s = session();
       if (s && !force && s.url === base && s.expires_at - Date.now() > 60000) return Promise.resolve(s.access_token); // jeton d'une ancienne base : à rafraîchir
       if (!pending) pending = (async () => {
-        if (!s) return keep(await call('/auth/v1/signup', {}));
+        if (!s) { if (cfg.noSignup) throw fail('session_perdue'); return keep(await call('/auth/v1/signup', {})); } // récupération : jamais de compte créé sur l'ancienne base
         try { return keep(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })); }
         catch (e) { // une panne réseau ne doit jamais faire perdre l'identité du joueur
           if (e.status === 400 || e.status === 401 || e.status === 403) { // refusé : nouvelle identité au prochain appel, jamais de boucle
@@ -104,6 +105,52 @@
     const queue = entry => write(PENDING, (read(PENDING) || []).concat(entry).slice(-10));
     return { configured, session, rpc, queue, flush, waiting: () => (read(PENDING) || []).length };
   }
+
+  // ───────────── Récupération progressive (ancienne base → nouvelle, sans accès propriétaire) ─────────────
+  // Chaque joueur relit, avec SA session de l'ancienne base, ce que la 4.7 lui montrait (ses groupes, son meilleur score dans ces
+  // groupes), puis l'envoie à la nouvelle base (lr_recover). Rien n'est jamais écrit sur l'ancienne base (pas de compte créé : noSignup),
+  // aucun jeton n'est envoyé à la nouvelle, la sauvegarde de jeu n'est jamais touchée. Copie locale : RECUP (sans jeton).
+  const RECUP = 'luma-recup';
+  const FINAL = ['recree', 'nouveau_code', 'rejoint', 'rejoint_createur', 'deja'];
+  const recovery = {
+    // Source configurée (cfg.recoverFrom) et différente de la base actuelle.
+    source(cfg) { const r = cfg && cfg.recoverFrom, url = r && String(r.supabaseUrl || '').replace(/\/+$/, ''); return url && url !== String(cfg.supabaseUrl || '').replace(/\/+$/, '') ? { supabaseUrl: url, supabaseKey: r.supabaseKey } : null; },
+    keyFor: url => SESSION + '@' + url,
+    read(store) { try { return JSON.parse(store.getItem(RECUP)); } catch (e) { return null; } },
+    write(store, v) { try { store.setItem(RECUP, JSON.stringify(v)); } catch (e) { /* stockage bloqué */ } },
+    // Range la session de l'ancienne base sous sa clé propre (la plus récente gagne) ; vrai si elle existe.
+    prepare(store, url) {
+      const get = k => { try { return JSON.parse(store.getItem(k)); } catch (e) { return null; } }, main = get(SESSION), key = recovery.keyFor(url);
+      if (main && main.url === url && main.refresh_token) { store.setItem(key, JSON.stringify(main)); store.removeItem(SESSION); }
+      const kept = get(key); return !!(kept && kept.url === url && kept.refresh_token);
+    },
+    // Disponible : source configurée, et soit une ancienne session, soit une récupération commencée et pas finie.
+    available(cfg, store) { const src = recovery.source(cfg), r = recovery.read(store); if (!src || (r && r.done)) return false;
+      if (String(cfg.previousSupabaseUrl || '').replace(/\/+$/, '') === src.supabaseUrl) return false; // comptes importés : la reprise de session suffit
+      return !!r || recovery.prepare(store, src.supabaseUrl); },
+    // Lecture seule sur l'ancienne base : mes groupes, mon meilleur score par mode (tel que lu dans le classement de mes groupes).
+    async collect(old) {
+      const groups = (await old.rpc('lr_my_groups')) || [], out = [], scores = {}; let me = null, name = null;
+      for (const g of groups) {
+        const rows = (await old.rpc('lr_board', { p_group: g.id })) || [], mine = rows.find(r => r.me);
+        if (mine) { me = mine.id; name = mine.name; for (const m of ['run', 'battle']) if (mine[m] && (!scores[m] || mine[m].score > scores[m].score)) scores[m] = mine[m]; }
+        out.push({ old_id: g.id, name: g.name, code: g.code, owner: !!g.owner, members: g.members });
+      }
+      return { oldUser: me, name, groups: out, scores, at: Date.now(), results: {}, done: false };
+    },
+    // Envoi idempotent à la nouvelle base, puis vérification : chaque groupe repris figure bien dans mes groupes.
+    async send(cur, snap) {
+      if (!snap.oldUser) return Object.assign(snap, { done: true, verified: true, empty: true });
+      const r = await cur.rpc('lr_recover', { p_old_user: snap.oldUser, p_groups: snap.groups.map(({ old_id, name, code, owner }) => ({ old_id, name, code, owner })), p_scores: snap.scores });
+      for (const g of (r && r.groups) || []) snap.results[g.old_id] = { status: g.status, code: g.code || null };
+      const mine = new Set(((await cur.rpc('lr_my_groups')) || []).map(g => g.code));
+      snap.verified = snap.groups.every(g => { const x = snap.results[g.old_id]; return x && (!FINAL.includes(x.status) || mine.has(x.code)); });
+      snap.scoresRefused = !!(r && r.scores_refuses); snap.scoresSent = (r && r.scores) || 0;
+      snap.done = snap.verified && snap.groups.every(g => snap.results[g.old_id]);
+      snap.sentAt = Date.now();
+      return snap;
+    },
+  };
 
   // Classé par score (RUN) ou par vague puis score (BATTLE) ; les égalités partagent le même rang.
   function rank(rows, m) {
@@ -144,7 +191,7 @@
     board: (c, mode, page = 0) => c.rpc('lr_world_board', { p_mode: mode, p_page: page }),
     optin: (c, visible) => c.rpc('lr_world_optin', { p_visible: !!visible }),
   };
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { makeClient, isPublicKey, MESSAGES, rank, news, inviteUrl, codeFromSearch, outcome, world }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { makeClient, isPublicKey, MESSAGES, rank, news, inviteUrl, codeFromSearch, outcome, world, recovery }; return; }
 
   // ───────────── Jeu et interface ─────────────
   const LR = root.LR, D = LR.D, E = LR.E, P = LR.P, Pr = LR.Pr, O = (LR.Online = { codeFromSearch });
@@ -202,7 +249,7 @@
     else if (results.some(r => r.error)) toast(MESSAGES.score_refuse, '✕');
   }
 
-  let groups = null, current = null, mode = 'run', adding = false, busy = false, timer = null, view = 0;
+  let groups = null, current = null, mode = 'run', adding = false, busy = false, timer = null, view = 0, recovering = false;
   const boardOpen = () => $('board').classList.contains('on') && !$('onlineBox').hidden;
   O.stop = () => { clearInterval(timer); timer = null; };
 
@@ -252,14 +299,69 @@
     if (invite) { const i = box.querySelector('#olCode'); if (i) i.value = invite; }
   }
 
+  // ───────────── « Récupérer mes données » (facultatif, jamais bloquant) ─────────────
+  const R = recovery, src = () => R.source(LR.CONFIG);
+  const oldClient = () => (R.prepare(localStorage, src().supabaseUrl), makeClient(Object.assign({}, src(), { noSignup: true }), netFetch, localStorage, R.keyFor(src().supabaseUrl)));
+  const STATUS = { recree: 'recréé avec le même code', nouveau_code: 'recréé avec un nouveau code', rejoint: 'rejoint', rejoint_createur: 'rejoint, tu en es à nouveau le créateur',
+    deja: 'déjà récupéré', refuse: 'refusé (code différent)', groupe_plein: 'groupe plein (30 joueurs)', trop_de_groupes: 'trop de groupes (10 au plus)',
+    trop_d_essais: 'trop d’essais : réessaie dans 15 minutes', invalide: 'données illisibles' };
+  function recoverEntry(box) {
+    if (!R.available(LR.CONFIG, localStorage)) return;
+    const line = el('div', 'setline ol-recup');
+    line.append(el('span', null, 'Tes groupes d’amis étaient sur l’ancien serveur.'), button('RÉCUPÉRER MES DONNÉES', '', () => { recovering = true; build(); }));
+    box.append(line);
+  }
+  function recoverView(box) {
+    const snap = R.read(localStorage);
+    box.append(el('h3', null, 'Récupérer mes données'),
+      el('p', 'ol-intro', 'Le classement en ligne a changé de serveur. Ta progression (personnages, éclats, succès, records) est sur cet appareil : elle ne change pas. Tu peux reprendre tes groupes d’amis et ton meilleur score depuis l’ancien serveur.'));
+    const back = button('PLUS TARD', '', () => { recovering = false; build(); loadBoard(); });
+    if (!snap) {
+      box.append(el('p', 'hint', 'Lecture seule : rien n’est modifié sur l’ancien serveur, et seules tes propres données sont lues.'),
+        button('VOIR CE QUI EST RÉCUPÉRABLE', 'primary', () => act(async () => {
+          let got;
+          try { got = await R.collect(oldClient()); } catch (e) { throw e.code === 'session_perdue' ? fail('ancienne_session') : e; }
+          R.write(localStorage, got); build();
+        })), back);
+      return;
+    }
+    const list = el('ul', 'ol-recup-list');
+    if (!snap.groups.length) list.append(el('li', null, 'Aucun groupe sur l’ancien serveur.'));
+    for (const g of snap.groups) {
+      const r = snap.results[g.old_id], li = el('li');
+      const n = el('b', null, D.safeName(g.name, 'Groupe')); n.setAttribute('translate', 'no');
+      li.append(n, el('small', null, `${g.members} joueur${g.members > 1 ? 's' : ''}`));
+      if (g.owner) li.append(el('small', null, 'créé par toi'));
+      if (r) li.append(el('em', FINAL.includes(r.status) ? 'ok' : 'ko', STATUS[r.status] || r.status));
+      if (r && r.code && r.status === 'nouveau_code') { const c = el('code', null, r.code); c.setAttribute('translate', 'no'); li.append(c); }
+      list.append(li);
+    }
+    const sc = snap.scores || {};
+    if (sc.run) list.append(el('li', null, `Ancien record RUN : ${fmt(sc.run.score)} (non vérifié)`));
+    if (sc.battle) list.append(el('li', null, `Ancien record BATTLE : vague ${sc.battle.wave} (non vérifié)`));
+    box.append(el('h4', null, snap.sentAt ? 'Résultat' : 'Récupérable'), list,
+      el('p', 'hint', 'Non récupérable : les scores de tes amis (chacun récupère les siens), le rang exact, les groupes quittés. Les anciens scores sont affichés à part, comme « non vérifiés ».'));
+    if (snap.done) {
+      box.append(el('p', 'ol-status', snap.verified ? 'Récupération terminée et vérifiée ✓' : 'Récupération terminée.'), button('TERMINER', 'primary', () => { recovering = false; groups = null; load(); }));
+      return;
+    }
+    box.append(button(snap.sentAt ? 'RÉESSAYER' : 'RÉCUPÉRER', 'primary', () => act(async () => {
+      await profileSync();
+      R.write(localStorage, await R.send(api(), snap)); groups = null;
+      const d = R.read(localStorage); toast(d.done ? 'Données récupérées' : 'Récupération incomplète : réessaie', d.done ? '✓' : '✕'); build();
+    })), back);
+  }
+
   function build() {
     const box = $('onlineBox'); box.textContent = '';
     const st = el('p', 'ol-status'); st.id = 'olStatus'; st.setAttribute('role', 'status');
     box.append(st);
+    if (recovering) { recoverView(box); return; }
     const g = groups && groups.find(x => x.id === current);
     if (!g || adding || invite) {
       joinForms(box);
       if (g) box.append(button('RETOUR AU CLASSEMENT', '', () => { adding = false; invite = null; build(); loadBoard(); }));
+      recoverEntry(box);
       return;
     }
     if (groups.length > 1) {
@@ -290,6 +392,7 @@
       await api().rpc('lr_new_code', { p_group: g.id }); toast('Nouveau code créé', '✓'); await enter(g.id);
     }))));
     box.append(head, ...(launch ? [launch] : []), tabs, summary, list, actions);
+    recoverEntry(box);
   }
 
   function share(g) {
@@ -322,6 +425,8 @@
         const score = el('span', 'ol-score');
         if (r[m]) score.append(el('b', null, m === 'run' ? fmt(r[m].score) : 'Vague ' + r[m].wave), el('small', null, m === 'run' ? fmt(r[m].dist) + ' m' : `${fmt(r[m].score)} pts · ${r[m].kills} ennemis`));
         else score.append(el('small', null, 'Pas encore de score'));
+        const old = r.ancien && r.ancien[m]; // score repris de l'ancien serveur : affiché à part, jamais classé
+        if (old) score.append(el('small', 'ol-old', m === 'run' ? `Ancien : ${fmt(old.score)} (non vérifié)` : `Ancien : vague ${old.wave} (non vérifié)`));
         row.append(el('span', 'ol-place', r.place ? String(r.place) : '–'), who, score);
         if (g.owner && !r.me) {
           const x = el('button', 'ol-kick', '×'); x.setAttribute('aria-label', 'Retirer ' + r.name);

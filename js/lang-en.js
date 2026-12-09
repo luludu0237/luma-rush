@@ -1358,6 +1358,33 @@ AUTRE GROUPE|OTHER GROUP
 QUITTER LE GROUPE|LEAVE GROUP
 Quitter le groupe ?|Leave the group?
 Groupe quitté|Group left
+Ton ancienne connexion n’est plus valable : rien ne peut être récupéré depuis cet appareil.|Your old connection is no longer valid: nothing can be recovered from this device.
+Tes groupes d’amis étaient sur l’ancien serveur.|Your friend groups were on the old server.
+RÉCUPÉRER MES DONNÉES|RECOVER MY DATA
+Récupérer mes données|Recover my data
+Le classement en ligne a changé de serveur. Ta progression (personnages, éclats, succès, records) est sur cet appareil : elle ne change pas. Tu peux reprendre tes groupes d’amis et ton meilleur score depuis l’ancien serveur.|The online ranking moved to a new server. Your progress (characters, shards, achievements, records) is on this device: it does not change. You can bring back your friend groups and your best score from the old server.
+Lecture seule : rien n’est modifié sur l’ancien serveur, et seules tes propres données sont lues.|Read-only: nothing is changed on the old server, and only your own data is read.
+VOIR CE QUI EST RÉCUPÉRABLE|SEE WHAT CAN BE RECOVERED
+Aucun groupe sur l’ancien serveur.|No group on the old server.
+créé par toi|created by you
+recréé avec le même code|recreated with the same code
+recréé avec un nouveau code|recreated with a new code
+rejoint|joined
+rejoint, tu en es à nouveau le créateur|joined, you are its creator again
+déjà récupéré|already recovered
+refusé (code différent)|refused (different code)
+groupe plein (30 joueurs)|group full (30 players)
+trop de groupes (10 au plus)|too many groups (10 at most)
+trop d’essais : réessaie dans 15 minutes|too many attempts: try again in 15 minutes
+données illisibles|unreadable data
+Récupérable|Recoverable
+Résultat|Result
+Non récupérable : les scores de tes amis (chacun récupère les siens), le rang exact, les groupes quittés. Les anciens scores sont affichés à part, comme « non vérifiés ».|Not recoverable: your friends’ scores (each player recovers their own), the exact rank, groups you left. Old scores are shown separately, as “unverified”.
+Récupération terminée et vérifiée ✓|Recovery complete and verified ✓
+Récupération terminée.|Recovery complete.
+RÉCUPÉRER|RECOVER
+Données récupérées|Data recovered
+Récupération incomplète : réessaie|Recovery incomplete: try again
 NOUVEAU CODE|NEW CODE
 Changer le code ?|Change the code?
 L’ancien code ne fonctionnera plus. Les membres actuels restent dans le groupe.|The old code will stop working. Current members stay in the group.
@@ -1371,6 +1398,7 @@ Pas encore de score|No score yet
 Retirer ce joueur ?|Remove this player?
 Joueur retiré, nouveau code créé|Player removed, new code created
 RÉESSAYER|RETRY
+PLUS TARD|LATER
 Connexion au classement…|Connecting to the ranking…
 Le classement en ligne n’est pas encore configuré. Le classement local reste disponible.|Online ranking is not set up yet. The local ranking is still available.
 Étoile x3|Star x3
@@ -2101,6 +2129,8 @@ MÉCANIQUE : Il utilise les mécaniques des boss vaincus, une après l’autre.|
 
 // [expression, remplacement]. Les groupes capturés sont eux-mêmes traduits, sauf ceux listés dans « brut » (pseudos, nombres).
 const PATTERNS = [
+  [/^Ancien record RUN : (.+) \(non vérifié\)$/, 'Old RUN record: $1 (unverified)', [1]], [/^Ancien record BATTLE : vague (\d+) \(non vérifié\)$/, 'Old BATTLE record: wave $1 (unverified)'],
+  [/^Ancien : vague (\d+) \(non vérifié\)$/, 'Old: wave $1 (unverified)'], [/^Ancien : (.+) \(non vérifié\)$/, 'Old: $1 (unverified)', [1]],
   [/^(.+) restaure sa dernière sauvegarde$/, '$1 restores their last save', [1]],
   [/^En attente du choix de (.+)…$/, 'Waiting for $1 to choose…', [1]],
   [/^(.+) est mort\. Il réapparaîtra à la fin de cette vague\.$/, '$1 died. They will respawn at the end of this wave.', [1]], [/^Nouveau personnage : (.+) ! Choisis-le dans PERSONNAGES\.$/, 'New character: $1! Pick them in CHARACTERS.', [1]],

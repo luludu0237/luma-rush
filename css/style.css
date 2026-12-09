@@ -524,6 +524,7 @@ select:focus-visible, #nameInput:focus-visible { outline: 2px solid var(--cyan);
 #onlineBox .tabs.wide button { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ol-status { color: var(--muted); font-size: 13px; min-height: 1em; }
 .ol-status.error { color: #ff8aa6; font-weight: 800; }
+.ol-recup { margin-top: 18px; gap: 10px; flex-wrap: wrap; } .ol-recup-list li > * + * { margin-left: .55em; } .ol-recup-list small { color: var(--muted); } .ol-recup-list em.ok { color: #7dffb0; font-style: normal; } .ol-recup-list em.ko { color: #ff8aa6; font-style: normal; } .ol-old { display: block; opacity: .75; }
 .ol-me { justify-content: space-between; }
 .ol-form { display: flex; gap: 8px; flex-wrap: wrap; }
 .ol-form input { flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--ink); font: 800 16px var(--font); user-select: text; -webkit-user-select: text; touch-action: auto; }
