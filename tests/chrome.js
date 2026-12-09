@@ -33,8 +33,9 @@ async function launch(keep, extra = []) {
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...extra, 'about:blank'], { stdio: 'ignore' });
   // Test interrompu (Ctrl+C, arrêt du processus) : Chrome s'arrête aussi. Un Chrome orphelin a ralenti puis fait échouer des scénarios.
   const stop = () => { try { proc.kill(); } catch (e) { /* déjà arrêté */ } };
-  process.once('exit', stop);
-  for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => { stop(); process.exit(130); });
+  const onSig = () => { stop(); process.exit(130); };
+  process.once('exit', stop); process.once('SIGINT', onSig); process.once('SIGTERM', onSig);
+  const unhook = () => { process.off('exit', stop); process.off('SIGINT', onSig); process.off('SIGTERM', onSig); }; // retirés à la fermeture : pas d'écouteurs en trop
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await sleep(100);
   const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
@@ -64,7 +65,7 @@ async function launch(keep, extra = []) {
   const go = async url => { await send('Page.navigate', { url }); await sleep(300); await ready(); };
   const reload = async () => { await run('window.__old = true; return 1;'); await send('Page.reload'); await sleep(300); await until('!window.__old', 'rechargement'); await ready(); };
   const shot = async file => fs.writeFileSync(file, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
-  const close = async () => { try { ws.close(); } catch (e) { /* déjà fermé */ } proc.kill(); await sleep(400); if (!keep) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); };
+  const close = async () => { unhook(); try { ws.close(); } catch (e) { /* déjà fermé */ } proc.kill(); await sleep(400); if (!keep) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); };
   // Fermeture normale de Chrome (comme quand le joueur quitte l'application).
   const quit = async () => { const gone = new Promise(r => proc.once('exit', r)); send('Browser.close').catch(() => {}); await gone; };
   return { send, run, until, ready, go, reload, shot, close, quit, errors, sleep };

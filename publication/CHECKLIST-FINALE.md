@@ -9,6 +9,10 @@ Aucune case n'est cochée : rien de distant n'a été fait.
       (résultats : `publication/RAPPORT-TESTS.md`).
 - [x] Sauvegarde Mac vérifiée avec restauration à l'essai (`~/Documents/LumaRush-sauvegardes/`).
 - [x] Aucun secret dans les fichiers suivis ni dans l'historique Git ; exports de joueurs exclus de Git (`.git/info/exclude`).
+- [x] Adresse e-mail retirée de l'historique local de `maj-4.6-rooky` (commits réécrits depuis l'ancien `81c5bba`, contenu identique ;
+      ancien historique gardé dans la sauvegarde `2026-12-09_1602_v4.8.0`). **Ne jamais pousser** la branche `ancien-historique-ne-pas-pousser`
+      (commits de 2.x signés avec l'adresse Gmail) ni `git push --all`.
+- [x] Mise à jour vérifiée depuis les 14 versions publiées (2.7 → 4.7).
 - [x] Clé du jeu : *publishable* seulement (le jeu refuse une clé secret / service_role).
 - [x] Configuration de bascule prête et inactive : `publication/config-bascule.js`.
 

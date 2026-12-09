@@ -32,6 +32,39 @@ masquer un échec ; les trois tests modifiés pendant les Lots 3 et 6 sont expli
 
 Détails : `extreme-chrome` (« aucune erreur JavaScript »), `save-chrome` (« Sauvegarde réelle : tout est passé »), `v46-chrome` (« réussi »).
 
+## Campagne finale du 09/12/2026, 16 h (après nettoyage de l'historique, test des vagues 100-150+)
+Une suite après l'autre, 5 s de pause entre deux Chrome, `--mute-audio`. Aucune attente modifiée.
+| Suite | Résultat | Heure |
+|---|---|---|
+| node --test | code 0 · ℹ pass 358 ℹ fail 0 | 16:04:24 |
+| node test | code 0 · ✓ Luma Rush : 37 groupes de tests passent | 16:06:00 |
+| sql/run.sh | code 0 · Tests SQL : SUCCÈS | 16:06:02 |
+| sql/transfert.sh | code 0 · Transfert ancienne → nouvelle base : SUCCÈS (local) | 16:06:07 |
+| aventure-chrome | code 0 · Aventure dans Chrome : SUCCÈS | 16:06:21 |
+| battle-chrome | code 0 · Jeu dans Chrome : SUCCÈS | 16:08:24 |
+| coop-chrome | code 0 · Coop à deux Chrome : SUCCÈS | 16:10:01 |
+| coop-enligne-chrome | code 0 · Coop en ligne (local, deux Chrome) : SUCCÈS — essai réel entre deux réseaux encore à faire | 16:10:35 |
+| coop-installe-chrome | code 0 · Coop app installée dans Chrome : SUCCÈS | 16:11:01 |
+| ecrans-chrome | code 0 · Écrans sans compte : SUCCÈS | 16:11:17 |
+| extreme-chrome | code 0 · ✓ aucune erreur JavaScript | 16:11:32 |
+| maj-anciennes-chrome | code 0 · Mise à jour depuis les versions publiées : SUCCÈS (sans son, sans réinstallation) | 16:12:58 |
+| mobile-chrome | code 0 · Confort mobile dans Chrome : SUCCÈS | 16:13:32 |
+| mondial-chrome | code 0 · Classement mondial dans Chrome : SUCCÈS | 16:15:48 |
+| pwa-chrome | code 0 · Mise à jour d’une installation existante : SUCCÈS (Chrome, serveur local) | 16:16:13 |
+| results-chrome | code 0 · Écran de fin : SUCCÈS | 16:16:34 |
+| retours-chrome | code 0 · Avis et signalements : SUCCÈS | 16:18:32 |
+| save-chrome | code 0 · Sauvegarde réelle : tout est passé. | 16:18:54 |
+| tour-complet-chrome | code 0 · Tour complet dans Chrome : SUCCÈS | 16:19:28 |
+| transfert-chrome | code 0 · Transfert entre deux appareils et écran de bienvenue : SUCCÈS | 16:23:51 |
+| v41-chrome | code 0 · Nouveautés 4.1 dans Chrome : SUCCÈS | 16:24:53 |
+| v44-chrome | code 0 · Nouveautés 4.4 dans Chrome : SUCCÈS | 16:25:14 |
+| v441-chrome | code 0 · Correctifs 4.4.1 dans Chrome : SUCCÈS | 16:25:39 |
+| v46-chrome | code 0 · v46-chrome : réussi | 16:26:07 |
+| maj-anciennes-chrome (étendu) | code 0 · **14 versions publiées** 2.7, 3.0–3.3, 3.6, 4.1–4.4.1, 4.5–4.7 → 4.8.0, progression, réglages et reliques intacts ; depuis la 4.5, un appui sur METTRE À JOUR | après la campagne |
+
+Nouveau : `tests/vagues-150.test.js` (vrai moteur) — les 25 boss 102-150 entrent en combat ; mort du joueur pendant un boss (fin signalée une
+fois) ; victoire → vague suivante et point de reprise avec atouts ; reprise après fermeture à la vague 131 ; vagues 151-160 sans blocage.
+
 ## Campagne du 09/12/2026 après-midi (après transfert renforcé, bascule client, avatar Luckenson, NOUVEAUTÉS Lots 3 et 6)
 | Suite | Résultat | Heure |
 |---|---|---|

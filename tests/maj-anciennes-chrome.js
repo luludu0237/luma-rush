@@ -1,7 +1,8 @@
-// Mise à jour SANS RÉINSTALLATION depuis chaque version réellement publiée (2.7, 3.0, 3.1, 3.2, 3.3), dans le vrai Chrome,
+// Mise à jour SANS RÉINSTALLATION depuis chaque version réellement publiée (2.7, 3.0 à 3.3, 3.6, 4.1 à 4.7), dans le vrai Chrome,
 // sans son, en téléphone émulé : l'ancienne version est installée (service worker actif) avec la progression d'un joueur,
 // puis la nouvelle version est publiée à la même adresse. Le joueur ouvre simplement son jeu : aucune action, aucun
 // rechargement manuel. On vérifie qu'il arrive seul sur la nouvelle version, avec sa progression intacte.
+// Depuis la 4.5, la version installée propose la mise à jour (barre METTRE À JOUR) : le test appuie une fois sur ce bouton, comme le joueur.
 // Lancer : node tests/maj-anciennes-chrome.js
 'use strict';
 const assert = require('node:assert/strict');
@@ -11,8 +12,9 @@ const { serve, launch, available, sleep } = require('./chrome.js');
 if (!available()) { console.log('Non exécuté : Google Chrome absent.'); process.exit(2); }
 const ROOT = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-maj-'));
 const NEW = require('../js/data.js').VERSION;
-// Versions publiées : 2.7 (ancien historique, « Publish Luma Rush »), puis 3.0 à 3.3 (branche main = GitHub Pages).
-const PUBLISHED = [['2.7', '8744fad'], ['3.0', '999c774'], ['3.1', '1d899cf'], ['3.2', 'ce775b1'], ['3.3', '39f8055']];
+// Versions publiées : 2.7 (ancien historique, « Publish Luma Rush »), puis la branche main = GitHub Pages (dernier commit de chaque version).
+const PUBLISHED = [['2.7', '8744fad'], ['3.0', '999c774'], ['3.1', '1d899cf'], ['3.2', 'ce775b1'], ['3.3', '39f8055'], ['3.6', '14e4770'], ['4.1', 'a62c9e0'],
+  ['4.2', '378ef0c'], ['4.3', 'b194e00'], ['4.4', '23f216c'], ['4.4.1', '08361fe'], ['4.5', '7749f7d'], ['4.6', '7e48ba9'], ['4.7', '3a4bcf3']];
 const work = path.join(tmp, 'nouvelle');
 fs.mkdirSync(work);
 for (const n of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'assets', 'icons']) fs.cpSync(path.join(ROOT, n), path.join(work, n), { recursive: true });
@@ -51,8 +53,10 @@ async function poll(c, expr, label, ms) { const end = Date.now() + ms; let last;
       const first = await poll(c, "document.readyState === 'complete' && window.LR && LR.UI && LR.P && (LR.D.VERSION || 'ancienne')", 'jeu ouvert', 30000);
       // Ancienne page encore servie à l'ouverture : on la marque, puis on attend que le jeu passe SEUL à la nouvelle version.
       if (first !== NEW) await quick(c, 'window.__ancienne = true').catch(() => {});
-      await poll(c, `!window.__ancienne && document.readyState === 'complete' && window.LR && LR.D && LR.D.VERSION === '${NEW}' && !!LR.P`, `${label} → ${NEW} sans rechargement manuel`, 60000);
-      const how = first === NEW ? 'nouvelle version dès l’ouverture' : 'rechargement automatique quelques secondes après l’ouverture';
+      // 4.5 et plus : l'ancienne page affiche METTRE À JOUR ; un seul appui (le joueur), jamais pendant une partie.
+      const tap = "(() => { const b = document.getElementById('updateBar'), k = document.getElementById('updateBtn'); if (window.__ancienne && b && !b.hidden && k && !window.__appui) { window.__appui = 1; k.click(); } return 1; })()";
+      await poll(c, `${tap} && !window.__ancienne && document.readyState === 'complete' && window.LR && LR.D && LR.D.VERSION === '${NEW}' && !!LR.P`, `${label} → ${NEW} sans rechargement manuel`, 60000);
+      const how = first === NEW ? 'nouvelle version dès l’ouverture' : 'nouvelle version après l’ouverture (automatique, ou un appui sur METTRE À JOUR depuis la 4.5)';
       await sleep(600);
       const after = await c.run(READ);
       const caches = await c.run("return (await caches.keys()).filter(k => k.startsWith('luma-rush-')).join();");
