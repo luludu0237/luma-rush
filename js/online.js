@@ -33,7 +33,10 @@
     const configured = /^(https:\/\/[^/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(base) && isPublicKey(key);
     const read = k => { try { return JSON.parse(store.getItem(k)); } catch (e) { return null; } };
     const write = (k, v) => { try { if (v == null) store.removeItem(k); else store.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage bloqué */ } };
-    const session = () => { const s = read(sessionKey); return s && s.url === base && s.refresh_token ? s : null; };
+    // Bascule vers une nouvelle base (cfg.previousSupabaseUrl) : la session de l'ancienne adresse est reprise et rafraîchie sur la
+    // nouvelle (comptes et jetons transférés, voir MIGRATION-SUPABASE.md) au lieu de créer un nouveau joueur.
+    const prev = String(cfg.previousSupabaseUrl || '').replace(/\/+$/, '');
+    const session = () => { const s = read(sessionKey); return s && (s.url === base || (prev && prev !== base && s.url === prev)) && s.refresh_token ? s : null; };
     async function call(path, body, token) {
       let res, data = null;
       const headers = { apikey: key, 'Content-Type': 'application/json' };
@@ -53,7 +56,7 @@
     let pending = null; // un seul rafraîchissement à la fois : le jeton de rafraîchissement ne sert qu'une fois
     function token(force) {
       const s = session();
-      if (s && !force && s.expires_at - Date.now() > 60000) return Promise.resolve(s.access_token);
+      if (s && !force && s.url === base && s.expires_at - Date.now() > 60000) return Promise.resolve(s.access_token); // jeton d'une ancienne base : à rafraîchir
       if (!pending) pending = (async () => {
         if (!s) return keep(await call('/auth/v1/signup', {}));
         try { return keep(await call('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })); }
