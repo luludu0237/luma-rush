@@ -32,6 +32,7 @@ la branche 4.8 a 6 commits d'avance et peut être fusionnée en avance rapide.
 | 2 | `supabase/migrations/20261201000200_battle_parties_longues.sql` | remplace `lr_submit_score` : BATTLE 8 h au lieu de 2 h, tout le reste identique | aucune |
 | 3 | `supabase/migrations/20261201000100_salles_coop.sql` | `luma.coop_rooms`, `luma.coop_msgs`, `luma.coop_sweep/coop_room`, `lr_coop_create/join/send/poll/close` | aucune |
 | 4 | `supabase/migrations/20261130000000_signalements.sql` | `luma.reports`, `luma.owners` (si absente), `luma.clean`, `luma.notify_report` + déclencheur, `lr_report*` | aucune |
+| 5 | `supabase/migrations/20261209000000_avatar_luckenson.sql` | règle d'avatar de `luma.players` : accepte `luckenson` (le jeu le propose, le serveur le refusait) | aucune (retour : `retour-arriere/5-avatar-luckenson.sql`) |
 
 **Conforme au modèle de sécurité déjà en production** (classement privé) :
 - tables dans le schéma `luma`, non exposé : RLS activé, **aucune politique**, aucun droit direct ; le schéma reste fermé à `anon` et `authenticated` ;
