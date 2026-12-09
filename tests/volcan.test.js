@@ -121,7 +121,7 @@ test('pièges : la lave brûle au contact ; le geyser brûle seulement quand il 
 });
 
 test('Colosse de lave : trois phases, attaques réservées, poings annoncés, renfort, ne laisse jamais le joueur sans passage', () => {
-  const g = game(); toWave(g, 20);
+  const g = game(); toWave(g, 20); g.W.enemies.length = 0; // Colosse seul : l'escorte du palier 20 (Lot 3) a son propre test (paliers.test.js)
   const boss = g.W.boss, used = [new Set(), new Set(), new Set()];
   let warned = true, burned = false, summoned = false;
   const watch = secs => run(g, secs, () => {

@@ -862,6 +862,16 @@
   L.XD = XD;
   // 4.0 : grands événements du BATTLE (la vague 10 est le premier : le Gardien des Racines).
   L.WAVE_EVENTS = {
+    // Lot 3 (4.8) : paliers toutes les 10 vagues, sur le combat du boss de monde (voir PALIERS.md). Rien de bloquant : bonus en plus, pas de pénalité.
+    10: { id: 'epreuve', palier: true, title: 'ÉPREUVE DU GARDIEN', sub: 'Vaincs le boss sans être touché : bonus de vague parfaite doublé', perfectX: 2 },
+    20: { id: 'renfort', palier: true, title: 'RENFORT', sub: 'Un mini-boss du monde accompagne le boss', escort: { kind: 'mini', n: 1 } },
+    30: { id: 'meteo', palier: true, title: 'PLUIE D’ÉTOILES', sub: 'Des colonnes d’énergie annoncées tombent : bouge !', zones: 4.5 },
+    40: { id: 'elites', palier: true, title: 'GARDE D’ÉLITE', sub: 'Deux élites du monde escortent le boss', escort: { kind: 'elite', n: 2 } },
+    60: { id: 'survie', palier: true, title: 'CONTRE LA MONTRE', sub: 'Boss vaincu en moins de 90 s : bonus (aucune pénalité)', chrono: 90, bonus: 600 },
+    70: { id: 'eveille', palier: true, title: 'BOSS ÉVEILLÉ', sub: 'Nouvelle cadence : le boss attaque plus souvent', aggr: 1.2 },
+    80: { id: 'arene', palier: true, title: 'ARÈNE DANGEREUSE', sub: 'Le sol se dérobe sans cesse : reste en mouvement', zones: 2.5 },
+    90: { id: 'finale', palier: true, title: 'ÉPREUVE FINALE', sub: 'Boss renforcé, deux élites, colonnes d’énergie · sans être touché : bonus doublé',
+      hp: 1.2, aggr: 1.1, escort: { kind: 'elite', n: 2 }, zones: 4, perfectX: 2 },
     25: { id: 'faille', title: 'FAILLE INSTABLE', sub: 'Un ancien boss arrive avec son escorte' },
     50: { id: 'eveil', title: 'LE NÉANT S’ÉVEILLE', sub: 'Événement majeur : affronte ton reflet', boss: 'neant', hp: 1.2, aggr: 1.1 },
     75: { id: 'nuit', title: 'NUIT DE LA FAILLE', sub: 'Désormais : ennemis plus rapides, plus d’élites' },

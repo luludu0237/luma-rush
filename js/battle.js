@@ -1094,7 +1094,7 @@
     if (!W.secret && P.checkpoint) P.checkpoint(Bt.snapshot(W.wave + 1));
     W.wave++; W.waveHit = false; W.waveTotal = 0;
     // 4.8 : vagues 101 à 150 — règle annoncée sur les vagues impaires, boss sur les vagues paires.
-    W.ruleIds = XD.rulesFor(W.wave); W.rules = XD.ruleMods(W.wave); W.ruleT = W.rules.timer || 0; W.ruleZT = 2.5; W.enraged = false; W.bannerE = null;
+    W.ruleIds = XD.rulesFor(W.wave); W.rules = XD.ruleMods(W.wave); W.ruleT = W.rules.timer || 0; W.ruleZT = 2.5; W.enraged = false; W.bannerE = null; W.palier = null; W.palT = 0;
     const VW = E.VW;
     if (W.secret) { W.phase = 'boss'; startBoss(D.byId(D.BOSSES, 'neant')); return; }
     P.stat('wave', W.wave, true);
@@ -1119,8 +1119,17 @@
         if (ev.cine) { W.phase = 'cine'; W.cine = { lines: ev.cine.slice(), t: 0.4, ev }; return; }
         startBoss(D.byId(D.BOSSES, ev.boss), false, ev); return;
       }
-      const main = world && W.wave === world.to;
-      startBoss(main ? D.byId(D.BOSSES, world.boss) : D.pickBoss(save(), Math.random), !main && D.isLesserBossWave(W.wave));
+      const main = world && W.wave === world.to, pal = ev && ev.palier ? ev : null;
+      startBoss(main ? D.byId(D.BOSSES, world.boss) : D.pickBoss(save(), Math.random), !main && D.isLesserBossWave(W.wave), pal || undefined);
+      if (pal) { // palier (Lot 3) : escorte, colonnes d'énergie, chrono — tout passe par l'état de l'hôte en coop
+        W.palier = pal; W.palT = pal.chrono || 0; W.ruleZT = 2.5;
+        const minis = world ? Object.values(world.minis || {}) : [], pool = world ? world.enemies.filter(t => !(D.ENEMIES[t] || {}).fly) : [];
+        for (let i = 0; pal.escort && i < pal.escort.n; i++) {
+          const x = i % 2 ? camX() - 30 : camX() + VW + 40;
+          if (pal.escort.kind === 'mini' && minis.length) { const m = MINIBOSSES[minis[i % minis.length]]; spawnEnemy(m.base, { mini: minis[i % minis.length], scale: m.scale, x }); }
+          else if (pal.escort.kind === 'elite' && pool.length) { const e = spawnEnemy(pool[i % pool.length], { x }); e.elite = true; e.hp = e.maxHp = e.maxHp * 3; }
+        }
+      }
       // Faille instable : l'ancien boss arrive avec deux ennemis du monde en escorte.
       if (ev && ev.id === 'faille' && world) for (let i = 0; i < 2; i++) spawnEnemy(world.enemies[i % world.enemies.length], { x: i ? camX() - 30 : camX() + VW + 30 });
       return;
@@ -1186,6 +1195,7 @@
     }
     P.persist(); // victoire et récompense enregistrées tout de suite (fermeture du jeu juste après)
   }
+  function zoneStrike() { const L = living(), p = L[Math.floor(Math.random() * L.length)]; if (p) B.strike(inArena(p.x + rand(-70, 70), 30), 56, 1.0, 0.35, B.DANGER).sfx = 'bossStrike'; }
   function waveCleared() {
     W.phase = 'break'; W.phaseT = 1.2;
     const bonus = 15 + 5 * W.wave;
@@ -1201,8 +1211,11 @@
     E.floatText(`VAGUE ${W.wave} TERMINÉE · +${bonus} ◆`, midView(), E.GY - 200, '#4dffb8', 20); E.sfx('mission');
     if (W.secret) { W.phase = 'done'; LR.UI.onDeath(true); return; }
     if (!W.waveHit) { // performance récompensée : aucun coup reçu pendant la vague
-      const extra = D.perfectBonus(W.wave); W.perfect++; W.coins += extra; P.stat('coins', extra);
+      const extra = D.perfectBonus(W.wave) * ((W.palier && W.palier.perfectX) || 1); W.perfect++; W.coins += extra; P.stat('coins', extra);
       E.floatText(`VAGUE PARFAITE ! +${extra} ◆`, midView(), E.GY - 236, GOLD, 20); E.sfx('rare');
+    }
+    if (W.palier && W.palier.chrono && W.palT > 0) { // palier « Contre la montre » réussi
+      W.coins += W.palier.bonus; P.stat('coins', W.palier.bonus); E.floatText(`CHRONO RÉUSSI ! +${W.palier.bonus} ◆`, midView(), E.GY - 272, GOLD, 20); E.sfx('rare');
     }
     const reward = D.milestone(save(), W.wave);
     if (reward) { P.reward(reward, 'palier:' + W.wave, `Palier : vague ${W.wave}`); P.persist(); LR.UI.flushReveals(); }
@@ -1433,8 +1446,7 @@
         else W.spawnT = 0.4;
       }
       if (W.rules && W.rules.zones && (W.ruleZT -= dt) <= 0) { // règle « Sol instable » : colonnes annoncées près d'un joueur
-        W.ruleZT = W.rules.zones; const L = living(), p = L[Math.floor(Math.random() * L.length)];
-        if (p) B.strike(inArena(p.x + rand(-70, 70), 30), 56, 1.0, 0.35, B.DANGER).sfx = 'bossStrike';
+        W.ruleZT = W.rules.zones; zoneStrike();
       }
       if (W.ruleT > 0) { // règle « Contre la montre »
         const was = W.ruleT; W.ruleT -= dt;
@@ -1442,6 +1454,10 @@
         if (W.ruleT <= 0) { W.enraged = true; LR.UI.banner('TEMPS ÉCOULÉ', 'Les ennemis enragent : +1 dégât', '#ff2e4c'); E.sfx('alarm'); }
       }
       if (W.phase === 'fight' && !W.queue.length && !W.enemies.some(e => !e.dead && e.type !== 'goldbat')) waveCleared();
+    }
+    if (W.phase === 'boss' && W.palier && W.boss && W.boss.state === 'fight') { // palier (Lot 3)
+      if (W.palier.zones && (W.ruleZT -= dt) <= 0) { W.ruleZT = W.palier.zones; zoneStrike(); }
+      if (W.palT > 0) { const was = W.palT; W.palT -= dt; for (const m of [30, 10]) if (was > m && W.palT <= m) E.floatText(`${m} s !`, midView(), E.GY - 240, '#ffb13e', 22); }
     }
     if (W.boss) {
       const b = W.boss; as(nearest(b.x, b.alt), () => B.update(b, dt, bossCtx()));

@@ -447,6 +447,20 @@ LE NÉANT S’ÉVEILLE|THE VOID AWAKENS
 Événement majeur : affronte ton reflet|Major event: face your reflection
 NUIT DE LA FAILLE|NIGHT OF THE RIFT
 Désormais : ennemis plus rapides, plus d’élites|From now on: faster enemies, more elites
+ÉPREUVE DU GARDIEN|GUARDIAN TRIAL
+Vaincs le boss sans être touché : bonus de vague parfaite doublé|Beat the boss without being hit: perfect-wave bonus doubled
+RENFORT|REINFORCEMENT
+Un mini-boss du monde accompagne le boss|A mini-boss of this world joins the boss
+Des colonnes d’énergie annoncées tombent : bouge !|Announced energy columns fall: keep moving!
+GARDE D’ÉLITE|ELITE GUARD
+Deux élites du monde escortent le boss|Two elites of this world escort the boss
+Boss vaincu en moins de 90 s : bonus (aucune pénalité)|Beat the boss within 90 s: bonus (no penalty)
+BOSS ÉVEILLÉ|AWAKENED BOSS
+Nouvelle cadence : le boss attaque plus souvent|New rhythm: the boss attacks more often
+ARÈNE DANGEREUSE|DANGEROUS ARENA
+Le sol se dérobe sans cesse : reste en mouvement|The ground keeps giving way: stay on the move
+ÉPREUVE FINALE|FINAL TRIAL
+Boss renforcé, deux élites, colonnes d’énergie · sans être touché : bonus doublé|Stronger boss, two elites, energy columns · without being hit: bonus doubled
 VAGUE 100|WAVE 100
 Le Néant, forme finale|The Void, final form
 La faille se déchire…|The rift tears open…
@@ -2092,7 +2106,7 @@ const PATTERNS = [
   [/^NOUVELLE ZONE : (.+)$/, 'NEW AREA: $1'],
   [/^Prochaine vague (\d+)$/, 'Next wave $1'], [/^(\d+) ennemis$/, '$1 enemies'], [/^Tes dégâts : (.+) par seconde$/, 'Your damage: $1 per second'], [/^Synergies actives : (.+)$/, 'Active synergies: $1'],
   [/^\+(\d+) % de dégâts par seconde$/, '+$1% damage per second'], [/^\+(\d+) % de vitesse$/, '+$1% speed'], [/^−(\d+) % de recharge$/, '−$1% cooldown'], [/^\+(\d+) PV$/, '+$1 HP'],
-  [/^SÉRIE x(\d+)$/, 'STREAK x$1'], [/^VAGUE PARFAITE ! \+(\d+) ◆$/, 'PERFECT WAVE! +$1 ◆'], [/^Palier : vague (\d+)$/, 'Milestone: wave $1'],
+  [/^SÉRIE x(\d+)$/, 'STREAK x$1'], [/^VAGUE PARFAITE ! \+(\d+) ◆$/, 'PERFECT WAVE! +$1 ◆'], [/^CHRONO RÉUSSI ! \+(\d+) ◆$/, 'BEAT THE CLOCK! +$1 ◆'], [/^Palier : vague (\d+)$/, 'Milestone: wave $1'],
   [/^Note de combat : ([SABC])$/, 'Combat grade: $1'], [/^Vagues parfaites : (\d+)$/, 'Perfect waves: $1'], [/^Meilleure série : (\d+)$/, 'Best streak: $1'],
   [/^Conseils calculés pour (.+)$/, 'Advice computed for $1'], [/^arme : (.+)$/, 'weapon: $1'], [/^Affinité : (.+) \+30 %$/, 'Affinity: $1 +30%'],
   [/^Emplacement (\d) libre$/, 'Slot $1 empty'], [/^Emplacement (\d)$/, 'Slot $1'], [/^(.+) \(affinité comprise\)$/, '$1 (affinity included)'],
