@@ -494,6 +494,102 @@ ROI DES OMBRES|SHADOW KING
 Maître du manoir|Master of the manor
 Il a éteint chaque lumière du manoir pour ne plus voir ce qu’il avait perdu.|He put out every light in the manor so he would no longer see what he had lost.
 LA TRAME DU VIDE|THE WEFT OF THE VOID
+Diablotin de braise|Ember imp
+Plonge sur toi : sa trajectoire s’affiche avant|Dives at you: its path shows first
+Cracheur de magma|Magma spitter
+Fait pleuvoir de la lave là où tu te tiens : bouge|Rains lava where you stand: move
+Garde de la forteresse|Fortress guard
+Lève son bouclier puis frappe : saute ou recule|Raises its shield then bashes: jump or back off
+Méduse abyssale|Abyssal jellyfish
+Ses filaments s’illuminent, puis une onde tombe sous elle : écarte-toi|Its tendrils light up, then a shock falls below it: step aside
+Requin des profondeurs|Deep shark
+Ses yeux rougissent, puis il charge au ras du sol : saute|Its eyes turn red, then it charges low: jump
+Baudroie|Anglerfish
+Son leurre s’allume et vise : le tir part quand la ligne se fige|Its lure lights up and aims: it fires when the line freezes
+Ronce vivante|Living bramble
+Des épines jaillissent sous tes pieds : la zone est marquée avant|Thorns burst under your feet: the spot is marked first
+Sylvain maudit|Cursed sylvan
+S’accroupit puis bondit sur toi : esquive au dernier moment|Crouches then leaps at you: dodge at the last moment
+Spore errante|Drifting spore
+Relâche un nuage de poison au sol : ne reste pas dessous|Drops a poison cloud on the ground: don’t stay under it
+Harpie des vents|Wind harpy
+Traverse l’écran à ta hauteur : sa ligne de vol est marquée|Sweeps across at your height: its flight line is marked
+Sentinelle céleste|Sky sentinel
+Appelle la foudre sur toi : la colonne est annoncée|Calls lightning on you: the column is shown first
+Gardien ailé|Winged guardian
+Se cabre puis fonce : saute par-dessus|Rears up then charges: jump over it
+Fragment dimensionnel|Dimensional shard
+Se téléporte au-dessus de toi puis retombe : la destination est marquée|Teleports above you then drops: the spot is marked
+Rôdeur du néant|Void prowler
+Ouvre un vortex qui t’attire : cours dans l’autre sens|Opens a vortex that pulls you in: run the other way
+Prisme oublié|Forgotten prism
+Son œil rougit puis il tire trois éclats : passe entre eux|Its eye turns red then it fires three shards: slip between them
+Prince des braises|Prince of embers
+Gardien de la porte|Gatekeeper
+Reine des méduses|Jellyfish queen
+Mâchoire des abysses|Jaws of the abyss
+Roncier ancestral|Ancient briar
+Sylvain hurleur|Howling sylvan
+Reine des tempêtes|Storm queen
+Griffon d’or|Golden griffin
+Cœur fracturé|Fractured heart
+Dévoreur d’étoiles|Star devourer
+ENFER ARDENT|BLAZING INFERNO
+LA FORTERESSE|THE FORTRESS
+Enfer ardent|Blazing Inferno
+LE SEIGNEUR DES CENDRES|THE LORD OF ASHES
+Maître de la forteresse|Master of the fortress
+Il a forgé sa couronne dans la lave qui coulait par la première faille.|He forged his crown in the lava that poured through the first rift.
+Cendre royale|Royal ash
+Seigneur des cendres|Lord of ashes
+LES ABYSSES|THE ABYSS
+LA FOSSE|THE TRENCH
+Les Abysses|The Abyss
+LE LÉVIATHAN|THE LEVIATHAN
+Souverain des abysses|Sovereign of the deep
+Il dormait sous la cité engloutie. Les failles ont fait trembler son lit.|It slept beneath the sunken city. The rifts shook its bed.
+Marée noire|Black tide
+Plongeur des abysses|Abyss diver
+FORÊT MAUDITE|CURSED FOREST
+LA CLAIRIÈRE NOIRE|THE BLACK GLADE
+Forêt maudite|Cursed Forest
+L’ARBRE-MÈRE CORROMPU|THE CORRUPTED MOTHER TREE
+Cœur de la forêt maudite|Heart of the cursed forest
+La sœur du Gardien des Racines. Le Néant a coulé dans sa sève.|Sister of the Root Guardian. The Void flowed into her sap.
+Sève maudite|Cursed sap
+Druide corrompu|Corrupted druid
+CIEUX BRISÉS|SHATTERED SKIES
+LE SANCTUAIRE|THE SANCTUARY
+Cieux brisés|Shattered Skies
+L’ARCHONTE DES CIEUX|THE SKY ARCHON
+Gardien des îles brisées|Keeper of the broken isles
+Il veille sur ce qui reste du ciel depuis que le Roi du Néant l’a brisé.|He watches over what is left of the sky since the Void King shattered it.
+Séraphin d’or|Golden seraph
+Gardien céleste|Celestial guardian
+DIMENSION OUBLIÉE|FORGOTTEN DIMENSION
+LE POINT ZÉRO|POINT ZERO
+Dimension oubliée|Forgotten Dimension
+L’OUBLIÉ|THE FORGOTTEN
+Ce qui reste quand tout s’efface|What remains when everything fades
+Chaque niveau effacé, chaque idée abandonnée a fini ici. Il se souvient de tout.|Every erased level, every abandoned idea ended up here. It remembers everything.
+Voile de l’oubli|Veil of oblivion
+Voyageur oublié|Forgotten traveler
+LA LAVE MONTE|THE LAVA RISES
+Saute au bon moment|Jump at the right time
+CHARGE DE CENDRES|ASH CHARGE
+TOURBILLON|WHIRLPOOL
+Nage dans l’autre sens|Swim the other way
+MUR D’ÉPINES|WALL OF THORNS
+Reste au sol|Stay on the ground
+LA FORÊT SE VENGE|THE FOREST STRIKES BACK
+Change de côté|Switch sides
+BOURRASQUE|GUST
+Résiste au vent|Hold against the wind
+JUGEMENT|JUDGMENT
+Écarte-toi du point d’impact|Get away from the impact point
+SINGULARITÉ|SINGULARITY
+DIMENSION RENVERSÉE|DIMENSION FLIPPED
+Saute, puis reste au sol|Jump, then stay on the ground
 Gardienne de l’abîme|Keeper of the abyss
 Elle recoud le Néant avec les fils de chaque course abandonnée.|It sews the Void back together with the threads of every abandoned run.
 Glitchling|Glitchling

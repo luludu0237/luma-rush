@@ -469,9 +469,9 @@
     for (const ch of D.CHARACTERS.filter(c => save.chars.includes(c.id))) { const b = save.charBest[ch.id] || { run: 0, battle: 0 }, tr = el('tr'); tr.append(el('td', null, ch.name), el('td', null, b.run ? fmt(b.run) : '—'), el('td', null, b.battle ? String(b.battle) : '—')); cr.append(tr); }
     const wr = $('worldRecords'); wr.textContent = '';
     for (const w of D.worldRecords(save, LR.Worlds ? LR.Worlds.list() : [])) {
-      const row = el('div', 'world-rec' + (w.boss ? ' done' : '')), bar = el('i'); bar.style.width = (w.reached * 10) + '%';
+      const row = el('div', 'world-rec' + (w.boss ? ' done' : '')), bar = el('i'); bar.style.width = Math.round((w.reached / (w.to - w.from + 1)) * 100) + '%'; // 4.9 : le monde 11 compte 50 vagues
       const track = el('span', 'bar'); track.append(bar);
-      row.append(el('b', null, w.name), el('small', null, `Vagues ${w.from}-${w.to} · ${w.reached}/10${w.boss ? ' · boss battu ✓' : ''}`), track); wr.append(row);
+      row.append(el('b', null, w.name), el('small', null, `Vagues ${w.from}-${w.to} · ${w.reached}/${w.to - w.from + 1}${w.boss ? ' · boss battu ✓' : ''}`), track); wr.append(row);
     }
     const ht = $('historyTable'); ht.textContent = '';
     const hh = el('tr'); for (const h of ['MODE', 'RÉSULTAT', 'PERSO', 'DATE']) hh.append(el('th', null, h)); ht.append(hh);
@@ -1241,7 +1241,7 @@
   // Icône d'une carte : un dessin du jeu (« foret:ennemi:pose », « effet:nom ») ou une icône des planches.
   function newsIcon(spec) {
     const [kind, a, b] = spec.split(':');
-    const ART = { foret: LR.ForetArt, volcan: LR.VolcanArt, glace: LR.GlaceArt, manoir: LR.ManoirArt };
+    const ART = { foret: LR.ForetArt, volcan: LR.VolcanArt, glace: LR.GlaceArt, manoir: LR.ManoirArt, confins: LR.ConfinsArt };
     if (kind === 'wpn' && LR.VFX) return LR.VFX.weaponEl(a, 40); // 4.7 : le vrai modèle de l'arme
     if (kind === 'vody') { const i = el('i', 'vody-can news-can'); i.setAttribute('aria-hidden', 'true'); return i; } // la canette du bouton VODY
     if (kind === 'rooky' && LR.Rooky) { const c = LR.Pixel.toCanvas(LR.Rooky.portrait(a || 'attentif')); c.className = 'news-pix'; c.setAttribute('aria-hidden', 'true'); return c; }

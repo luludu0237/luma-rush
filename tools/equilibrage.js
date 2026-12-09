@@ -21,8 +21,8 @@ function game(charId, weaponId, seed) {
   // Seconde chance : seulement l'atout gratuit d'Ossian (le robot n'équipe pas la compétence).
   let used = false;
   const G = absorb({ mods, boost, slots: [], charId, trySecond: () => (mods.freeSecond && !used ? (used = true) : false), second: 0 });
-  const LR = { D: L, E, I, Build: Bd, Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), CorrompuArt: absorb({ S: 1.6 }), NeantArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 'sim', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G };
-  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/worlds/corrompu.js', 'js/worlds/neant.js', 'js/battle.js']) load(f, LR, { Math: math });
+  const LR = { D: L, E, I, Build: Bd, Maps, Camera, Status, Pixel, ForetArt: absorb({ S: 1.6 }), VolcanArt: absorb({ S: 1.6 }), GlaceArt: absorb({ S: 1.6 }), CorrompuArt: absorb({ S: 1.6 }), NeantArt: absorb({ S: 1.6 }), ManoirArt: absorb({ S: 1.6 }), EnferArt: absorb({ S: 1.6 }), AbyssesArt: absorb({ S: 1.6 }), MauditeArt: absorb({ S: 1.6 }), CieuxArt: absorb({ S: 1.6 }), OublieeArt: absorb({ S: 1.6 }), P: absorb({ save, game: { id: 'sim', stats: {} }, level: () => ({ level: 1 }) }), UI: absorb(), G };
+  for (const f of ['js/bosses.js', 'js/extreme.js', 'js/worlds.js', 'js/worlds/foret.js', 'js/worlds/volcan.js', 'js/worlds/glace.js', 'js/worlds/manoir.js', 'js/worlds/corrompu.js', 'js/worlds/neant.js', 'js/worlds/enfer.js', 'js/worlds/abysses.js', 'js/worlds/maudite.js', 'js/worlds/cieux.js', 'js/worlds/oubliee.js', 'js/battle.js']) load(f, LR, { Math: math });
   const Bt = LR.Battle; Bt.start();
   return { Bt, W: Bt.get(), PL: Bt.player(), G, rnd };
 }

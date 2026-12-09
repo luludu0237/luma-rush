@@ -1124,6 +1124,9 @@
     const ev = D.WAVE_EVENTS[W.wave], xb = XD.isBossWave(W.wave) ? XD.bossFor(W.wave) : null, extreme = W.wave > XD.FROM && W.wave <= XD.LAST;
     if (extreme && LR.X) E.music.world = LR.X.EXTREME_SONG;
     if (ev && !ev.cine) { LR.UI.banner(ev.title, ev.sub, '#ff5df0'); E.sfx('alarm'); }
+    if (extreme && world && world.bossWave === W.wave && D.byId(D.BOSSES, world.boss)) { // 4.9 : boss du monde 11 (vague 125), à la place de la règle du jour
+      W.phase = 'boss'; startBoss(D.byId(D.BOSSES, world.boss)); return;
+    }
     if (xb) { // boss du mode EXTRÊME : nom, puis sa mécanique annoncée avant le combat
       W.phase = 'cine';
       W.cine = { lines: [`VAGUE ${W.wave} · ${xb.name}`, xb.title, 'MÉCANIQUE : ' + xb.mech], t: 0.4, ev: { boss: 'x_' + xb.id, hp: 1, aggr: 1 + (W.wave - XD.FROM) * 0.006 } };
@@ -1136,7 +1139,7 @@
         if (ev.cine) { W.phase = 'cine'; W.cine = { lines: ev.cine.slice(), t: 0.4, ev }; return; }
         startBoss(D.byId(D.BOSSES, ev.boss), false, ev); return;
       }
-      const main = world && W.wave === world.to, pal = ev && ev.palier ? ev : null;
+      const main = world && W.wave === (world.bossWave || world.to), pal = ev && ev.palier ? ev : null; // 4.9 : boss de monde possible avant la fin (Cieux : 95)
       startBoss(main ? D.byId(D.BOSSES, world.boss) : D.pickBoss(save(), Math.random), !main && D.isLesserBossWave(W.wave), pal || undefined);
       if (pal) { // palier (Lot 3) : escorte, colonnes d'énergie, chrono — tout passe par l'état de l'hôte en coop
         W.palier = pal; W.palT = pal.chrono || 0; W.ruleZT = 2.5;
