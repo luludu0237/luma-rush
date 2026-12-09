@@ -5,9 +5,10 @@
 # Sortie : schema.sql, donnees-luma.sql, auth.sql (SENSIBLE : jetons de session, droits 600), comptes.txt, SHA256SUMS.
 set -euo pipefail
 . "$(dirname "$0")/pg.sh"
+garde ancienne ANCIENNE_DB_URL
 OUT="${1:?dossier de sortie}"; mkdir -p "$OUT"; umask 077
 export PGOPTIONS='-c default_transaction_read_only=on'
-echo "Export depuis l'hôte $(hote ANCIENNE_DB_URL) vers $OUT"
+echo "Export (lecture seule) depuis $(ident ANCIENNE_DB_URL) vers $OUT"
 pgd ANCIENNE_DB_URL --schema-only -n luma -n public --no-owner --no-privileges > "$OUT/schema.sql"
 # Données du jeu (tous les schémas luma), en INSERT avec noms de colonnes : relisibles et indépendantes de l'ordre des colonnes.
 pgd ANCIENNE_DB_URL --data-only -n luma --column-inserts --no-owner > "$OUT/donnees-luma.sql"
