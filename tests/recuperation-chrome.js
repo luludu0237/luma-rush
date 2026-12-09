@@ -70,7 +70,7 @@ const text = "document.getElementById('onlineBox').innerText";
     const plant = exp => c.run(`localStorage.setItem('luma-online-session', JSON.stringify({ url: '${origin}/ancienne', access_token: 'e30.${b64({ sub: ME, base: 'old' })}.x', refresh_token: 'ref:old:${ME}', expires_at: ${exp} })); return 1;`);
     await plant(0); oldPaths.clear();
     let r = await c.run(probe);
-    assert.ok(!r.ok && /rafraîchir/.test(r.message) && oldPaths.size === 0, 'session périmée : la sonde s’arrête sans aucun appel ni rafraîchissement');
+    assert.ok(!r.ok && /rafraîchir/.test(r.message) && r.minutesRestantes <= 2 && oldPaths.size === 0, 'session périmée : la sonde s’arrête sans aucun appel ni rafraîchissement');
     await plant('Date.now() + 3600000');
     const ls0 = await c.run('return JSON.stringify(Object.entries(localStorage).sort());');
     r = await c.run(probe);

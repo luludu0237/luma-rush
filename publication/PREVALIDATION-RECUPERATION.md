@@ -104,14 +104,14 @@ La sauvegarde de jeu n'est jamais touchée.
 
 **Étape A — maintenant possible, sans migration, en lecture seule** : `publication/sonde-lecture-4.7.js`.
 1. Sur ton appareil habituel, ouvre le jeu **publié** (4.7.0 : son `online.js` est identique à `origin/main`, vérifié par empreinte).
-2. Va dans **CLASSEMENT → ENTRE AMIS**. Le jeu rafraîchit lui-même ta session, comme d'habitude.
-3. Dans l'heure qui suit, ouvre la console du navigateur sur cette page et colles-y tout le contenu du fichier. Lis-le d'abord, il est court.
+2. **Ne touche ni à CLASSEMENT, ni à une partie RUN, ni à COOP/Avis** : dans la 4.7, ces gestes écrivent sur l'ancienne base (scores en attente, profil, session). Mode d'emploi complet : `publication/INSTRUCTIONS-SONDE.md`.
+3. Depuis le menu, ouvre la console du navigateur sur cette page et colles-y tout le contenu du fichier. Lis-le d'abord, il est court.
 4. La sonde affiche un tableau de vérifications (« OK » / « NON CONFORME ») et la liste de tes groupes : nom, membres, créateur, ton RUN, ta vague BATTLE.
 5. Envoie-moi ce tableau si tu veux : **il ne contient aucun jeton.**
 
 Ce que fait la sonde :
 - 2 sortes d'appels en lecture : `lr_my_groups` et `lr_board`. Ce sont des fonctions STABLE, que PostgreSQL empêche d'écrire.
-- Elle **ne rafraîchit pas** la session : si le jeton expire bientôt, elle s'arrête et te demande l'étape 2.
+- Elle **ne rafraîchit pas** la session : si le jeton expire bientôt, elle s'arrête **sans aucun appel** (cas le plus probable si tu n'as pas utilisé le classement dans l'heure).
 - Elle ne crée aucun compte et n'écrit rien dans `localStorage` ; elle le vérifie elle-même.
 
 Testée dans Chrome contre la copie locale :
