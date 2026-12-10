@@ -39,13 +39,13 @@
   };
 
   // ───────────── Écrans ─────────────
-  const SCREENS = ['coop', 'adventure', 'cine', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
+  const SCREENS = ['coop', 'adventure', 'cine', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit', 'pause', 'results', 'boost', 'reveal', 'confirm'];
   function show(id, keep) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     shown = id || null;
     if (id && blurKey) { blurKey = ''; E.cvs.style.filter = ''; E.cvs.style.transform = ''; } // un écran de menu : jamais de flou de Vody
     for (const s of SCREENS) { if (keep && keep.includes(s)) continue; const e = $(s), on = s === id; e.classList.toggle('on', on); e.inert = !on; }
-    if (['coop', 'adventure', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
+    if (['coop', 'adventure', 'relics', 'news', 'onboard', 'feedback', 'hub', 'prep', 'shop', 'collection', 'achievements', 'board', 'settings', 'profilePage', 'editprofile', 'keys', 'touchedit'].includes(id)) screen = id;
   }
   function overlay(id, on) { const e = $(id); e.classList.toggle('on', on); e.inert = !on; }
   function go(id) { E.sfx('click'); RENDER[id] && RENDER[id](); show(id); }
@@ -147,8 +147,6 @@
     $('pfCoins').textContent = fmt(save.coins);
     const dif = save.difficulty, best = recordOf(dif);
     $('runBest').textContent = best ? `Record ${D.DIFFICULTIES[dif].name} : ${fmt(best)} pts` : 'Course infinie · boss tous les 10 000 pts';
-    diffPicker($('hubDiff'), dif, id => { save.difficulty = id; P.persist(); RENDER.hub(); });
-    $('easyBest').textContent = save.easy.best ? `Sans boss · record ${fmt(save.easy.best)}` : 'Sans boss · plus tranquille';
     $('battleBest').textContent = save.bestWave ? `Meilleure vague : ${save.bestWave}` : 'Vagues d’ennemis · boss toutes les 5 vagues';
     const got = D.ACHIEVEMENTS.filter(a => save.ach[a.id]).length;
     $('achCount').textContent = `${got}/${D.ACHIEVEMENTS.length}`;
@@ -377,16 +375,16 @@
     const cls = save.theme === t.id ? 'eq' : owned ? '' : !met ? 'locked' : price != null && save.coins >= price ? 'buyable' : '';
     return card({ art: sw, name: t.name, desc: t.desc, cls, status: save.theme === t.id ? 'ÉQUIPÉ' : owned ? 'CHOISIR' : price == null || !met ? D.reqText(t.req) : 'ACHETER', price: !owned && met && price != null ? price : null,
       onClick: c => {
-        if (owned) { save.theme = t.id; E.setTheme(t.id); P.persist(); E.sfx('click'); shop ? RENDER.shop() : RENDER.custom(); return; }
+        if (owned) { save.theme = t.id; E.setTheme(t.id); P.persist(); E.sfx('click'); shop ? RENDER.shop() : RENDER.collection(); return; }
         if (price == null || !met) { refuse(c); return; }
-        tryBuy('theme', t.id, c, () => { save.theme = t.id; E.setTheme(t.id); P.persist(); }); if (!shop) RENDER.custom();
+        tryBuy('theme', t.id, c, () => { save.theme = t.id; E.setTheme(t.id); P.persist(); }); if (!shop) RENDER.collection();
       } });
   }
 
   // ───────────── Collection ─────────────
   let colTab = 'char';
   RENDER.collection = function () {
-    tabs($('colTabs'), [['char', 'PERSONNAGES'], ['skin', 'SKINS'], ['item', 'OBJETS'], ['boss', 'BESTIAIRE']], colTab, t => { colTab = t; RENDER.collection(); });
+    tabs($('colTabs'), [['char', 'PERSONNAGES'], ['skin', 'SKINS'], ['theme', 'THÈMES'], ['item', 'OBJETS'], ['boss', 'BESTIAIRE']], colTab, t => { colTab = t; RENDER.collection(); });
     const grid = $('colGrid'); grid.textContent = '';
     let n = 0, tot = 0;
     if (colTab === 'char') for (const ch of D.CHARACTERS) {
@@ -396,6 +394,7 @@
         cls: own ? (save.char === ch.id ? 'eq' : '') : 'locked', status: own ? (save.char === ch.id ? 'SÉLECTIONNÉ' : 'CHOISIR') : hidden ? 'SECRET' : ch.price != null ? `Boutique · ${fmt(ch.price)} ◆${ch.req ? ' · ' + D.reqText(ch.req) : ''}` : D.reqText(ch.req),
         onClick: c => { if (!own) return refuse(c); save.char = ch.id; P.persist(); E.sfx('click'); RENDER.collection(); } }));
     }
+    if (colTab === 'theme') for (const t of D.THEMES) { tot++; if (save.themes.includes(t.id)) n++; grid.append(themeCard(t, false)); } // 4.9 : ex-écran PERSONNALISATION
     if (colTab === 'skin') for (const sk of D.SKINS) {
       const own = save.skins.includes(sk.id); tot++; if (own) n++;
       const hidden = sk.secret && !own;
@@ -418,18 +417,6 @@
   };
 
   // ───────────── Personnalisation ─────────────
-  RENDER.custom = function () {
-    const tg = $('themeGrid'); tg.textContent = '';
-    for (const t of D.THEMES) tg.append(themeCard(t, false));
-    $('skinFor').textContent = D.byId(D.CHARACTERS, save.char).name;
-    const sg = $('skinGrid'); sg.textContent = '';
-    for (const sk of D.SKINS.filter(s => save.skins.includes(s.id))) {
-      const eq = (save.skinByChar[save.char] || 'default') === sk.id;
-      sg.append(card({ preview: () => skinShowcase(sk.id), art: charCanvas(save.char, sk.id, 96, { st: 'idle' }), name: sk.name, rarity: sk.rarity, desc: 'Style : ' + sk.style, cls: eq ? 'eq' : '', status: eq ? 'ÉQUIPÉ' : 'ÉQUIPER',
-        onClick: () => { save.skinByChar[save.char] = sk.id; P.persist(); E.sfx('click'); RENDER.custom(); } }));
-    }
-    coinsNow();
-  };
 
   // ───────────── Succès ─────────────
   const rewardText = r => [r.coins ? `+${fmt(r.coins)} ◆` : '', r.loot ? `objet ${RNAME(r.loot === 'boss' ? 'rare' : r.loot)}+` : '', r.skin ? 'skin' : '', r.char ? 'personnage' : '', r.theme ? 'thème' : '', r.xp ? `+${r.xp} XP` : ''].filter(Boolean).join(' · ');
@@ -545,7 +532,6 @@
     }
   }
   const setWorld = async v => { save.opts.worldVisible = v; save.opts.worldPending = true; P.persist(); E.sfx('click'); return syncWorldOpt(); };
-  $('worldChk').onchange = async e => { $('worldChkNote').textContent = 'Envoi…'; $('worldChkNote').textContent = await setWorld(e.target.checked); };
   $('worldOpt').onchange = async e => { await setWorld(e.target.checked); renderWorld(); };
   $('worldRefresh').onclick = () => { E.sfx('click'); renderWorld(); };
   $('worldPrev').onclick = () => { if (world.busy || world.page === 0) return; world.page--; renderWorld(); };
@@ -577,8 +563,7 @@
     renderInstall();
     $('settings').classList.toggle('in-pause', state === 'pause');
     langPicker($('setLang'));
-    renderUiOpts(); $('fxSel').value = save.opts.fx; $('worldChk').checked = save.opts.worldVisible; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
-    const id = $('setIdentity'); id.textContent = ''; id.append(Pr.identity(40));
+    renderUiOpts(); $('fxSel').value = save.opts.fx; $('perfChk').checked = save.opts.perf; $('vibrateChk').checked = save.opts.vibrate; renderUndo(); status(''); $('xferBox').hidden = true; $('assistChk').checked = save.opts.assist; $('softDarkChk').checked = save.opts.softDark; $('floatChk').checked = save.opts.floatStick; $('btnScale').value = Math.round(save.opts.btnScale * 100); $('btnScaleVal').textContent = $('btnScale').value + ' %';
     $('sfxVol').value = Math.round(save.opts.sfxVol * 100); $('sfxVolVal').textContent = $('sfxVol').value + ' %';
     $('musicVol').value = Math.round(save.opts.musicVol * 100); $('musicVolVal').textContent = $('musicVol').value + ' %';
     $('qualitySel').value = save.opts.quality; $('shakeChk').checked = save.opts.shake; $('runTouchSel').value = save.runControls;
@@ -1131,7 +1116,6 @@
   // Boutons des menus
   const openRun = easy => { prepMode = 'run'; prepCoop = false; prepEasy = easy === undefined ? save.difficulty === 'easy' : easy; go('prep'); };
   $('runBtn').onclick = () => openRun();
-  $('easyBtn').onclick = () => openRun(true);
   $('easyShopBtn').onclick = () => { shopTab = 'life'; go('shop'); };
   $('battleBtn').onclick = () => { prepMode = 'battle'; prepCoop = false; if (!save.opts.tutoBattle) { battleTutorial(() => go('prep')); return; } go('prep'); }; // premier BATTLE : le tutoriel d'abord
   $('startBtn').onclick = () => { if (prepCoop) { prepCoop = false; E.sfx('click'); go('coop'); renderCoop(); return; } startGame(prepMode, prepOpts()); };
@@ -1162,7 +1146,6 @@
     label();
   }
   $('friendsBtn').onclick = () => openCoop(); // « COOP » : le vrai salon de coopération (remplace « Défier mes amis »)
-  $('groupBoardBtn').onclick = () => groupBoard(false);
   $('worldBtn').onclick = () => { boardView = 'world'; go('board'); };
   $('resGroupBtn').onclick = () => { if (!overReady) return; const m = mode; toMenu(); groupBoard(m === 'battle', m); };
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
@@ -1386,11 +1369,7 @@
   $('settingsBtn').onclick = () => go('settings');
   $('profile').onclick = () => go('profilePage');
   $('profileBtn').onclick = () => go('profilePage');
-  $('charsBtn').onclick = () => { colTab = 'char'; go('collection'); };
   $('pfEdit').onclick = () => Pr.openEditor('profilePage');
-  $('editProfileBtn').onclick = () => Pr.openEditor('settings');
-  $('pfAchBtn').onclick = () => go('achievements');
-  $('pfBoardBtn').onclick = () => go('board');
   $('keysBtn').onclick = () => go('keys');
   $('keysBack').onclick = () => { C.capture = null; go('settings'); };
   $('touchEditRunBtn').onclick = () => openTouchEditor('run');

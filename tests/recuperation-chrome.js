@@ -140,7 +140,7 @@ const text = "document.getElementById('onlineBox').innerText";
     // Anglais : textes traduits.
     await c.run("LR.P.save.lang = 'en'; LR.P.persist(); localStorage.removeItem('luma-recup'); return 1;");
     await c.reload(); await sleep(600);
-    await c.run("document.getElementById('groupBoardBtn').click(); return 1;");
+    await c.run("LR.UI.go('board'); [...document.querySelectorAll('#boardViews button')].find(b => b.textContent === 'ENTRE AMIS').click(); return 1;");
     await c.until(`${text}.includes('(unverified)')`, 'anglais : ancien score', 15000);
     step('anglais : « (unverified) »');
     assert.equal(await c.run("return localStorage.getItem('luma-rush-v2');").then(v => JSON.parse(v).coins), save1.coins, 'progression (dont les gains de la partie) intacte après la récupération');

@@ -124,10 +124,10 @@ function api(req, res) {
     await c.run(`[...document.querySelectorAll('#boardViews button')].find(b => b.textContent === 'ENTRE AMIS').click(); return 1;`);
     await c.until(`!${$('onlineBox')}.hidden && ${$('worldBox')}.hidden && /groupe|Défie tes amis|Rejoindre/i.test(${$('onlineBox')}.textContent)`, 'entre amis', 15000);
     step('onglet ENTRE AMIS : classement privé séparé, toujours disponible');
-    // 9. Retrait depuis Réglages : appliqué aussitôt, profil et scores gardés pour le jeu.
-    await c.run(`LR.UI.go('settings'); await new Promise(r => setTimeout(r, 200)); const k = ${$('worldChk')}; if (!k.checked) throw new Error('case non cochée par défaut'); k.click(); return 1;`);
-    await c.until(`/n’apparais plus/.test(${$('worldChkNote')}.textContent)`, 'retrait envoyé', 15000);
-    await c.run(`LR.UI.go('board'); await new Promise(r => setTimeout(r, 200)); [...document.querySelectorAll('#boardViews button')].find(b => b.textContent === 'MONDIAL').click(); return 1;`);
+    // 9. Retrait depuis le classement (4.9 : seule case, la copie dans Réglages faisait doublon).
+    await c.run(`[...document.querySelectorAll('#boardViews button')].find(b => b.textContent === 'MONDIAL').click(); return 1;`);
+    await c.until(`/59|60 joueurs classés/.test(${$('worldStatus')}.textContent) || ${$('worldOpt')}.checked`, 'mondial', 15000);
+    await c.run(`const k = ${$('worldOpt')}; if (!k.checked) throw new Error('case non cochée par défaut'); k.click(); return 1;`);
     await c.until(`/59 joueurs classés/.test(${$('worldStatus')}.textContent) && /n’apparais pas/.test(${$('worldMe')}.textContent) && !${$('worldOpt')}.checked`, 'retiré', 15000);
     assert.equal(await c.run(`return ${$('worldList')}.textContent.includes('Testeur');`), false);
     assert.equal(db(`select count(*) from luma.scores where user_id = (select user_id from luma.players where name = 'Testeur')`), '1', 'score gardé');

@@ -15,7 +15,7 @@ const $ = id => `document.getElementById('${id}')`, step = s => console.log('  �
     await c.go(server.url); await sleep(500);
     await c.run(`const s = LR.P.save; s.flags.pseudoChosen = true; s.flags.pseudoOk = true; s.profile.name = 'Avant'; s.stats.games = 5; s.coins = 900; s.xp = 3000; s.seenNews = LR.D.NEWS_ID; LR.P.persist(); return 1;`);
     await c.go(server.url); await sleep(900);
-    for (const id of ['hub', 'shop', 'collection', 'custom', 'achievements', 'board', 'settings', 'profilePage', 'keys']) {
+    for (const id of ['hub', 'shop', 'collection', 'achievements', 'board', 'settings', 'profilePage', 'keys']) {
       await c.run(`LR.UI.go('${id}'); await new Promise(r => setTimeout(r, 300)); return 1;`);
       assert.ok(await c.run(`return ${$(id)}.classList.contains('on');`), id);
       const accounts = await c.run(`return [...${$(id)}.querySelectorAll('input[type=password], input[type=email]')].length + (/MON COMPTE|SE CONNECTER|CRÉER UN COMPTE|J’AI DÉJÀ UN COMPTE/i.test(${$(id)}.innerText) ? 1 : 0);`);

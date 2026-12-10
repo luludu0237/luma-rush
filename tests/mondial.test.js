@@ -55,11 +55,11 @@ t('NOUVEAUTÉS 4.8 : Roi du Néant, mode Extrême, atouts et classement mondial,
   assert.ok(!/\?v=4\.7"/.test(read('index.html')), 'aucun fichier resté en 4.7');
 });
 
-t('menu : bouton CLASSEMENT MONDIAL visible, classement entre amis toujours séparé, réglage de participation présent', () => {
+t('menu : une seule entrée CLASSEMENTS (mondial, entre amis, appareil en onglets), réglage de participation présent', () => {
   const html = read('index.html');
-  assert.match(html, /<button id="worldBtn" class="nav-world">[\s\S]*?CLASSEMENT MONDIAL<\/button>/);
-  assert.match(html, /<button data-go="board">[\s\S]*?CLASSEMENT<\/button>/, 'ancien bouton CLASSEMENT gardé');
-  for (const id of ['worldModes', 'worldMe', 'worldStatus', 'worldList', 'worldPrev', 'worldNext', 'worldPage', 'worldRefresh', 'worldOpt', 'worldChk', 'onlineBox', 'groupBoardBtn']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /<button id="worldBtn" class="nav-world">[\s\S]*?CLASSEMENTS<\/button>/);
+  assert.ok(!html.includes('data-go="board"') && !html.includes('id="groupBoardBtn"') && !html.includes('id="worldChk"'), '4.9 : plus de doublons vers les classements');
+  for (const id of ['worldModes', 'worldMe', 'worldStatus', 'worldList', 'worldPrev', 'worldNext', 'worldPage', 'worldRefresh', 'worldOpt', 'onlineBox']) assert.ok(html.includes(`id="${id}"`), id);
   const ui = read('js/ui.js');
   assert.match(ui, /\[\['world', 'MONDIAL'\], \['online', 'ENTRE AMIS'\], \['local', 'CET APPAREIL'\]\]/);
   assert.match(ui, /\$\('worldBtn'\)\.onclick = \(\) => \{ boardView = 'world'; go\('board'\); \}/);

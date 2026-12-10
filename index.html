@@ -82,21 +82,14 @@
         <div class="modes">
           <button class="mode run" id="runBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5.1 5.1 0 0 1-4.4-2.4l-1-1.6a2 2 0 0 0-2.5-.8L6 8.3V13h2V9.6z"/></svg></span><b>RUN MODE</b><small id="runBest">Course infinie</small></button>
           <button class="mode battle" id="battleBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M6.9 3 3 3v3.9l7.2 7.2-2.8 2.8-1.4-1.4L4.6 17l2 2-2.6 2.6L5.4 23 8 20.4l2 2 1.4-1.4-1.4-1.4 2.8-2.8 7.2 7.2H21v-3.9L6.9 3zM21 3h-3.9l-5.6 5.6 3.9 3.9L21 6.9z"/></svg></span><b>BATTLE MODE</b><small id="battleBest">Vagues &amp; boss</small><em class="mode-badge">SOLO · COOP À 2</em></button>
-          <div class="diffs" id="hubDiff" role="group" aria-label="Difficulté du RUN"></div>
-          <button class="mode easy" id="easyBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M12 21.4 10.600 20C5.400 15.400 2 12.300 2 8.500 2 5.400 4.400 3 7.500 3c1.700 0 3.400.8 4.500 2.100C13.100 3.800 14.800 3 16.500 3 19.600 3 22 5.400 22 8.500c0 3.800-3.400 6.900-8.600 11.500z"/></svg></span><b>EASY MODE</b><small id="easyBest">Sans boss · plus tranquille</small></button>
           <button class="mode adv" id="advBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M4 2h16v14H4zm2 2v10h12V4zm-4 14h20v2H2zm7-11h2v2H9zm4 0h2v2h-2zM9 10h6v1H9z"/></svg></span><b>AVENTURE</b><small id="advNext">Le Dernier Commit · chapitre 1</small></button>
         </div>
         <nav class="navgrid">
-          <button id="worldBtn" class="nav-world"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 17.9A8 8 0 0 1 4.2 10.2L9 15v1a2 2 0 0 0 2 2zm6.9-2.5A2 2 0 0 0 16 16h-1v-3a1 1 0 0 0-1-1H8v-2h2a1 1 0 0 0 1-1V7h2a2 2 0 0 0 2-2v-.4a8 8 0 0 1 2.9 12.8z"/></svg>CLASSEMENT MONDIAL</button>
+          <button id="worldBtn" class="nav-world"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 17.9A8 8 0 0 1 4.2 10.2L9 15v1a2 2 0 0 0 2 2zm6.9-2.5A2 2 0 0 0 16 16h-1v-3a1 1 0 0 0-1-1H8v-2h2a1 1 0 0 0 1-1V7h2a2 2 0 0 0 2-2v-.4a8 8 0 0 1 2.9 12.8z"/></svg>CLASSEMENTS</button>
           <button data-go="shop"><svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6L5.2 14A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.8-1l3.6-6.5A1 1 0 0 0 20.5 4H5.2l-.9-2zm16 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>BOUTIQUE</button>
-          <button id="charsBtn"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.200 10.300 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>PERSONNAGES</button>
           <button id="profileBtn"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>PROFIL</button>
           <button data-go="collection"><svg viewBox="0 0 24 24"><path d="M4 6H2v14a2 2 0 0 0 2 2h14v-2H4zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4z"/></svg>COLLECTION</button>
-          <button data-go="custom"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.8 0 1.5-.7 1.5-1.5 0-.4-.2-.7-.4-1a1.5 1.5 0 0 1 1.1-2.5H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>PERSON&shy;NALISATION</button>
           <button data-go="achievements"><svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4.4 5A5 5 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5 5 0 0 0 3.6-2.9A5 5 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.8A3 3 0 0 1 5 8zm14 0a3 3 0 0 1-2 2.8V7h2z"/></svg>SUCCÈS <em id="achCount"></em></button>
-          <button data-go="board"><svg viewBox="0 0 24 24"><path d="M16 11V3H8v6H2v12h20V11zm-6-6h4v14h-4zm-6 6h4v8H4zm16 8h-4v-6h4z"/></svg>CLASSEMENT</button>
-          <button id="newsBtn"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.3 6.8.6-5.2 4.5 1.6 6.6L12 16.5 6.2 20l1.6-6.6L2.6 8.9l6.8-.6z"/></svg>NOUVEAUTÉS</button>
-          <button id="feedbackBtn"><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4 1-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 3v6h2V6zm0 8v2h2v-2z"/></svg>AVIS</button>
         </nav>
       </div>
       <aside class="panel side">
@@ -115,7 +108,7 @@
 <section id="prep" class="screen" aria-label="Préparation">
   <div class="sheet">
     <div class="sheet-head"><button class="btn back" data-back>←</button><h2 id="prepTitle">PRÉPARATION</h2><div class="pill"><i class="shard"></i><b class="coinsNow">0</b></div></div>
-    <div class="battle-ways" id="battleWays" hidden><button class="btn primary" id="soloBtn">JOUER EN SOLO</button><button class="btn coop-way" id="friendsBtn">COOP À DEUX</button><button class="btn" id="groupBoardBtn">CLASSEMENT DU GROUPE</button><button class="btn skip-way" id="skipBtn">⏩ ACCÉLÉRER LES VAGUES</button></div>
+    <div class="battle-ways" id="battleWays" hidden><button class="btn primary" id="soloBtn">JOUER EN SOLO</button><button class="btn coop-way" id="friendsBtn">COOP À DEUX</button><button class="btn skip-way" id="skipBtn">⏩ ACCÉLÉRER LES VAGUES</button></div>
     <div id="prepDiffBox"><h3>Difficulté</h3><div class="diffs" id="prepDiff"></div><p class="hint" id="hardNote" hidden>HARDCORE : la vitesse monte plus vite et les boss attaquent plus souvent. Éclats et XP ×1,5. Record à part, non envoyé au classement entre amis.</p></div>
     <div class="panel easy-note" id="easyNote" hidden><p><b>Mode EASY</b> : aucun boss, vitesse qui monte plus lentement, obstacles plus espacés. Records à part, non envoyés au classement entre amis ; éclats et XP réduits de moitié, sans missions ni succès.</p><div class="setline"><b id="easyLives"></b><button class="btn" id="easyShopBtn">BOUTIQUE DE VIES</button></div></div>
     <h3>Personnage</h3><div class="chars" id="prepChars"></div>
@@ -130,9 +123,8 @@
 <!-- ───────── Boutique / Collection / Personnalisation / Succès / Classement / Réglages ───────── -->
 <section id="shop" class="screen" aria-label="Boutique"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>BOUTIQUE</h2><div class="pill"><i class="shard"></i><b class="coinsNow">0</b></div></div><div class="tabs wide" id="shopTabs"></div><div class="grid" id="shopGrid"></div></div></section>
 <section id="collection" class="screen" aria-label="Collection"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>COLLECTION</h2><span class="pill" id="colCount"></span></div><div class="tabs wide" id="colTabs"></div><div class="grid" id="colGrid"></div></div></section>
-<section id="custom" class="screen" aria-label="Personnalisation"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>PERSONNALISATION</h2><div class="pill"><i class="shard"></i><b class="coinsNow">0</b></div></div><h3>Thèmes <small>changent le décor, les couleurs, la musique et l’interface (deux modes)</small></h3><div class="grid" id="themeGrid"></div><h3>Apparence de <span id="skinFor"></span></h3><div class="grid" id="skinGrid"></div></div></section>
 <section id="achievements" class="screen" aria-label="Succès"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>SUCCÈS</h2><span class="pill" id="achTotal"></span></div><div class="list" id="achList"></div></div></section>
-<section id="board" class="screen" aria-label="Classement"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>CLASSEMENT</h2><span class="pill" id="boardPill">Local · cet appareil</span></div><div class="tabs" id="boardViews"><button data-t="online">ENTRE AMIS</button><button data-t="local" class="on">CET APPAREIL</button></div><div id="onlineBox" hidden></div><div id="worldBox" hidden>
+<section id="board" class="screen" aria-label="Classement"><div class="sheet"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>CLASSEMENTS</h2><span class="pill" id="boardPill">Local · cet appareil</span></div><div class="tabs" id="boardViews"><button data-t="online">ENTRE AMIS</button><button data-t="local" class="on">CET APPAREIL</button></div><div id="onlineBox" hidden></div><div id="worldBox" hidden>
   <div class="tabs" id="worldModes"></div>
   <p id="worldMe" class="world-me" hidden></p>
   <p id="worldStatus" class="hint world-status" role="status" aria-live="polite"></p>
@@ -145,7 +137,6 @@
   <h3 class="rec-h">Mondes du BATTLE</h3><div id="worldRecords" class="world-recs"></div>
   <h3 class="rec-h">Dernières parties</h3><table class="table" id="historyTable"></table></div></div></section>
 <section id="settings" class="screen" aria-label="Réglages"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>RÉGLAGES</h2><span></span></div>
-  <div class="set-group menu-only"><h3>Profil</h3><div class="setline"><span id="setIdentity"></span><button class="btn" id="editProfileBtn">MODIFIER PSEUDO ET PHOTO</button></div></div>
   <div class="set-group menu-only"><h3>Langue</h3><div class="tabs lang-pick" id="setLang" translate="no"></div></div>
   <div class="set-group"><h3>Audio</h3>
     <div class="setline"><button class="btn" id="sfxBtn">EFFETS SONORES</button><label class="range">Volume <input type="range" id="sfxVol" min="0" max="100" step="5"><output id="sfxVolVal"></output></label></div>
@@ -178,9 +169,7 @@
     </div>
   </div>
   <div class="set-group menu-only"><h3>Clavier (PC)</h3><div class="setline"><button class="btn" id="keysBtn">PERSONNALISER LES TOUCHES</button></div></div>
-  <div class="set-group menu-only"><h3>Classement</h3><div class="setline"><label class="check-line"><input type="checkbox" id="worldChk"> Apparaître dans le classement mondial</label></div>
-    <p class="hint" id="worldChkNote">Activé par défaut : tes meilleurs scores RUN et BATTLE vérifiés y apparaissent avec ton pseudo et ton avatar, rien d’autre. Décoche pour ne plus apparaître : ton choix s’applique aussitôt. Le classement entre amis n’est pas concerné.</p></div>
-  <div class="set-group"><h3>Aide</h3><div class="ctrl-help" id="helpAll"></div><div class="setline menu-only"><button class="btn" id="btutoBtn">TUTORIEL DU BATTLE MODE</button><button class="btn" id="tutoBtn">TUTORIEL DU RUN</button></div></div>
+  <div class="set-group"><h3>Aide</h3><div class="ctrl-help" id="helpAll"></div><div class="setline menu-only"><button class="btn" id="btutoBtn">TUTORIEL DU BATTLE MODE</button><button class="btn" id="tutoBtn">TUTORIEL DU RUN</button></div><div class="setline menu-only"><button class="btn" id="newsBtn">NOUVEAUTÉS</button><button class="btn" id="feedbackBtn">DONNER MON AVIS</button></div></div>
   <div class="set-group menu-only"><h3>Compte et application</h3><p class="ctrl-help" id="accountInfo">Aucun compte en ligne pour le moment : ta progression est enregistrée sur cet appareil. Utilise le transfert ci-dessous pour la retrouver ailleurs.</p>
     <div class="ctrl-help" id="installHelp"></div>
     <div class="row"><button class="btn primary" id="installBtn" hidden>INSTALLER LUMA RUSH</button><button class="btn" id="fsBtn" hidden>PLEIN ÉCRAN</button></div>
@@ -243,7 +232,7 @@
 <section id="pause" class="screen" aria-label="Pause"><div class="card panel"><h2 class="title">PAUSE</h2><p id="pauseNote" class="note" aria-live="polite" hidden></p><div class="row"><button id="resumeBtn" class="btn primary">REPRENDRE</button><button id="saveQuitBtn" class="btn">SAUVEGARDER ET QUITTER</button><button id="pauseSettingsBtn" class="btn">RÉGLAGES</button><button id="pauseFeedbackBtn" class="btn">SIGNALER UN BUG</button><button id="equipBtn" class="btn" hidden>MON ÉQUIPEMENT</button><button id="quitBtn" class="btn">MENU</button></div><div id="pauseEquip" class="equip" hidden></div></div></section>
 <section id="profilePage" class="screen" aria-label="Profil"><div class="sheet narrow"><div class="sheet-head"><button class="btn back" data-back>←</button><h2>PROFIL</h2><span></span></div>
   <div class="pfhead panel" id="pfHead"></div>
-  <div class="row"><button class="btn primary" id="pfEdit">MODIFIER PSEUDO ET PHOTO</button><button class="btn" id="pfAchBtn">SUCCÈS</button><button class="btn" id="pfBoardBtn">CLASSEMENT</button></div>
+  <div class="row"><button class="btn primary" id="pfEdit">MODIFIER PSEUDO ET PHOTO</button></div>
   <h3>Mon titre</h3><div class="chips" id="pfTitles"></div>
   <h3>Progression</h3><div class="stats-grid" id="pfProgress"></div>
   <h3>Records</h3><div class="stats-grid" id="pfRecords"></div>
