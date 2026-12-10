@@ -502,7 +502,7 @@
       me.textContent = r.me ? `Ta position : ${r.me.rank}e sur ${fmt(r.total)} · ${worldVal(r.me, m)[0]}${r.me.legend ? ' · 👑 LÉGENDE vérifiée' : ''}`
         : !save.opts.worldVisible || r.visible === false ? 'Tu n’apparais pas dans le classement mondial (case ci-dessous).'
         : r.hidden ? 'Ton profil a été masqué du classement mondial par la modération.'
-        : `Tu n’as pas encore de score ${m.toUpperCase()} classé. Joue une partie ${m.toUpperCase()} pour entrer au classement !`;
+        : `Tu n’as pas encore de score ${m.toUpperCase()} classé. Les anciens scores récupérés ne comptent pas ici : joue une partie ${m.toUpperCase()} normale (pas EASY) pour entrer au classement !`;
       const list = $('worldList'); list.textContent = '';
       if (!r.rows.length) list.append(el('p', 'world-empty', r.total ? 'Aucun joueur sur cette page.' : `Personne n’a encore de score ${m.toUpperCase()} au classement mondial. Sois le premier !`));
       for (const row of r.rows) {
@@ -793,7 +793,12 @@
     const sum = (mode === 'run' ? Run : Bt).summary(), out = P.endGame(sum, G.mods);
     const sending = LR.Online.finish(sum), ranked = ++gameNo;
     $('resOnline').hidden = true;
-    sending.then(r => { if (!r || ranked !== gameNo) return; const e = $('resOnline'); e.hidden = false; e.textContent = r.text; e.classList.toggle('error', !r.ok); });
+    sending.then(r => {
+      if (ranked !== gameNo) return;
+      // Partie hors classement (EASY, DIFFICILE, reprise…) : le dire, au lieu de n'afficher aucun envoi (le joueur croyait son score perdu).
+      if (!r) { if (!LR.CONFIG.supabaseUrl) return; r = { ok: true, text: sum.easy ? 'Partie non classée : EASY MODE ne compte pas au classement.' : sum.hard ? 'Partie non classée : le mode DIFFICILE ne compte pas au classement.' : resumed ? 'Partie non classée : une partie reprise ne compte pas au classement.' : 'Partie non classée : seules les parties RUN et BATTLE normales comptent au classement.' }; }
+      const e = $('resOnline'); e.hidden = false; e.textContent = r.text; e.classList.toggle('error', !r.ok);
+    });
     $('hud').classList.remove('on'); $('skillBar').classList.remove('on'); $('touchRun').classList.remove('on'); C.release(); C.visible(false); UI.bossBar(null);
     E.music.hot = false; E.music.boss = false;
     $('resTitle').textContent = victory ? 'VICTOIRE' : 'GAME OVER';

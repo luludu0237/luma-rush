@@ -518,6 +518,10 @@ Vagues plus fournies|Fuller waves
 En BATTLE, le nombre d’ennemis continue de monter après la vague 20, avec un meilleur mélange d’ennemis au sol et volants (jamais plus de la moitié de volants à l’écran).|In BATTLE, the number of enemies keeps rising after wave 20, with a better mix of ground and flying enemies (never more than half flyers on screen).
 Tirs plus percutants|More punchy shots
 Chaque tir a plus d’impact : éclat blanc à la bouche du canon, étincelles qui rebondissent à l’impact et petite secousse pour les armes lourdes. Tout se coupe avec les réglages d’effets réduits.|Every shot hits harder: a white flash at the muzzle, sparks that bounce on impact and a small shake for heavy weapons. All of it turns off with the reduced effects settings.
+Partie non classée : EASY MODE ne compte pas au classement.|Unranked game: EASY MODE does not count for the ranking.
+Partie non classée : le mode DIFFICILE ne compte pas au classement.|Unranked game: HARD mode does not count for the ranking.
+Partie non classée : une partie reprise ne compte pas au classement.|Unranked game: a resumed game does not count for the ranking.
+Partie non classée : seules les parties RUN et BATTLE normales comptent au classement.|Unranked game: only normal RUN and BATTLE games count for the ranking.
 Coop : reliques et compétences|Co-op: relics and skills
 COOP en maintenance : elle revient bientôt. RUN, BATTLE en solo et AVENTURE restent disponibles.|Co-op is under maintenance: it will be back soon. RUN, solo BATTLE and ADVENTURE remain available.
 En coop à deux, les 5 emplacements de relique de chaque joueur sont transmis à l’ami, et la 5e compétence fonctionne comme en solo. La COOP est temporairement en maintenance : elle revient bientôt.|In two-player co-op, each player’s 5 relic slots are passed to their friend, and the 5th skill works as in solo. Co-op is temporarily under maintenance: it will be back soon.
@@ -2319,7 +2323,7 @@ const PATTERNS = [
   // Les formes précises passent avant les formes générales.
   [/^(\d+) joueurs? classés?$/, '$1 ranked player(s)'], [/^Ta position : (\d+)e · (.+)$/, 'Your position: #$1 · $2'],
   [/^([\d\s\u00a0\u202f,.]+) joueurs? classés? en (RUN|BATTLE) · actualisé à (.+)$/, '$1 player(s) ranked in $2 · updated at $3'], [/^Ta position : (\d+)e sur ([\d\s\u00a0\u202f,.]+) · (.+)$/, 'Your position: #$1 of $2 · $3'],
-  [/^Tu n’as pas encore de score (RUN|BATTLE) classé\. Joue une partie \1 pour entrer au classement !$/, 'No ranked $1 score yet. Play a $1 game to enter the ranking!'],
+  [/^Tu n’as pas encore de score (RUN|BATTLE) classé\. Les anciens scores récupérés ne comptent pas ici : joue une partie \1 normale \(pas EASY\) pour entrer au classement !$/, 'No ranked $1 score yet. Recovered old scores do not count here: play a normal $1 game (not EASY) to enter the ranking!'],
   [/^Personne n’a encore de score (RUN|BATTLE) au classement mondial\. Sois le premier !$/, 'Nobody has a $1 score in the world ranking yet. Be the first!'],
   [/^Page (\d+) \/ (\d+)$/, 'Page $1 / $2'], [/^(.+) Ton choix sera renvoyé à la prochaine connexion\.$/, '$1 Your choice will be sent again on the next connection.'], [/^(\d+)e : (.+), (.+)$/, '#$1: $2, $3'],
   [/^REVENIR DANS LA SALLE (\w{5})$/, 'BACK TO ROOM $1', [1]], [/^(.+) a rejoint la partie$/, '$1 joined the game', [1]], [/^Il peut revenir avec le code (\w{5})$/, 'They can come back with code $1', [1]],
