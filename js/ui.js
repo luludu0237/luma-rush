@@ -499,7 +499,7 @@
       st.textContent = r.total ? `${fmt(r.total)} joueur${r.total > 1 ? 's' : ''} classé${r.total > 1 ? 's' : ''} en ${m.toUpperCase()} · actualisé à ${new Date().toLocaleTimeString(LR.I18n.lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '';
       me.hidden = false; me.className = 'world-me' + (r.me ? ' ranked' : '');
       me.textContent = r.me ? `Ta position : ${r.me.rank}e sur ${fmt(r.total)} · ${worldVal(r.me, m)[0]}${r.me.legend ? ' · 👑 LÉGENDE vérifiée' : ''}`
-        : !save.opts.worldVisible || r.visible === false ? 'Tu n’apparais pas dans le classement mondial (Réglages → Classement).'
+        : !save.opts.worldVisible || r.visible === false ? 'Tu n’apparais pas dans le classement mondial (case ci-dessous).'
         : r.hidden ? 'Ton profil a été masqué du classement mondial par la modération.'
         : `Tu n’as pas encore de score ${m.toUpperCase()} classé. Joue une partie ${m.toUpperCase()} pour entrer au classement !`;
       const list = $('worldList'); list.textContent = '';
@@ -519,7 +519,7 @@
     } catch (e) { fail(worldErr(e)); }
     finally { world.busy = false; box.classList.remove('loading'); }
   }
-  // Réglages → Classement : choix gardé sur l'appareil et envoyé au serveur dès qu'il répond (inscrit par défaut).
+  // Case « Apparaître dans le classement » (écran CLASSEMENTS) : choix gardé sur l'appareil et envoyé au serveur dès qu'il répond (inscrit par défaut).
   async function syncWorldOpt() {
     if (!LR.CONFIG.supabaseUrl) return 'Classement en ligne non configuré sur cette version : le choix est gardé et sera appliqué dès qu’il sera actif.';
     try { await LR.Online.worldSync(); return save.opts.worldVisible ? 'Tu apparais dans le classement mondial.' : 'Tu n’apparais plus dans le classement mondial.'; }

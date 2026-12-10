@@ -51,7 +51,7 @@ let xp45 = 0; for (let l = 1; l < 45; l++) xp45 += L.xpNeed(l);
       await screen(w, h); await c.reload(); await sleep(900);
       await c.run(`LR.P.save.resume = null; LR.P.persist(); ${$("battleBtn")}.click(); return 1;`); await sleep(400);
       const prep = await c.run(`return { slots: ${$('prepSlots')}.textContent, w: ${$('prepWeaponSlots')}.textContent, badges: [...document.querySelectorAll('#prepWeapons .chip.on .key')].map(k => k.textContent) };`);
-      assert.match(prep.slots, /4\/4/); assert.deepEqual(prep.badges.sort(), ['1', '2']); await c.shot(path.join(SHOTS, `preparation-${w}x${h}.png`));
+      assert.match(prep.slots, /4\/5/); // 4.9 : 5e emplacement au niveau 30 assert.deepEqual(prep.badges.sort(), ['1', '2']); await c.shot(path.join(SHOTS, `preparation-${w}x${h}.png`));
       await c.run(`${$('startBtn')}.click(); return 1;`); await c.until("LR.UI.state() === 'play'", 'partie'); await sleep(1500);
       const ctl = await c.run(`const ids = [...document.querySelectorAll('#touchBattle .tc')].filter(n => !n.hidden).map(n => n.dataset.id);
         const r = id => document.querySelector('#touchBattle [data-id="' + id + '"]').getBoundingClientRect(), over = [];

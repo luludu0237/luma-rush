@@ -9,7 +9,7 @@ Rien n'a été publié, poussé ni migré à distance. La version publiée reste
   - Par monde : décor, 3 ennemis à attaques annoncées, 2 mini-boss, un boss en 3 phases (attaques propres aux phases 2 et 3, renforts), piège à effet (brûlure, ralenti, poison, gel, obscurité), skin exclusif garanti à la première victoire.
   - Musique propre pour les mondes 7 à 10 ; l'Oublié a la sienne pendant son combat. Le reste des vagues 101-150 garde la musique EXTRÊME de la 4.8.
   - Les cycles renforcés reprennent après la vague 150. Succès « Conquérant des confins » (et son titre).
-- **BATTLE** : éclats crédités directement (plus de pièces au sol, compteur qui pulse), primes des boss 110 à 150, récompense de boss plafonnée à ×4. RUN inchangé.
+- **BATTLE** : primes des boss 110 à 150, récompense de boss plafonnée à ×4. RUN inchangé. (La collecte automatique a été remplacée par le retour des pièces au sol lors de la passe de finition, voir plus bas.)
 - **ACCÉLÉRER LES VAGUES**
   - Seulement vers une vague déjà atteinte, prix exact et solde affichés, paiement unique au lancement réel.
   - Pas de récompense pour les vagues sautées ; les bonus des vagues sautées sont choisis automatiquement.
@@ -46,6 +46,19 @@ Rien n'a été publié, poussé ni migré à distance. La version publiée reste
 - SQL (PostgreSQL jetable dans Docker, local) : SUCCÈS, passé plus tôt dans la mission.
 - Chrome, sans son, configuration vide : 23 scénarios OK, dont mondes 7-11, affichage (15 combinaisons), profil, coop, PWA (mise à jour 4.7 → 4.9), anciennes versions 4.1 à 4.6, tour complet.
 - Non rejoués : `retours-chrome` et `recuperation-chrome` (besoin de Docker, qui ne répondait plus en fin de mission).
+
+## Passe de finition (Battle, Run, interface)
+- **Menus** : accueil réduit à une entrée par fonction (CLASSEMENTS = mondial + amis + appareil ; thèmes dans COLLECTION ; difficulté du RUN à la préparation ; Nouveautés et Avis dans Réglages > Aide). Doublons retirés du profil, des réglages et de la préparation. La case « Apparaître dans le classement » reste sous le classement mondial.
+- **Vague 100 « Équipement »** renommé MES ATOUTS (la liste des atouts gagnés), avec explication ; en solo, VALIDER relance la vague.
+- **Reliques** : jusqu'à 5 emplacements (niveaux 12/25/35/45 ou achat 2 000/6 000/15 000/30 000 ◆), grille compacte ; anciennes sauvegardes gardées.
+- **Compétences** : 5e emplacement au niveau 30 (touche 5, bouton tactile) ; un toucher équipe ou retire (plus de MODIFIER/TERMINÉ).
+- **Pièces au sol** de retour en BATTLE : montant partagé exactement, elles volent vers le joueur, le reste est crédité en fin de vague ou à la mort (jamais perdu, jamais compté deux fois).
+- **Vagues** : nombre d'ennemis qui continue de monter après la vague 20 ; volants plafonnés à ~40 % de la vague et à la moitié de l'écran.
+- **Boss** : résistance calculée sur la vague atteinte (plus sur le nombre de boss battus, qui restait à 0 en accélérant les vagues ou en ADMIN) ; plus forte après la vague 50 ; un coup ne saute plus une phase. Cinématiques d'entrée (boss de monde, Roi du Néant, Œil), passables d'un toucher, notifications masquées pendant.
+- **Tirs** : éclat blanc, étincelles, petite secousse des armes lourdes (coupés avec les effets réduits).
+- **Taille des menus** (85-130 %, bornée sur petit écran), distincte de la taille du HUD.
+- **RUN tactile en paysage** : héros à 24 % de la largeur (il était sous le bouton GLISSE).
+- Tests : 395 tests Node, 37 groupes `test.js`, 22 scénarios Chrome sur 26 passent (son coupé) dont le nouveau `finition-chrome.js` ; 4 non exécutés faute de Docker (coop en ligne, retours, récupération, mondial).
 
 ## Sécurité
 Aucun push, aucune publication, aucun déploiement, aucune migration distante, aucune écriture sur les bases Supabase (ancienne ou nouvelle). Aucun `.env` lu. Tests isolés.

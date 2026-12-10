@@ -43,7 +43,7 @@ const $ = id => `document.getElementById('${id}')`;
     await c.run(`document.querySelectorAll('.relic-row')[3].click(); return 1;`);
     const sheet = await c.run(`const d = ${$('relicDetail')}; return { vu: !d.hidden, pros: d.querySelectorAll('.pros li').length, cons: d.querySelectorAll('.cons li').length, cmp: d.querySelectorAll('.rd-compare').length };`);
     const marks = await c.run(`const rows = [...document.querySelectorAll('.relic-row')]; return { rows: rows.length, cmp: rows.filter(r => r.querySelector('em.up, em.down, em.same')).length, on: rows.filter(r => r.querySelector('em.on')).length, rang: /^Rang \\d+ sur \\d+/.test((${$('relicDetail')}.querySelector('.hint') || {}).textContent || '') };`);
-    assert.ok(marks.rows > 3 && marks.cmp === marks.rows - marks.on && marks.rang, 'reliques comparées : ' + JSON.stringify(marks));
+    assert.ok(marks.rows > 3 && marks.rang && sheet.cmp > 0, 'reliques comparées (4.9 : grille compacte, comparaison dans la fiche) : ' + JSON.stringify(marks));
     assert.ok(sheet.vu && sheet.pros && sheet.cons && sheet.cmp === 2, JSON.stringify(sheet));
     await c.run(`[...${$('relicDetail')}.querySelectorAll('button')].find(b => b.textContent.includes('EMPLACEMENT 2')).click(); return 1;`);
     assert.ok(await c.run('return !!LR.P.save.relics[1];'), 'choix manuel');

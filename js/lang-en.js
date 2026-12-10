@@ -140,11 +140,11 @@ Code incomplet ou abîmé : recopie-le en entier|Incomplete or damaged code: cop
 Terminer l’Aventure|Finish the Adventure
 Tu apparais dans le classement mondial.|You appear in the world ranking.
 Classement mondial|World ranking
-Nouveau bouton CLASSEMENT MONDIAL au menu : compare-toi à tous les joueurs, en RUN (meilleur score) et en BATTLE (meilleure vague, puis score). Podium, ta position, pages et actualisation.|New WORLD RANKING button in the menu: compare yourself with every player, in RUN (best score) and BATTLE (best wave, then score). Podium, your position, pages and refresh.
+Bouton CLASSEMENTS au menu, onglet MONDIAL : compare-toi à tous les joueurs, en RUN (meilleur score) et en BATTLE (meilleure vague, puis score). Podium, ta position, pages et actualisation.|New WORLD RANKING button in the menu: compare yourself with every player, in RUN (best score) and BATTLE (best wave, then score). Podium, your position, pages and refresh.
 Scores vérifiés|Verified scores
 Seuls les scores vérifiés par le serveur entrent au classement, à partir de tes prochaines parties RUN et BATTLE (pas en EASY ni en HARDCORE). Les joueurs abusifs peuvent être masqués.|Only server-verified scores enter the ranking, starting with your next RUN and BATTLE games (not EASY or HARDCORE). Abusive players can be hidden.
 Ton choix, sans compte|Your choice, no account
-Aucun compte ni mot de passe : ton pseudo et ton avatar suffisent. Tu y apparais par défaut ; décoche Réglages → Classement pour ne plus y apparaître. Ta progression et le classement entre amis ne changent pas.|No account or password: your nickname and avatar are enough. You appear by default; untick Settings → Ranking to stop appearing. Your progress and the friends ranking don't change.
+Aucun compte ni mot de passe : ton pseudo et ton avatar suffisent. Tu y apparais par défaut ; décoche « Apparaître dans le classement » sous le classement mondial pour ne plus y apparaître. Ta progression et le classement entre amis ne changent pas.|No account or password: your nickname and avatar are enough. You appear by default; untick “Appear in the ranking” under the world ranking to stop appearing. Your progress and the friends ranking don't change.
 Version 4.8 — Classement mondial|Version 4.8 — World ranking
 Version 4.8 — Le Roi du Néant, le mode Extrême et le classement mondial|Version 4.8 — The Void King, Extreme mode and the world ranking
 Vague 100 : le Roi du Néant|Wave 100: the Void King
@@ -152,7 +152,7 @@ Un nouveau boss final t’attend à la vague 100 : cinématique, arène et musiq
 Mode Extrême : vagues 101 à 150|Extreme mode: waves 101 to 150
 Après le Roi, la partie continue : une règle annoncée sur chaque vague impaire, et 25 nouveaux boss (un toutes les deux vagues), chacun avec sa silhouette et sa mécanique, présentée avant le combat. Récompenses aux vagues 110, 120, 130, 140 et 150.|After the King, the game goes on: an announced rule on every odd wave, and 25 new bosses (one every two waves), each with its own silhouette and mechanic, introduced before the fight. Rewards at waves 110, 120, 130, 140 and 150.
 Atouts|Perks
-À partir de la vague 100, trois atouts au choix après chaque vague : de commun à mythique, avec niveaux, synergies, comparaison avant / après, une recommandation et l’écran MON ÉQUIPEMENT (aussi en pause). Ils sont gardés quand tu reprends ta partie.|From wave 100, pick one of three perks after each wave: from common to mythic, with levels, synergies, a before / after comparison, a recommendation and the MY GEAR screen (also in pause). They are kept when you resume your game.
+À partir de la vague 100, trois atouts au choix après chaque vague : de commun à mythique, avec niveaux, synergies, comparaison avant / après, une recommandation et l’écran MES ATOUTS (aussi en pause). Ils sont gardés quand tu reprends ta partie.|From wave 100, pick one of three perks after each wave: from common to mythic, with levels, synergies, a before / after comparison, a recommendation and the MY PERKS screen (also in pause). They are kept when you resume your game.
 Paliers toutes les 10 vagues|Milestones every 10 waves
 Les vagues 10 à 90 ont chacune leur épreuve : vague parfaite récompensée, renforts, pluie d’étoiles, garde d’élite, survie contre la montre, boss éveillé, arène dangereuse et épreuve finale. Jamais de blocage ni de pénalité, et tout est partagé en coop.|Waves 10 to 90 each have their own challenge: rewarded perfect wave, reinforcements, star shower, elite guard, timed survival, awakened boss, hazardous arena and final trial. Never a blocker or a penalty, and everything is shared in co-op.
 Mondes 5 et 6 : Faille et Abîme|Worlds 5 and 6: Rift and Abyss
@@ -174,7 +174,7 @@ Connexion au classement indisponible pour l’instant.|Ranking connection unavai
 Classement indisponible pour l’instant. Réessaie plus tard.|Ranking unavailable right now. Try again later.
 Hors ligne : connecte-toi à Internet pour voir le classement mondial. Tes scores sont gardés et seront envoyés plus tard.|Offline: connect to the Internet to see the world ranking. Your scores are kept and will be sent later.
 Chargement du classement…|Loading the ranking…
-Tu n’apparais pas dans le classement mondial (Réglages → Classement).|You don't appear in the world ranking (Settings → Ranking).
+Tu n’apparais pas dans le classement mondial (case ci-dessous).|You don't appear in the world ranking (checkbox below).
 Ton profil a été masqué du classement mondial par la modération.|Your profile was hidden from the world ranking by moderation.
 Aucun joueur sur cette page.|No player on this page.
 Choix enregistré.|Choice saved.
@@ -511,9 +511,15 @@ Mondes 7 à 11|Worlds 7 to 11
 Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, trois ennemis à lui, deux mini-boss et un boss en trois phases ; les quatre premiers ont leur musique, l’Oublié a la sienne pendant son combat.|Waves 61 to 150: the Blazing Inferno, the Abyss, the Cursed Forest, the Shattered Skies and the Forgotten Dimension. Each world has its own scenery, three enemies of its own, two mini-bosses and a three-phase boss; the first four have their own music, and the Forgotten has its own during its fight.
 Cinq nouveaux boss|Five new bosses
 Le Seigneur des cendres (vague 70), le Léviathan (80), l’Arbre-mère corrompu (90), l’Archonte des cieux (95) et l’Oublié (125). La première victoire contre chacun donne un skin exclusif.|The Lord of Ashes (wave 70), the Leviathan (80), the Corrupted Mother Tree (90), the Sky Archon (95) and the Forgotten (125). Your first win against each one gives an exclusive skin.
-BATTLE : éclats ramassés tout seuls|BATTLE: shards collected automatically
-Les éclats des ennemis vaincus vont directement dans ton compteur, qui s’illumine : plus besoin de courir après les pièces. Les boss des vagues 110 à 150 donnent une prime en plus.|Shards from defeated enemies go straight to your counter, which lights up: no more chasing coins. Bosses on waves 110 to 150 give an extra bonus.
 Accélérer les vagues|Speed up waves
+Menus simplifiés|Simpler menus
+Une seule entrée par fonction : CLASSEMENTS regroupe le mondial, les amis et cet appareil ; les thèmes rejoignent la COLLECTION ; la difficulté du RUN se choisit à la préparation ; nouveautés et avis sont dans les réglages. Nouveau réglage : taille des menus. En RUN sur téléphone en paysage, le héros n’est plus caché sous ton pouce.|One entry per feature: RANKINGS gathers world, friends and this device; themes join the COLLECTION; RUN difficulty is chosen in preparation; news and feedback are in settings. New setting: menu size. In RUN on a phone in landscape, the hero is no longer hidden under your thumb.
+Reliques et compétences|Relics and skills
+Jusqu’à 5 reliques : emplacements gagnés aux niveaux 12, 25, 35 et 45, ou achetés plus tôt, dans une collection en grille plus claire. 5e compétence au niveau 30. À la préparation, un toucher équipe ou retire une compétence, sans passer par MODIFIER.|Up to 5 relics: slots earned at levels 12, 25, 35 and 45, or bought earlier, in a clearer grid collection. 5th skill at level 30. In preparation, one tap equips or removes a skill, no more EDIT step.
+Boss en cinématique|Boss cinematics
+Les boss de monde, le Roi du Néant et l’Œil de la faille entrent en scène avec leur propre cinématique (un toucher la passe). À partir du monde 5, ils résistent bien davantage, même quand tu accélères les vagues, et un seul coup ne saute plus de phase.|World bosses, the Void King and the Rift Eye make their entrance with their own cinematic (tap to skip). From world 5 on, they are much tougher, even when you speed up waves, and a single hit no longer skips a phase.
+BATTLE : les pièces reviennent au sol|BATTLE: coins drop on the ground again
+Les ennemis vaincus lâchent de nouveau leurs pièces : elles volent vers toi, et celles qui restent sont ramassées en fin de vague. Les vagues sont plus fournies au fil des mondes, mieux réparties entre ennemis au sol et volants. Les boss des vagues 110 à 150 donnent une prime en plus.|Defeated enemies drop their coins again: they fly to you, and any left are collected at the end of the wave. Waves get bigger world after world, with a better mix of ground and flying enemies. Bosses of waves 110 to 150 give an extra bonus.
 En BATTLE, commence directement à une vague que tu as déjà atteinte, contre des éclats : le prix exact s’affiche avant de payer. Les atouts des vagues sautées sont choisis pour toi ; la partie compte dans un record à part.|In BATTLE, start straight at a wave you already reached, for shards: the exact price shows before you pay. Perks for skipped waves are picked for you; the game counts toward a separate record.
 Affichage|Display
 Taille de l’interface|Interface size
