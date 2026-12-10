@@ -254,11 +254,22 @@
   V.muzzle = function (id, x, y, dir, lv) {
     const p = W[id] || W.blaster, big = id === 'revolver' || id === 'railgun' || id === 'rocket' || id === 'shotgun' || id === 'mortar' || id === 'comet';
     E.emit(x, y, 1, { c: p.c, life: 0.08, size: big ? 26 : 14 });
+    if (V.level() > 0) E.emit(x + dir * 4, y, 1, { c: '#ffffff', life: 0.05, size: big ? 16 : 9, kind: 2 }); // 4.9 : cœur blanc du coup de feu
     if (V.level() > 0) E.emit(x, y, n(big ? 6 : 3), { c: p.l, sp: big ? 260 : 160, life: 0.18, size: 5, ang: dir > 0 ? 0 : Math.PI, spread: 0.5, kind: 1 });
     if ((id === 'revolver' || id === 'rocket' || id === 'mortar') && V.level() === 2) E.emit(x, y, 3, { c: '#6a6478', sp: 40, life: 0.6, size: 9, g: -40, kind: 3 });
     if (lv >= 3 && V.level() === 2) E.emit(x, y, 2, { c: '#ffd34d', sp: 120, life: 0.3, size: 4, kind: 1 });
   };
+  // 4.9 finition : chaque impact a un éclat blanc bref, des étincelles qui rebondissent à l'opposé du tir, et les armes
+  // lourdes une petite secousse (bornée, coupée avec « secousses » ou les effets au minimum). Rien n'est ajouté à l'écran
+  // au-delà de quelques particules courtes : la lisibilité passe avant le spectacle.
+  const HEAVY = { railgun: 3, revolver: 2.5, rocket: 3.5, mortar: 3.5, charge: 2, quake: 2.5, comet: 2.5 };
   V.impact = function (b, x, y) {
+    const lvl = V.level(), back = Math.atan2(b.va || 0, -(b.vx || 1)), heavy = HEAVY[b.kind] * (b.kind === 'charge' ? (b.big || 0) + 0.5 : 1);
+    if (lvl > 0) { E.emit(x, y, 1, { c: '#ffffff', life: 0.07, size: heavy ? 20 : 12, kind: 2 }); E.emit(x, y, n(heavy ? 4 : 2), { c: '#fff6d8', sp: heavy ? 300 : 200, life: 0.16, size: 3, ang: back, spread: 0.9, kind: 1 }); }
+    if (heavy && lvl === 2) E.shake(Math.min(4, heavy), 0.07);
+    V.impactKind(b, x, y);
+  };
+  V.impactKind = function (b, x, y) {
     const id = b.kind, p = W[id] || { c: b.col || '#ffd34d', l: '#fff' }, c = b.col || p.c;
     if (id === 'frost') { E.emit(x, y, n(6), { c: '#e6fbff', sp: 140, life: 0.4, size: 5 }); return; }
     if (id === 'volt' || id === 'voltarc') { E.emit(x, y, n(5), { c, sp: 260, life: 0.2, size: 6, kind: 1 }); return; }
