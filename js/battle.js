@@ -1466,7 +1466,12 @@
         const alive = W.enemies.filter(e => !e.dead && e.type !== 'goldbat').length;
         const full = W.queue[0] === 'turret' && W.enemies.filter(e => e.type === 'turret' && !e.dead).length >= MAX_TURRETS;
         if (full && W.queue.some(k => k !== 'turret')) W.queue.push(W.queue.shift()); // le pylône passe son tour
-        else if (!full && alive < Math.min(10, 4 + Math.floor(W.wave / 2))) { spawnEnemy(W.queue.shift()); W.spawnT = rand(0.5, 1.2) / (1 + W.wave * 0.04); }
+        else if (!full && alive < D.aliveCap(W.wave)) {
+          // Pas plus de la moitié de volants à l'écran : un volant passe son tour s'il reste des terrestres à faire venir.
+          const air = W.enemies.filter(e => !e.dead && e.def && e.def.fly).length, isFly = k => (D.ENEMIES[k] || {}).fly;
+          if (isFly(W.queue[0]) && air >= Math.ceil(D.aliveCap(W.wave) / 2)) { const g = W.queue.findIndex(k => !isFly(k)); if (g > 0) W.queue.unshift(W.queue.splice(g, 1)[0]); }
+          spawnEnemy(W.queue.shift()); W.spawnT = rand(0.5, 1.2) / (1 + W.wave * 0.04);
+        }
         else W.spawnT = 0.4;
       }
       if (W.rules && W.rules.zones && (W.ruleZT -= dt) <= 0) { // règle « Sol instable » : colonnes annoncées près d'un joueur

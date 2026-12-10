@@ -966,15 +966,23 @@
 
   // Composition d'une vague (budget croissant, ennemis débloqués progressivement).
   // pool : ennemis propres au monde en cours ; sans lui, les ennemis d'origine selon la vague.
+  const waveBudget = wave => Math.min(64, 5 + Math.round(wave * 2.6)) + Math.round(Math.max(0, wave - 20) * 0.6);
+  L.waveBudget = waveBudget;
+  // Ennemis présents en même temps : 10 au plus jusqu'à la vague 40, puis un de plus toutes les 30 vagues (13 à la 130).
+  L.aliveCap = wave => Math.min(4 + Math.floor(wave / 2), 10 + Math.floor(Math.max(0, wave - 40) / 30));
   L.waveList = function (wave, rng, pool) {
     if (wave % 5 === 0 && !(wave > XD.FROM && wave <= XD.LAST)) return []; // 101-150 : les boss sont sur les vagues paires
-    // Au-delà d'une soixantaine d'unités, les vagues ne s'allongent plus : la difficulté vient de la résistance et des dégâts.
-    let budget = Math.min(64, 5 + Math.round(wave * 2.6));
+    // Budget : comme avant jusqu'à la vague 20, puis il continue de monter, plus doucement (4.9 finition : plus de pression
+    // au fil des mondes, sans vague interminable). Volants plafonnés à 40 % des unités : le tirage uniforme par type
+    // donnait jusqu'à 66 % de volants dans les mondes qui en ont deux sur trois.
+    let budget = waveBudget(wave), fly = 0;
     const types = pool ? pool.filter(k => wave >= (ENEMIES[k].from || 1)) : Object.keys(ENEMIES).filter(k => !ENEMIES[k].world && ENEMIES[k].cost > 0 && wave >= ENEMIES[k].from), list = [];
     while (budget > 0) {
-      const ok = types.filter(k => ENEMIES[k].cost <= budget);
+      let ok = types.filter(k => ENEMIES[k].cost <= budget);
       if (!ok.length) break;
-      const k = ok[Math.floor(rng() * ok.length)]; list.push(k); budget -= ENEMIES[k].cost;
+      const ground = ok.filter(k => !ENEMIES[k].fly);
+      if (ground.length && fly + 1 > 0.4 * (list.length + 1)) ok = ground;
+      const k = ok[Math.floor(rng() * ok.length)]; list.push(k); budget -= ENEMIES[k].cost; if (ENEMIES[k].fly) fly++;
     }
     if (!pool && wave >= 2 && rng() < 0.25) list.push('goldbat');
     return list;

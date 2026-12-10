@@ -12,7 +12,7 @@ t('vagues : début inchangé, puis ennemis de plus en plus résistants et plus f
   assert.ok(L.enemyScale(20) > 3.2 && L.enemyScale(30) > 5.5);
   assert.deepEqual([1, 14, 15, 28, 29, 99].map(L.damageBonus), [0, 0, 1, 1, 2, 2]);
   const cost = w => L.waveList(w, L.mulberry(w)).reduce((a, k) => a + L.ENEMIES[k].cost, 0);
-  assert.ok(cost(48) <= 64, 'les longues parties ne s’éternisent pas');
+  assert.ok(cost(48) <= 64 + 17 && cost(150) <= 64 + 78, 'les longues parties ne s’éternisent pas (4.9 : budget qui monte doucement après 20)');
 });
 t('boss du BATTLE : les deux premiers inchangés, les suivants nettement plus résistants, plafonnés', () => {
   for (const e of [0, 1]) assert.equal(L.battleBossScale(e, 10), L.bossScale(e, 10));
