@@ -1,16 +1,20 @@
-// 4.9 : économie BATTLE — collecte automatique, récompenses de boss plafonnées, primes des vagues 110 à 150 ; le RUN ne change pas.
+// 4.9 : économie BATTLE — pièces au sol (montant exact, jamais perdues), récompenses de boss plafonnées, primes des vagues 110 à 150 ; le RUN ne change pas.
 'use strict';
 const test = require('node:test'), assert = require('node:assert');
 const { L, battle } = require('./helpers.js');
 
-test('BATTLE : un ennemi tué crédite ses éclats tout de suite, sans aucune pièce au sol', () => {
+test('BATTLE : un ennemi tué lâche des pièces au sol (montant exact), créditées une seule fois au ramassage', () => {
   const g = battle();
   const e = g.Bt.spawnForTest('golem', 300);
-  const before = g.W.coins;
+  const before = g.W.coins, want = L.ENEMIES.golem.coins * (e.elite ? 4 : 1);
   g.Bt.hurtForTest(e, 9999);
   assert.ok(e.dead, 'ennemi tué');
-  assert.equal(g.W.coins - before, L.ENEMIES.golem.coins * (e.elite ? 4 : 1), 'montant habituel (tirage au milieu)');
-  assert.equal(g.W.drops.filter(d => d.k === 'coin').length, 0, 'aucune pièce au sol');
+  const ground = g.W.drops.filter(d => d.k === 'coin');
+  assert.ok(ground.length >= 1 && ground.length <= 8, 'pièces au sol');
+  assert.equal(ground.reduce((a, d) => a + d.v, 0), want, 'somme des pièces = montant habituel (tirage au milieu)');
+  assert.equal(g.W.coins, before, 'rien n’est crédité avant le ramassage');
+  g.Bt.sweepCoins(); g.Bt.sweepCoins();
+  assert.equal(g.W.coins - before, want, 'crédité une fois'); assert.equal(g.W.drops.filter(d => d.k === 'coin').length, 0);
 });
 
 test('BATTLE : 200 éliminations donnent exactement la somme attendue (pas de double gain, pas d’arrondi gonflé)', () => {
@@ -21,6 +25,8 @@ test('BATTLE : 200 éliminations donnent exactement la somme attendue (pas de do
     expected += L.ENEMIES[type].coins * (e.elite ? 4 : 1);
     g.Bt.hurtForTest(e, 9999); g.Bt.hurtForTest(e, 9999); // second coup sur un mort : rien de plus
   }
+  assert.equal(g.W.drops.filter(d => d.k === 'coin').reduce((a, d) => a + d.v, 0), expected, 'pièces au sol : somme exacte');
+  g.Bt.sweepCoins(); // fin de vague (ou de partie) : tout ce qui reste au sol est crédité
   assert.equal(g.W.coins, expected);
   assert.equal(g.W.drops.filter(d => d.k === 'coin').length, 0);
 });

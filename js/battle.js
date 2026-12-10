@@ -844,9 +844,11 @@
     const GY = E.GY, cy = GY - e.alt - e.h / 2;
     if (LR.VFX) LR.VFX.defeat(e.x, cy, e.w * (e.sc || 1), e.elite ? GOLD : HZ); else E.emit(e.x, cy, 18, { c: e.elite ? GOLD : HZ, sp: 320, life: 0.6, size: 10, g: 500 });
     if (e.type === 'bomber') explode(e.x, e.alt + 15, 1);
-    // 4.9 : collecte automatique — la récompense va directement au compteur (plus de pièces au sol), un seul petit « +N ◆ ».
-    const coins = Math.round((e.mcoins || e.def.coins) * (e.elite ? 4 : 1) * rand(0.8, 1.2));
-    if (coins > 0) { W.coins += coins; P.stat('coins', coins); E.sfx('coin', 2); if (e.mini || e.elite || coins >= 20) E.floatText(`+${coins} ◆`, e.x, cy - 30, GOLD, 14); }
+    // 4.9 finition : retour des pièces au sol. Le montant est partagé exactement entre les pièces (aucun arrondi gonflé) ;
+    // elles volent vers le joueur après un court instant, et celles qui restent sont créditées en fin de vague ou de partie.
+    const coins = Math.round((e.mcoins || e.def.coins) * (e.elite ? 4 : 1) * rand(0.8, 1.2)), n = Math.min(8, coins);
+    for (let i = 0; i < n; i++) W.drops.push({ k: 'coin', v: Math.floor(coins / n) + (i < coins % n ? 1 : 0), x: e.x + rand(-14, 14), alt: e.alt + e.h / 2, vx: rand(-120, 120), va: rand(200, 420), t: 0 });
+    if (coins > 0 && (e.mini || e.elite || coins >= 20)) E.floatText(`+${coins} ◆`, e.x, cy - 30, GOLD, 14);
     const r = Math.random();
     if (e.elite || e.mini) W.drops.push({ k: 'medkit', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
     else if (r < 0.07 * ((W.rules || {}).drops || 1)) W.drops.push({ k: 'heart', x: e.x, alt: e.alt + 20, vx: 0, va: 300, t: 0 });
@@ -1096,7 +1098,7 @@
     if (!PL.ally) Bt.releaseAll();
     // Coop : la partie continue tant qu'un joueur tient debout ; le mort attend et revient à la vague suivante.
     if (PLS.length > 1 && LR.UI.coopDeath) LR.UI.coopDeath(PL.name || 'Ton ami', !PL.ally);
-    if (!living().length) LR.UI.onDeath();
+    if (!living().length) { sweepCoins(); LR.UI.onDeath(); }
   }
   // Coop : un joueur mort revient de lui-même à la fin de la vague (waveCleared), une seule fois, avec ses PV au complet.
   function revive(p, why) {
@@ -1229,8 +1231,7 @@
     if (PL.hp < PL.maxHp && !(W.rules && W.rules.noHeal)) PL.hp++; // règle « Disette » : pas de soin
     W.enraged = false; W.ruleT = 0; W.bannerE = null;
     if (W.wave >= XD.LAST && PLS.length > 1) save().flags.duo150 = true;
-    for (const d of W.drops) if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); }
-    W.drops = W.drops.filter(d => d.k !== 'coin');
+    sweepCoins();
     E.floatText(`VAGUE ${W.wave} TERMINÉE · +${bonus} ◆`, midView(), E.GY - 200, '#4dffb8', 20); E.sfx('mission');
     if (W.secret) { W.phase = 'done'; LR.UI.onDeath(true); return; }
     if (!W.waveHit) { // performance récompensée : aucun coup reçu pendant la vague
@@ -1535,13 +1536,13 @@
       const d = W.drops[i]; d.t += dt;
       const taken = as(nearest(d.x, d.alt), () => {
       const dist = Math.hypot(PL.x - d.x, PL.alt + 22 - d.alt);
-      if ((d.k === 'coin' || W.magnet > 0) && dist < magR && d.t > 0.3) { d.x += (PL.x - d.x) * Math.min(1, dt * 10); d.alt += (PL.alt + 22 - d.alt) * Math.min(1, dt * 10); }
+      if ((d.k === 'coin' || W.magnet > 0) && (dist < magR || (d.k === 'coin' && d.t > 1.2)) && d.t > 0.3) { d.x += (PL.x - d.x) * Math.min(1, dt * 10); d.alt += (PL.alt + 22 - d.alt) * Math.min(1, dt * 10); }
       else { d.va -= 1400 * dt; d.x = inArena(d.x + d.vx * dt, 10); const under = blockAt(d.x, 4), floor = (under ? under.alt : 0) + 8; d.alt = Math.max(floor, d.alt + d.va * dt); if (d.alt <= floor) { d.va = 0; d.vx *= 0.8; } }
       if (dist < 30 && d.t > 0.2 && !((d.k === 'heart' || d.k === 'medkit') && !Status.mods(PL.fx).heal)) { W.drops.splice(i, 1); pickup(d); return true; }
       return false;
       });
       if (taken) continue;
-      if (d.t > 14) W.drops.splice(i, 1);
+      if (d.t > 14) { W.drops.splice(i, 1); if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); } } // une pièce n'est jamais perdue
     }
     B.stepHazards(dt, 0, 'battle');
     for (const p of living()) as(p, () => {
@@ -1563,6 +1564,8 @@
     }
     E.stepFx(dt, 0);
   };
+  function sweepCoins() { for (const d of W.drops) if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); } W.drops = W.drops.filter(d => d.k !== 'coin'); }
+  Bt.sweepCoins = sweepCoins;
   function pickup(d) {
     if (d.k === 'coin') { W.coins += d.v; P.stat('coins', d.v); E.sfx('coin', 2); return; }
     E.sfx('power');
