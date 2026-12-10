@@ -110,9 +110,8 @@ const $ = id => `document.getElementById('${id}')`, step = s => console.log('  �
     assert.equal(await B.run(`return ${$('news')}.classList.contains('on');`), false);
     step('bienvenue : affichée après mise à jour sur 5 écrans (portrait et paysage), « C’est parti ! » toujours visible ; pas réaffichée après Chrome quitté et relancé');
     await B.run("const sp = document.getElementById('splash'); if (sp) sp.style.display = 'none'; return 1;"); await sleep(400);
-    await tap(B, 'settingsBtn'); await B.until(`${$('settings')}.classList.contains('on')`, 'réglages'); // 4.9 : Nouveautés dans Réglages > Aide
-    await tap(B, 'newsBtn'); await B.until(`${$('news')}.classList.contains('on')`, 'depuis les réglages'); await sleep(500); await tap(B, 'newsOk'); await B.until(`${$('hub')}.classList.contains('on') || ${$('settings')}.classList.contains('on')`, 'retour');
-    step('bienvenue : consultable depuis Réglages > Aide (bouton « Nouveautés »)');
+    await tap(B, 'newsBtn'); await B.until(`${$('news')}.classList.contains('on')`, 'depuis le menu'); await sleep(500); await tap(B, 'newsOk'); await B.until(`${$('hub')}.classList.contains('on')`, 'retour');
+    step('bienvenue : consultable depuis le menu principal (bouton « Nouveautés »)');
     await B.run("const s = LR.P.save; s.lang = 'en'; LR.P.persist(); return 1;"); await B.reload(); await sleep(900);
     await B.run(`${$('newsBtn')}.click(); await new Promise(r => setTimeout(r, 600)); return 1;`);
     const french = await B.run(`const FR = /[éèêàçùîôûÉÈÀ]|\\b(les|des|une|avec|vague|nouveautés|bienvenue)\\b/i; return [...${$('news')}.querySelectorAll('h2, h3, p, b, button')].map(e => e.textContent).filter(t => FR.test(t));`);

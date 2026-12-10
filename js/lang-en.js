@@ -506,14 +506,22 @@ Distance totale|Total distance
 Compétences utilisées|Skills used
 Sauts|Jumps
 Secrets trouvés|Secrets found
-Version 4.9 — Cinq nouveaux mondes|Version 4.9 — Five new worlds
+Version 4.9 — Cinq nouveaux mondes, boss en cinématique et menus simplifiés|Version 4.9 — Five new worlds, boss cinematics and simpler menus
 Mondes 7 à 11|Worlds 7 to 11
 Vagues 61 à 150 : l’Enfer ardent, les Abysses, la Forêt maudite, les Cieux brisés et la Dimension oubliée. Chaque monde a son décor, trois ennemis à lui, deux mini-boss et un boss en trois phases ; les quatre premiers ont leur musique, l’Oublié a la sienne pendant son combat.|Waves 61 to 150: the Blazing Inferno, the Abyss, the Cursed Forest, the Shattered Skies and the Forgotten Dimension. Each world has its own scenery, three enemies of its own, two mini-bosses and a three-phase boss; the first four have their own music, and the Forgotten has its own during its fight.
 Cinq nouveaux boss|Five new bosses
 Le Seigneur des cendres (vague 70), le Léviathan (80), l’Arbre-mère corrompu (90), l’Archonte des cieux (95) et l’Oublié (125). La première victoire contre chacun donne un skin exclusif.|The Lord of Ashes (wave 70), the Leviathan (80), the Corrupted Mother Tree (90), the Sky Archon (95) and the Forgotten (125). Your first win against each one gives an exclusive skin.
 Accélérer les vagues|Speed up waves
+Confort sur mobile|Mobile comfort
+Nouveau réglage « Taille des menus » (85 à 130 %), séparé de la taille du HUD en partie. En RUN sur téléphone en paysage, ton personnage n’est plus caché sous le bouton GLISSE.|New “Menu size” setting (85 to 130%), separate from the in-game HUD size. In RUN on a phone in landscape, your character is no longer hidden under the SLIDE button.
+Vagues plus fournies|Fuller waves
+En BATTLE, le nombre d’ennemis continue de monter après la vague 20, avec un meilleur mélange d’ennemis au sol et volants (jamais plus de la moitié de volants à l’écran).|In BATTLE, the number of enemies keeps rising after wave 20, with a better mix of ground and flying enemies (never more than half flyers on screen).
+Tirs plus percutants|More punchy shots
+Chaque tir a plus d’impact : éclat blanc à la bouche du canon, étincelles qui rebondissent à l’impact et petite secousse pour les armes lourdes. Tout se coupe avec les réglages d’effets réduits.|Every shot hits harder: a white flash at the muzzle, sparks that bounce on impact and a small shake for heavy weapons. All of it turns off with the reduced effects settings.
+Coop : reliques et compétences|Co-op: relics and skills
+En coop à deux, les 5 emplacements de relique de chaque joueur sont transmis à l’ami, et la 5e compétence fonctionne comme en solo.|In two-player co-op, each player’s 5 relic slots are passed to their friend, and the 5th skill works as in solo.
 Menus simplifiés|Simpler menus
-Une seule entrée par fonction : CLASSEMENTS regroupe le mondial, les amis et cet appareil ; les thèmes rejoignent la COLLECTION ; la difficulté du RUN se choisit à la préparation ; nouveautés et avis sont dans les réglages. Nouveau réglage : taille des menus. En RUN sur téléphone en paysage, le héros n’est plus caché sous ton pouce.|One entry per feature: RANKINGS gathers world, friends and this device; themes join the COLLECTION; RUN difficulty is chosen in preparation; news and feedback are in settings. New setting: menu size. In RUN on a phone in landscape, the hero is no longer hidden under your thumb.
+L’accueil garde une entrée par fonction : RUN, BATTLE, EASY MODE (sans boss), AVENTURE, CLASSEMENTS (mondial, entre amis, cet appareil), NOUVEAUTÉS, BOUTIQUE, PROFIL, COLLECTION (personnages, skins et thèmes) et SUCCÈS. La difficulté du RUN se choisit à la préparation, et l’avis se donne dans les réglages.|The home screen keeps one entry per feature: RUN, BATTLE, EASY MODE (no bosses), ADVENTURE, RANKINGS (world, friends, this device), WHAT’S NEW, SHOP, PROFILE, COLLECTION (characters, skins and themes) and ACHIEVEMENTS. RUN difficulty is chosen in preparation, and feedback is given in settings.
 Reliques et compétences|Relics and skills
 Jusqu’à 5 reliques : emplacements gagnés aux niveaux 12, 25, 35 et 45, ou achetés plus tôt, dans une collection en grille plus claire. 5e compétence au niveau 30. À la préparation, un toucher équipe ou retire une compétence, sans passer par MODIFIER.|Up to 5 relics: slots earned at levels 12, 25, 35 and 45, or bought earlier, in a clearer grid collection. 5th skill at level 30. In preparation, one tap equips or removes a skill, no more EDIT step.
 Boss en cinématique|Boss cinematics
@@ -1108,6 +1116,7 @@ PERSONNALISATION|CUSTOMIZE
 SUCCÈS|ACHIEVEMENTS
 CLASSEMENT|RANKINGS
 CLASSEMENTS|RANKINGS
+NOUVEAUTÉS 4.9|WHAT'S NEW 4.9
 AVIS|FEEDBACK
 RÉGLAGES|SETTINGS
 JOUR|DAILY

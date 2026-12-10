@@ -1039,3 +1039,7 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 /* 4.9 finition : taille des menus — chaque écran garde ses proportions, le terrain de jeu n'est jamais agrandi. */
 .screen > * { zoom: var(--menu-z, 1); }
 body.cine #toasts { opacity: 0; transition: opacity .2s; } /* 4.9 : rien par-dessus la cinématique d'un boss */
+/* 4.9 : CLASSEMENTS et NOUVEAUTÉS côte à côte (une demi-largeur chacun) ; EASY MODE revient sous BATTLE. */
+.navgrid .nav-world { grid-column: span 2; }
+.navgrid .nav-news svg { fill: var(--cyan); }
+@media (max-width: 359px) { .navgrid .nav-world { grid-column: 1 / -1; } }

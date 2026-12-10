@@ -28,14 +28,15 @@ const SHOTS = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-finition-'));
 
     // 1. Accueil : une entrée par fonctionnalité.
     const nav = await c.run(`return [...document.querySelectorAll('.navgrid button')].map(b => b.textContent.replace(/\\s+/g, ' ').trim());`);
-    assert.deepEqual(nav.map(t => t.replace(/ \d+\/\d+$/, '')), ['CLASSEMENTS', 'BOUTIQUE', 'PROFIL', 'COLLECTION', 'SUCCÈS']);
-    assert.equal(await c.run(`return document.querySelectorAll('#easyBtn, #hubDiff, #charsBtn, [data-go="custom"], [data-go="board"], #groupBoardBtn, #pfBoardBtn, #pfAchBtn, #worldChk').length;`), 0);
+    assert.deepEqual(nav.map(t => t.replace(/ \d+\/\d+$/, '')), ['CLASSEMENTS', 'NOUVEAUTÉS 4.9', 'BOUTIQUE', 'PROFIL', 'COLLECTION', 'SUCCÈS']);
+    assert.equal(await c.run(`return document.querySelectorAll('#hubDiff, #charsBtn, [data-go="custom"], [data-go="board"], #groupBoardBtn, #pfBoardBtn, #pfAchBtn, #worldChk').length;`), 0);
     await c.run(`${$('worldBtn')}.click(); await new Promise(r => setTimeout(r, 300)); return 1;`);
     assert.deepEqual(await c.run(`return [...document.querySelectorAll('#boardViews button')].map(b => b.textContent);`), ['MONDIAL', 'ENTRE AMIS', 'CET APPAREIL']);
     await c.run(`LR.UI.go('collection'); await new Promise(r => setTimeout(r, 200)); [...document.querySelectorAll('#colTabs button')].find(b => b.textContent === 'THÈMES').click(); await new Promise(r => setTimeout(r, 200)); return 1;`);
     assert.ok(await c.run(`return document.querySelectorAll('#colGrid > *').length >= 2;`), 'thèmes dans la collection');
     await c.run(`LR.UI.go('settings'); await new Promise(r => setTimeout(r, 200)); return 1;`);
-    assert.ok(await c.run(`return !!${$('newsBtn')}.offsetParent && !!${$('feedbackBtn')}.offsetParent;`), 'nouveautés et avis dans Réglages');
+    assert.ok(await c.run(`return !!${$('feedbackBtn')}.offsetParent;`), 'avis dans Réglages');
+    assert.ok(await c.run(`return !!document.getElementById('easyBtn').offsetParent;`), 'EASY MODE sur l’accueil');
     step('accueil : CLASSEMENTS (mondial, amis, appareil), BOUTIQUE, PROFIL, COLLECTION (dont THÈMES), SUCCÈS ; nouveautés et avis dans Réglages ; aucun doublon');
 
     // 2. Préparation : un toucher équipe ou retire, sans MODIFIER / TERMINÉ.

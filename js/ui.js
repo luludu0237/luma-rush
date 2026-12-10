@@ -149,6 +149,7 @@
     $('pfCoins').textContent = fmt(save.coins);
     const dif = save.difficulty, best = recordOf(dif);
     $('runBest').textContent = best ? `Record ${D.DIFFICULTIES[dif].name} : ${fmt(best)} pts` : 'Course infinie · boss tous les 10 000 pts';
+    $('easyBest').textContent = save.easy.best ? `Sans boss · record ${fmt(save.easy.best)}` : 'Sans boss · plus tranquille';
     $('battleBest').textContent = save.bestWave ? `Meilleure vague : ${save.bestWave}` : 'Vagues d’ennemis · boss toutes les 5 vagues';
     const got = D.ACHIEVEMENTS.filter(a => save.ach[a.id]).length;
     $('achCount').textContent = `${got}/${D.ACHIEVEMENTS.length}`;
@@ -1118,6 +1119,7 @@
   // Boutons des menus
   const openRun = easy => { prepMode = 'run'; prepCoop = false; prepEasy = easy === undefined ? save.difficulty === 'easy' : easy; go('prep'); };
   $('runBtn').onclick = () => openRun();
+  $('easyBtn').onclick = () => openRun(true); // 4.9 : l'accès direct à EASY MODE est revenu
   $('easyShopBtn').onclick = () => { shopTab = 'life'; go('shop'); };
   $('battleBtn').onclick = () => { prepMode = 'battle'; prepCoop = false; if (!save.opts.tutoBattle) { battleTutorial(() => go('prep')); return; } go('prep'); }; // premier BATTLE : le tutoriel d'abord
   $('startBtn').onclick = () => { if (prepCoop) { prepCoop = false; E.sfx('click'); go('coop'); renderCoop(); return; } startGame(prepMode, prepOpts()); };

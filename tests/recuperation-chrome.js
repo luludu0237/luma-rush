@@ -89,7 +89,7 @@ const text = "document.getElementById('onlineBox').innerText";
     await c.reload(); await sleep(600);
     const save0 = await c.run("return localStorage.getItem('luma-rush-v2');");
 
-    await c.run("while (document.getElementById('reveal').classList.contains('on')) document.getElementById('rvOk').click(); document.getElementById('groupBoardBtn').click(); return 1;");
+    await c.run("while (document.getElementById('reveal').classList.contains('on')) document.getElementById('rvOk').click(); document.getElementById('worldBtn').click(); await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll('#boardViews button')].find(x => x.textContent === 'ENTRE AMIS').click(); return 1;");
     await c.until(`${text}.includes('RÉCUPÉRER MES DONNÉES')`, 'entrée « Récupérer mes données » visible', 10000);
     assert.equal(log.signupOld, 0);
     await c.shot(path.join(SHOTS, '1-entree.png'));
@@ -110,7 +110,7 @@ const text = "document.getElementById('onlineBox').innerText";
     step('ancienne base muette : partie BATTLE lancée et jouée pendant la lecture ; délai de 12 s écoulé sans gêner la partie (jouée jusqu’à la fin), 0 erreur');
     await c.reload(); await sleep(600);
     const save1 = JSON.parse(await c.run("return localStorage.getItem('luma-rush-v2');")); assert.ok(save1.coins >= JSON.parse(save0).coins, 'gains de la partie gardés');
-    await c.run("while (document.getElementById('reveal').classList.contains('on')) document.getElementById('rvOk').click(); document.getElementById('groupBoardBtn').click(); return 1;");
+    await c.run("while (document.getElementById('reveal').classList.contains('on')) document.getElementById('rvOk').click(); document.getElementById('worldBtn').click(); await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll('#boardViews button')].find(x => x.textContent === 'ENTRE AMIS').click(); return 1;");
     await c.until(`${text}.includes('RÉCUPÉRER MES DONNÉES')`, 'toujours proposé après l’échec', 10000);
     // Panne franche (503) : message, le jeu reste utilisable.
     await c.until(click('RÉCUPÉRER MES DONNÉES'), 'ouvrir');

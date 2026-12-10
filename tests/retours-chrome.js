@@ -59,6 +59,7 @@ function api(req, res) {
     await size(390, 844); await c.go(server.url); await sleep(500);
     await c.run("const s = LR.P.save; s.flags.pseudoChosen = true; s.flags.pseudoOk = true; s.stats.games = 3; s.profile.name = 'Testeur'; s.seenNews = LR.D.NEWS_ID; LR.P.persist(); return 1;");
     await c.go(server.url); await sleep(700);
+    await c.run("LR.UI.go('settings'); return 1;"); await sleep(300); // 4.9 : AVIS est dans Réglages > Aide
     await tap('feedbackBtn');
     assert.equal(await c.run(`return ${$('fbTabs')}.querySelector('.on').textContent;`), 'MON AVIS');
     await c.run(`[...${$('fbTabs')}.children].find(b => b.textContent === 'SIGNALER UN BUG').click(); return 1;`);

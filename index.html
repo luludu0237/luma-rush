@@ -82,10 +82,12 @@
         <div class="modes">
           <button class="mode run" id="runBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5.1 5.1 0 0 1-4.4-2.4l-1-1.6a2 2 0 0 0-2.5-.8L6 8.3V13h2V9.6z"/></svg></span><b>RUN MODE</b><small id="runBest">Course infinie</small></button>
           <button class="mode battle" id="battleBtn"><span class="go" aria-hidden="true">▶ JOUER</span><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M6.9 3 3 3v3.9l7.2 7.2-2.8 2.8-1.4-1.4L4.6 17l2 2-2.6 2.6L5.4 23 8 20.4l2 2 1.4-1.4-1.4-1.4 2.8-2.8 7.2 7.2H21v-3.9L6.9 3zM21 3h-3.9l-5.6 5.6 3.9 3.9L21 6.9z"/></svg></span><b>BATTLE MODE</b><small id="battleBest">Vagues &amp; boss</small><em class="mode-badge">SOLO · COOP À 2</em></button>
+          <button class="mode easy" id="easyBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M12 21.4 10.600 20C5.400 15.400 2 12.300 2 8.500 2 5.400 4.400 3 7.500 3c1.700 0 3.400.8 4.500 2.100C13.100 3.800 14.800 3 16.500 3 19.600 3 22 5.400 22 8.500c0 3.800-3.400 6.900-8.600 11.500z"/></svg></span><b>EASY MODE</b><small id="easyBest">Sans boss · plus tranquille</small></button>
           <button class="mode adv" id="advBtn"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M4 2h16v14H4zm2 2v10h12V4zm-4 14h20v2H2zm7-11h2v2H9zm4 0h2v2h-2zM9 10h6v1H9z"/></svg></span><b>AVENTURE</b><small id="advNext">Le Dernier Commit · chapitre 1</small></button>
         </div>
         <nav class="navgrid">
           <button id="worldBtn" class="nav-world"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 17.9A8 8 0 0 1 4.2 10.2L9 15v1a2 2 0 0 0 2 2zm6.9-2.5A2 2 0 0 0 16 16h-1v-3a1 1 0 0 0-1-1H8v-2h2a1 1 0 0 0 1-1V7h2a2 2 0 0 0 2-2v-.4a8 8 0 0 1 2.9 12.8z"/></svg>CLASSEMENTS</button>
+          <button id="newsBtn" class="nav-world nav-news"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 9l-5.200 4.200L17.600 20 12 16.200 6.400 20l1.800-6.800L3 9l6.600-.4z"/></svg>NOUVEAUTÉS 4.9</button>
           <button data-go="shop"><svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6L5.2 14A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.8-1l3.6-6.5A1 1 0 0 0 20.5 4H5.2l-.9-2zm16 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>BOUTIQUE</button>
           <button id="profileBtn"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>PROFIL</button>
           <button data-go="collection"><svg viewBox="0 0 24 24"><path d="M4 6H2v14a2 2 0 0 0 2 2h14v-2H4zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4z"/></svg>COLLECTION</button>
@@ -171,7 +173,7 @@
     </div>
   </div>
   <div class="set-group menu-only"><h3>Clavier (PC)</h3><div class="setline"><button class="btn" id="keysBtn">PERSONNALISER LES TOUCHES</button></div></div>
-  <div class="set-group"><h3>Aide</h3><div class="ctrl-help" id="helpAll"></div><div class="setline menu-only"><button class="btn" id="btutoBtn">TUTORIEL DU BATTLE MODE</button><button class="btn" id="tutoBtn">TUTORIEL DU RUN</button></div><div class="setline menu-only"><button class="btn" id="newsBtn">NOUVEAUTÉS</button><button class="btn" id="feedbackBtn">DONNER MON AVIS</button></div></div>
+  <div class="set-group"><h3>Aide</h3><div class="ctrl-help" id="helpAll"></div><div class="setline menu-only"><button class="btn" id="btutoBtn">TUTORIEL DU BATTLE MODE</button><button class="btn" id="tutoBtn">TUTORIEL DU RUN</button></div><div class="setline menu-only"><button class="btn" id="feedbackBtn">DONNER MON AVIS</button></div></div>
   <div class="set-group menu-only"><h3>Compte et application</h3><p class="ctrl-help" id="accountInfo">Aucun compte en ligne pour le moment : ta progression est enregistrée sur cet appareil. Utilise le transfert ci-dessous pour la retrouver ailleurs.</p>
     <div class="ctrl-help" id="installHelp"></div>
     <div class="row"><button class="btn primary" id="installBtn" hidden>INSTALLER LUMA RUSH</button><button class="btn" id="fsBtn" hidden>PLEIN ÉCRAN</button></div>
