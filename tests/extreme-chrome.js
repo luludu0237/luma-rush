@@ -110,7 +110,7 @@ const $ = id => `document.getElementById('${id}')`;
       const r = await c.run(`const Bt = LR.Battle, W = Bt.get(), b = W.boss, g = LR.E.ctx, kinds = new Set(), marks = new Set();
         if (!b || b.state !== 'fight') return { err: 'pas de boss en combat : ' + (b && b.state) };
         for (const cut of [null, 0.55, 0.25]) {
-          if (cut) { LR.B.damage(b, Math.max(0, b.hp - b.maxHp * cut - (b.shield || 0))); b.shield = 0; }
+          if (cut) { for (let k = 0; k < 2; k++) { LR.B.damage(b, Math.max(0, b.hp - b.maxHp * cut - (b.shield || 0))); b.shield = 0; } } // 4.9 : un coup ne saute qu'une phase
           for (let i = 0; i < 14 * 60; i++) { ${godMode}; Bt.update(1 / 60); for (const h of LR.B.hz) kinds.add(h.k === 'zone' ? 'zone-' + h.eff : h.k);
             for (const k of ['mirror', 'gone', 'over', 'decoys', 'shield', 'gapT', 'healing']) if (b[k]) marks.add(k); if (W.enemies.some(e => !e.dead && e.lich)) marks.add('serviteurs');
             if (i % 40 === 0) Bt.render(g); }
