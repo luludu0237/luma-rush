@@ -517,6 +517,8 @@ Accélérer les vagues|Speed up waves
 En BATTLE, commence directement à une vague que tu as déjà atteinte, contre des éclats : le prix exact s’affiche avant de payer. Les atouts des vagues sautées sont choisis pour toi ; la partie compte dans un record à part.|In BATTLE, start straight at a wave you already reached, for shards: the exact price shows before you pay. Perks for skipped waves are picked for you; the game counts toward a separate record.
 Affichage|Display
 Taille de l’interface|Interface size
+Toucher pour passer ›|Tap to skip ›
+COMBAT !|FIGHT!
 Taille des menus|Menu size
 Taille du HUD en partie|In-game HUD size
 Menus, boutons, boutique, collection, réglages et écrans de choix, partout dans le jeu (limitée sur les petits écrans pour que tout reste visible).|Menus, buttons, shop, collection, settings and selection screens, everywhere in the game (limited on small screens so everything stays visible).
@@ -2349,6 +2351,7 @@ const PATTERNS = [
   [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
   [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^4e au niveau 20$/, '4th at level 20'], [/^2 armes · (.+) ou ⇄ pour changer en partie$/, '2 weapons · $1 or ⇄ to switch in game'], [/^⇄ (.+)$/, '⇄ $1'], [/^VODY (\d+) s$/, 'VODY $1 s'], [/^ROOKY (\d+) s$/, 'ROOKY $1 s'], [/^ROOKY · (.+)$/, 'ROOKY · $1'], [/^Stade suivant \((.+)\) à (\d) améliorations au total\.$/, 'Next stage ($1) at $2 upgrades in total.'], [/^Onde : (\d+) de portée · (\d+) dégâts · toutes les (\d+) s$/, 'Wave: $1 range · $2 damage · every $3 s'], [/^(\d+) → (\d+)$/, '$1 → $2'], [/^(\d+) \(max\)$/, '$1 (max)'], [/^ROOKY évolue : (.+) !$/, 'ROOKY evolves: $1!'], [/^2e au niveau 12$/, '2nd at level 12'],
   [/^(\d+)\/(\d+) équipées$/, '$1/$2 equipped'], [/^5e au niveau 30$/, '5th at level 30'], [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(\d+) possédée\(s\)$/, '$1 owned'],
+  [/^MONDE (\d+) · (.+)$/, 'WORLD $1 · $2'],
   [/^🔒 Emplacement (\d)$/, '🔒 Slot $1'], [/^Niveau (\d+)$/, 'Level $1'], [/^ou maintenant : (.+) ◆$/, 'or now: $1 ◆'], [/^Débloquer l’emplacement (\d) \?$/, 'Unlock slot $1?'],
   [/^(.+) éclats \(tu en as (.+)\)\. Il reste débloqué pour toujours\.$/, '$1 shards (you have $2). It stays unlocked forever.'], [/^Emplacement (\d) débloqué$/, 'Slot $1 unlocked'], [/^ÉQUIPÉE · (\d)$/, 'EQUIPPED · $1'],
   [/^(\d) emplacements pleins : touche une compétence équipée pour la retirer$/, '$1 slots full: tap an equipped skill to remove it'],

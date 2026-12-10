@@ -1198,7 +1198,7 @@
     const s = save(), key = 'cine_' + def.id, first = !s.flags[key], lvl = LR.VFX ? LR.VFX.level() : 2;
     s.flags[key] = true;
     const list = LR.Worlds ? LR.Worlds.list() : [], wi = list.findIndex(w => w.boss === def.id);
-    W.cin = { id: def.id, t: 0, dur: lvl === 0 ? 1.2 : first ? 3.6 : 2, where: wi >= 0 ? `MONDE ${wi + 1} · ${list[wi].name.toUpperCase()}` : `VAGUE ${W.wave}`, hit: false };
+    W.cin = { id: def.id, t: 0, dur: lvl === 0 ? 1.2 : first ? 3.6 : 2, where: wi >= 0 ? `MONDE ${wi + 1} · ${(LR.T || String)(list[wi].name).toUpperCase()}` : `VAGUE ${W.wave}`, hit: false };
     W.bossFx.intro = 9; // la carte de nom de la cinématique remplace l'ancienne
     E.sfx('alarm');
   }

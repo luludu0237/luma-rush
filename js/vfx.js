@@ -443,13 +443,13 @@
       g.globalAlpha = card; g.textAlign = 'center';
       g.font = '800 13px system-ui, sans-serif'; g.fillStyle = def.col2 || '#ffd34d'; g.fillText(c.where, cx, cy - 34);
       g.save(); g.translate(cx, cy); g.scale(sc, sc);
-      g.font = 'italic 900 40px system-ui, sans-serif'; g.shadowColor = def.col; g.shadowBlur = 24; g.fillStyle = '#ffffff'; g.fillText(def.name.toUpperCase(), 0, 0);
+      g.font = 'italic 900 40px system-ui, sans-serif'; g.shadowColor = def.col; g.shadowBlur = 24; g.fillStyle = '#ffffff'; g.fillText((LR.T || String)(def.name).toUpperCase(), 0, 0);
       g.restore();
       g.fillStyle = def.col; g.fillRect(cx - 150 * card, cy + 12, 300 * card, 3);
-      g.font = '800 14px system-ui, sans-serif'; g.fillStyle = '#ffffff'; g.fillText(String(def.title || '').toUpperCase(), cx, cy + 34);
+      g.font = '800 14px system-ui, sans-serif'; g.fillStyle = '#ffffff'; g.fillText((LR.T || String)(String(def.title || '')).toUpperCase(), cx, cy + 34);
     }
     if (t > d - 0.45) { g.globalAlpha = Math.min(1, (t - d + 0.45) / 0.15) * outK; g.textAlign = 'center'; g.font = 'italic 900 34px system-ui, sans-serif'; g.fillStyle = '#ffd34d'; g.shadowColor = '#ff5df0'; g.shadowBlur = 20; g.fillText('COMBAT !', VW / 2, VH * 0.52); g.shadowBlur = 0; }
-    if (t > 0.4 && t < d - 0.4) { g.globalAlpha = 0.7 * k; g.textAlign = 'right'; g.font = '700 11px system-ui, sans-serif'; g.fillStyle = '#ffffff'; g.fillText('Toucher pour passer ›', VW - 14, VH - bar - 10); }
+    if (t > 0.4 && t < d - 0.4) { g.globalAlpha = 0.75 * k; g.textAlign = 'center'; g.font = '700 12px system-ui, sans-serif'; g.fillStyle = '#ffffff'; g.fillText('Toucher pour passer ›', VW / 2, VH * 0.42 + 64); } // au-dessus des commandes tactiles
     g.restore();
   };
   V.bossLand = function (b, GY) {
