@@ -3,7 +3,7 @@
 (function (root) {
   const I = typeof module !== 'undefined' && module.exports ? require('./input-core.js') : root.LR.I;
   const XD = typeof module !== 'undefined' && module.exports ? require('./extreme-data.js') : root.LR.XD; // 4.8 : vagues 100 à 150
-  const VERSION = '4.9.0';
+  const VERSION = '4.9.1';
 
   // ───────────── Profil : pseudo et photo (un personnage existant, aucune image importée) ─────────────
   // Page « Luma Rush a évolué ! », affichée une seule fois par version.

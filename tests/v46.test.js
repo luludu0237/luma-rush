@@ -281,7 +281,7 @@ t('4.7 · compte à rebours de ROOKY : exactement le temps avant la prochaine on
 
 t('4.7 · NOUVEAUTÉS : historique par version, du plus récent au plus ancien, sans rien annoncer qui ne soit pas actif', () => {
   const vers = L.NEWS_GROUPS.map(g => g.match(/^Versions? ([\d.]+)/)[1]);
-  assert.equal(vers[0], L.VERSION.replace(/\.0$/, ''), 'la version en cours en premier');
+  assert.equal(vers[0], L.VERSION.replace(/^(\d+\.\d+)\.\d+$/, '$1'), 'la version en cours en premier');
   for (let i = 1; i < vers.length; i++) assert.ok(parseFloat(vers[i]) < parseFloat(vers[i - 1]), 'ordre décroissant');
   for (let g = 0; g < L.NEWS_GROUPS.length; g++) assert.ok(L.NEWS.filter(n => n.g === g).length >= 3, 'chaque version présente au moins 3 nouveautés');
   const all = L.NEWS.map(n => n.title + ' ' + n.text).join(' ');

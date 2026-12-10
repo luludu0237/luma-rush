@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdi
 const NEW = require('../js/data.js').VERSION;
 // Versions publiées : 2.7 (ancien historique, « Publish Luma Rush »), puis la branche main = GitHub Pages (dernier commit de chaque version).
 const PUBLISHED = [['2.7', '8744fad'], ['3.0', '999c774'], ['3.1', '1d899cf'], ['3.2', 'ce775b1'], ['3.3', '39f8055'], ['3.6', '14e4770'], ['4.1', 'a62c9e0'],
-  ['4.2', '378ef0c'], ['4.3', 'b194e00'], ['4.4', '23f216c'], ['4.4.1', '08361fe'], ['4.5', '7749f7d'], ['4.6', '7e48ba9'], ['4.7', '3a4bcf3']];
+  ['4.2', '378ef0c'], ['4.3', 'b194e00'], ['4.4', '23f216c'], ['4.4.1', '08361fe'], ['4.5', '7749f7d'], ['4.6', '7e48ba9'], ['4.7', '3a4bcf3'], ['4.9', '162489b']];
 const work = path.join(tmp, 'nouvelle');
 fs.mkdirSync(work);
 for (const n of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'assets', 'icons']) fs.cpSync(path.join(ROOT, n), path.join(work, n), { recursive: true });

@@ -12,7 +12,7 @@ function build(out = OUT) {
   for (const dir of ['js', 'css', 'assets', 'icons']) fs.cpSync(path.join(ROOT, dir), path.join(out, dir), { recursive: true });
   fs.writeFileSync(path.join(out, 'js', 'config.js'), 'window.LR = window.LR || {}; LR.CONFIG = { supabaseUrl: "", supabaseKey: "" }; // version de test ADMIN : hors ligne\n');
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const first = html.indexOf('<script'), prog = '<script src="js/progress.js?v=4.9"></script>';
+  const first = html.indexOf('<script'), prog = '<script src="js/progress.js?v=4.9.1"></script>';
   if (first < 0 || !html.includes(prog)) throw new Error('index.html : points d’insertion introuvables');
   html = html.slice(0, first) + '<script>window.LR_ADMIN = true;</script>\n' + html.slice(first);
   html = html.replace(prog, prog + '\n<script src="js/admin.js"></script>').replace(/(src|href)="([^"?]+)\?v=[^"]*"/g, '$1="$2"');
