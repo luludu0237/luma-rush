@@ -73,3 +73,12 @@ t('cinématiques : boss spéciaux seulement, action figée, passable, première 
   const vfx = fs.readFileSync(require('node:path').join(__dirname, '../js/vfx.js'), 'utf8');
   for (const id of ['racines', 'colosse', 'titan', 'roiombres', 'neant', 'trame', 'seigneur', 'leviathan', 'arbremere', 'archonte', 'oublie', 'roi', 'x_oeil']) assert.ok(new RegExp(`\\b${id}: '(rise|fall|emerge|glitch|flame|shadow)'`).test(vfx), 'entrée propre : ' + id);
 });
+
+t('taille des menus : 100 % par défaut, bornée 85-130 %, sauvegarde ancienne complétée, distincte du HUD', () => {
+  assert.equal(L.freshSave().opts.menuScale, 1);
+  assert.equal(L.sanitize({ opts: { menuScale: 9 } }).opts.menuScale, 1.3); assert.equal(L.sanitize({ opts: { menuScale: 0.1 } }).opts.menuScale, 0.85);
+  assert.equal(L.sanitize({ opts: { uiScale: 1.1 } }).opts.menuScale, 1, 'sauvegarde d’avant : 100 %'); assert.equal(L.sanitize({ opts: { uiScale: 1.1 } }).opts.uiScale, 1.1);
+  const fs = require('node:fs'), path = require('node:path');
+  assert.match(fs.readFileSync(path.join(__dirname, '../css/style.css'), 'utf8'), /\.screen > \* \{ zoom: var\(--menu-z, 1\); \}/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), /Taille des menus <input type="range" id="menuScale" min="85" max="130"/);
+});

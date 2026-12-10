@@ -1033,7 +1033,7 @@
       ach: {}, flags: {}, bosses: {}, claimed: [], stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])),
       saveId: '', rev: 0, resume: null, lives: 0, lang: '', nameChangedAt: 0, title: '', boosts: 0, fail: null, difficulty: 'normal', assisted: { bestWave: 0, games: 0 }, easy: { best: 0, bestDist: 0, board: [] }, hard: { best: 0, bestDist: 0, board: [] }, daily: null, weekly: null, streak: { last: '', count: 0, claimed: '' }, board: { run: [], battle: [] }, sfx: true, music: true,
       profile: { name: DEFAULT_NAME, avatar: 'luma' }, keys: I.defaultKeys(), keyLabels: {}, touch: { portrait: {}, landscape: {} }, runControls: 'buttons',
-      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, uiScale: 1, uiX: 0, uiY: 0, perf: false, assist: true, floatStick: true, softDark: false, fx: 'full', worldVisible: true, tutoBattle: false },
+      opts: { sfxVol: 0.8, musicVol: 0.6, quality: 'auto', shake: true, vibrate: true, btnScale: 1, menuScale: 1, uiScale: 1, uiX: 0, uiY: 0, perf: false, assist: true, floatStick: true, softDark: false, fx: 'full', worldVisible: true, tutoBattle: false },
     };
   };
   // Photo de profil : tout personnage non secret, ou secret déjà débloqué.
@@ -1208,7 +1208,7 @@
     delete s.runTouch;
     const o = s.opts && typeof s.opts === 'object' ? s.opts : {}, vol = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
     const bound = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : d); // 4.9 : AFFICHAGE borné, jamais hors écran
-    s.opts = { ...o, uiScale: bound(o.uiScale, 0.8, 1.2, 1), uiX: bound(o.uiX, 0, 40, 0), uiY: bound(o.uiY, 0, 40, 0), fx: ['full', 'reduced', 'min'].includes(o.fx) ? o.fx : 'full', softDark: o.softDark === true, worldVisible: o.worldVisible !== false, worldPending: o.worldPending === true, tutoBattle: o.tutoBattle === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
+    s.opts = { ...o, menuScale: bound(o.menuScale, 0.85, 1.3, 1), uiScale: bound(o.uiScale, 0.8, 1.2, 1), uiX: bound(o.uiX, 0, 40, 0), uiY: bound(o.uiY, 0, 40, 0), fx: ['full', 'reduced', 'min'].includes(o.fx) ? o.fx : 'full', softDark: o.softDark === true, worldVisible: o.worldVisible !== false, worldPending: o.worldPending === true, tutoBattle: o.tutoBattle === true, assist: o.assist !== false, floatStick: o.floatStick !== false, perf: o.perf === true, vibrate: o.vibrate !== false, btnScale: Number.isFinite(o.btnScale) ? Math.min(1.2, Math.max(0.85, o.btnScale)) : 1, sfxVol: vol(o.sfxVol, 0.8), musicVol: vol(o.musicVol, 0.6), quality: ['auto', 'high', 'low'].includes(o.quality) ? o.quality : 'auto', shake: o.shake !== false };
     s.sfx = s.sfx !== false; s.music = s.music !== false; s.v = Math.max(2, num(s.v));
     return s;
   };

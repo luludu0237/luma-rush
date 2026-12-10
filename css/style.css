@@ -1036,3 +1036,5 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 /* 4.9 : accueil sans doublons — CLASSEMENTS en pleine largeur, puis 4 entrées sur une ligne (2 × 2 sur très petit écran). */
 .navgrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 @media (max-width: 359px) { .navgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+/* 4.9 finition : taille des menus — chaque écran garde ses proportions, le terrain de jeu n'est jamais agrandi. */
+.screen > * { zoom: var(--menu-z, 1); }

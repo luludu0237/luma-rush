@@ -517,6 +517,10 @@ Accélérer les vagues|Speed up waves
 En BATTLE, commence directement à une vague que tu as déjà atteinte, contre des éclats : le prix exact s’affiche avant de payer. Les atouts des vagues sautées sont choisis pour toi ; la partie compte dans un record à part.|In BATTLE, start straight at a wave you already reached, for shards: the exact price shows before you pay. Perks for skipped waves are picked for you; the game counts toward a separate record.
 Affichage|Display
 Taille de l’interface|Interface size
+Taille des menus|Menu size
+Taille du HUD en partie|In-game HUD size
+Menus, boutons, boutique, collection, réglages et écrans de choix, partout dans le jeu (limitée sur les petits écrans pour que tout reste visible).|Menus, buttons, shop, collection, settings and selection screens, everywhere in the game (limited on small screens so everything stays visible).
+HUD et marges : le score, les cœurs, les éclats et la pause en partie (utile si un bord est caché). Le jeu lui-même ne change pas.|HUD and margins: score, hearts, shards and pause in game (useful if an edge is hidden). The game itself does not change.
 Marge sur les côtés|Side margin
 Marge en haut|Top margin
 RÉINITIALISER L’AFFICHAGE|RESET DISPLAY

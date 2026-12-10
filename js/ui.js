@@ -1164,10 +1164,10 @@
   $('softDarkChk').onchange = e => { save.opts.softDark = e.target.checked; E.opts.softDark = e.target.checked; P.persist(); };
   $('vibrateChk').onchange = e => { save.opts.vibrate = e.target.checked; P.persist(); applyOpts(); E.buzz(60); };
   // 4.9 : AFFICHAGE — taille et marges de l'interface de jeu, aperçu immédiat, enregistrées au relâchement.
-  const UI_OPTS = [['uiScale', v => v / 100, v => Math.round(v * 100), v => v + ' %'], ['uiX', v => +v, v => v, v => v + ' px'], ['uiY', v => +v, v => v, v => v + ' px']];
+  const UI_OPTS = [['menuScale', v => v / 100, v => Math.round(v * 100), v => v + ' %'], ['uiScale', v => v / 100, v => Math.round(v * 100), v => v + ' %'], ['uiX', v => +v, v => v, v => v + ' px'], ['uiY', v => +v, v => v, v => v + ' px']];
   const renderUiOpts = () => { for (const [k, , show, label] of UI_OPTS) { $(k).value = show(save.opts[k]); $(k + 'Val').textContent = label(show(save.opts[k])); } };
   for (const [k, read, , label] of UI_OPTS) { $(k).oninput = e => { save.opts[k] = read(e.target.value); $(k + 'Val').textContent = label(e.target.value); applyOpts(); }; $(k).onchange = () => P.persist(); }
-  $('uiReset').onclick = () => { Object.assign(save.opts, { uiScale: 1, uiX: 0, uiY: 0 }); renderUiOpts(); applyOpts(); P.persist(); E.sfx('click'); };
+  $('uiReset').onclick = () => { Object.assign(save.opts, { menuScale: 1, uiScale: 1, uiX: 0, uiY: 0 }); renderUiOpts(); applyOpts(); P.persist(); E.sfx('click'); };
   $('btnScale').oninput = e => { save.opts.btnScale = e.target.value / 100; $('btnScaleVal').textContent = e.target.value + ' %'; applyOpts(); P.touch(); };
   $('btnScale').onchange = () => { P.persist(); if (state === 'pause' && E.touchMode) { E.resize(); if (mode === 'battle') Bt.fit(); C.relayout(); } };
 
@@ -1421,6 +1421,8 @@
     // Écran étroit : la marge demandée est respectée en réduisant d'autant le HUD (le score et les éclats occupent presque toute la largeur).
     const x = o.uiX, s = Math.min(o.uiScale, w < 600 ? 1 : w < 900 ? 1.1 : 1.2, w < 900 && x > 0 ? (w - 34 - 2 * x) / (w - 28) : 1.2); // 28 : bords du HUD ; 6 px d'écart en plus
     st.setProperty('--ui-s', s); st.setProperty('--ui-x', x + 'px'); st.setProperty('--ui-y', o.uiY + 'px');
+    // 4.9 finition : taille des menus (tous les écrans, jamais le terrain de jeu), bornée sur petit écran.
+    st.setProperty('--menu-z', Math.min(o.menuScale || 1, Math.min(w, innerHeight) < 400 ? 1.1 : w < 600 ? 1.2 : 1.3));
   }
   addEventListener('resize', () => applyUi());
   // Bonus de fin de vague. Coop : l'hôte tire les propositions une seule fois et les envoie à l'ami ; chacun choisit le sien
