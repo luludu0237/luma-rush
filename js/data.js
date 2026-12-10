@@ -566,8 +566,8 @@
     2: { coins: 150 }, 3: { skill: 'magnet' }, 4: { theme: 'galaxy' }, 5: { coins: 200, note: '3e emplacement de compétence' },
     6: { skin: 'glace' }, 7: { loot: 'rare' }, 8: { char: 'volt' }, 10: { theme: 'forest', loot: 'epic' },
     12: { skill: 'drone', note: '2e emplacement de relique' }, 15: { coins: 500, note: 'Nova disponible en boutique' }, 18: { loot: 'epic' },
-    20: { weapon: 'railgun', coins: 800, note: '4e emplacement de compétence' }, 25: { loot: 'legendary' }, 30: { skin: 'galaxie' }, 35: { loot: 'legendary', coins: 1500 },
-    40: { loot: 'mythic', note: '2e emplacement d’arme' }, 50: { coins: 5000 },
+    20: { weapon: 'railgun', coins: 800, note: '4e emplacement de compétence' }, 25: { loot: 'legendary', note: '3e emplacement de relique' }, 30: { skin: 'galaxie', note: '5e emplacement de compétence' }, 35: { loot: 'legendary', coins: 1500, note: '4e emplacement de relique' },
+    40: { loot: 'mythic', note: '2e emplacement d’arme' }, 45: { coins: 735, note: '5e emplacement de relique' }, 50: { coins: 5000 },
   };
   const levelReward = L => LEVEL_REWARDS[L] || { coins: 60 + 15 * L };
   const MAX_LEVEL = 50;
@@ -578,7 +578,7 @@
     return { level: L, cur: rest, need: L < MAX_LEVEL ? xpNeed(L) : 0 };
   }
   // Emplacements calculés depuis l'XP (qui ne baisse jamais) : un joueur déjà au-delà du palier les a d'office, sans rien stocker.
-  const skillSlots = save => { const l = levelInfo(save.xp).level; return l >= 20 ? 4 : l >= 5 ? 3 : 2; };
+  const skillSlots = save => { const l = levelInfo(save.xp).level; return l >= 30 ? 5 : l >= 20 ? 4 : l >= 5 ? 3 : 2; }; // 4.9 : 5e au niveau 30
   const weaponSlots = save => (levelInfo(save.xp).level >= 40 ? 2 : 1);
 
   // ───────────── 4.6 : ROOKY, compagnon légendaire (débloqué en finissant l'Aventure) ─────────────
@@ -588,7 +588,10 @@
     radius: lv => 110 + 22 * lv, dmg: lv => Math.round(30 * (1 + 0.3 * lv)), push: lv => 70 + 12 * lv,
     stage: (r, d) => { const t = (r || 0) + (d || 0); return t >= 7 ? 3 : t >= 4 ? 2 : t >= 2 ? 1 : 0; } };
   const rookyOn = save => !!(save.rooky && save.rooky.on !== false && save.adventure && save.adventure.done && save.adventure.done.fork);
-  const relicSlots = save => (levelInfo(save.xp).level >= 12 ? 2 : 1);
+  // 4.9 : jusqu'à 5 emplacements de reliques. Chacun s'obtient au niveau indiqué, ou s'achète plus tôt (dans l'ordre).
+  // relicBuy = nombre d'emplacements achetés au-delà du premier ; il ne baisse jamais (sanitize).
+  const RELIC_SLOTS = [null, { level: 12, price: 2000 }, { level: 25, price: 6000 }, { level: 35, price: 15000 }, { level: 45, price: 30000 }];
+  const relicSlots = save => { const l = levelInfo(save.xp).level; return Math.min(5, Math.max(1 + (save.relicBuy || 0), RELIC_SLOTS.filter(r => r && l >= r.level).length + 1)); };
 
   // ───────────── Ressources graphiques livrées et leur licence (vérifiées sur les pages d'origine) ─────────────
   // path : préfixe dans assets/. commercial : l'usage commercial est autorisé par le texte de la licence.
@@ -626,7 +629,7 @@
   const L = {
     GRAVITY, JUMP_V, DBL_V, RISE_CUT, SPEED_BASE, SPEED_MAX, UNITS_PER_M, PTS_PER_M, BOSS_EVERY, EASY, LIFE_PACK, OT, PBOX, MISSIONS,
     VERSION, NEWS, NEWS_ID, NEWS_GROUPS, TITLES, HINTS, DEFAULT_NAME, ASSET_CREDITS, RARITY, RARITIES, LOOT_TABLES, CHARACTERS, SKINS, SKILLS, UPGRADES, WEAPONS, ITEMS, EFFECT, THEMES, BOSSES, ENEMIES, MINIBOSSES,
-    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, weaponSlots, relicSlots, ROOKY, rookyOn,
+    MASTERY, WAVE_BOOSTS, DAILY, ACHIEVEMENTS, LEVEL_REWARDS, MAX_LEVEL, levelReward, xpNeed, levelInfo, skillSlots, weaponSlots, relicSlots, RELIC_SLOTS, ROOKY, rookyOn,
     STYLES, AFFINITY_BONUS, RELIC_SYNERGIES, WEAPON_SYNERGIES, mulberry, hashStr, dayKey, weekKey, upgradePrice, DIFFICULTIES, SECRET_BOSS, BOOST, CONSOLATION,
     consolation: sum => ((sum.mode === 'run' ? sum.dist >= CONSOLATION.dist : sum.kills >= CONSOLATION.kills) ? Math.max(0, CONSOLATION.coins - sum.coins) : 0),
     // Palier de vitesse : un cran tous les +20 % par rapport à la vitesse de départ.
@@ -729,6 +732,7 @@
     if (kind === 'rooky') { const lv = (save.rooky || {})[id] || 0; return (id === 'r' || id === 'd') && lv < ROOKY.max ? ROOKY.prices[lv] : null; }
     if (kind === 'lifepack') return LIFE_PACK.price;
     if (kind === 'boost') return BOOST.price;
+    if (kind === 'relicslot') { const n = relicSlots(save); return n < 5 ? RELIC_SLOTS[n].price : null; }
     const def = byId(KINDS[kind][1], id);
     return def && def.price != null && !def.boss ? def.price : null;
   };
@@ -738,7 +742,7 @@
     if (kind === 'boost' && save.boosts >= BOOST.max) return { ok: false, reason: 'Réserve de jetons pleine' };
     if (kind === 'mastery' && !save.weapons.includes(id)) return { ok: false, reason: 'Arme non possédée' };
     if (kind === 'rooky' && !L.reqMet(save, ROOKY.req)) return { ok: false, reason: L.reqText(ROOKY.req) };
-    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost' && kind !== 'mastery' && kind !== 'rooky') {
+    if (kind !== 'upgrade' && kind !== 'capsule' && kind !== 'lifepack' && kind !== 'boost' && kind !== 'mastery' && kind !== 'rooky' && kind !== 'relicslot') {
       const def = byId(KINDS[kind][1], id);
       if (!def) return { ok: false, reason: 'Objet inconnu' };
       if (L.owns(save, kind, id)) return { ok: false, reason: 'Déjà possédé' };
@@ -756,6 +760,7 @@
     else if (kind === 'capsule') applyLoot(save, got);
     else if (kind === 'lifepack') save.lives += LIFE_PACK.lives;
     else if (kind === 'boost') save.boosts += 1;
+    else if (kind === 'relicslot') save.relicBuy = relicSlots(save); // l'emplacement suivant (n+1) : relicBuy = n
     else save[KINDS[kind][0]].push(id);
     return { ok: true, price, got };
   };
@@ -1151,10 +1156,11 @@
     if (!s.themes.includes(s.theme)) s.theme = 'cyber';
     const sbc = s.skinByChar && typeof s.skinByChar === 'object' ? s.skinByChar : {};
     s.skinByChar = {}; for (const c in sbc) if (s.chars.includes(c) && s.skins.includes(sbc[c])) s.skinByChar[c] = sbc[c];
-    const lo = Array.isArray(s.loadout) ? s.loadout.slice(0, 4) : [];
-    s.loadout = [0, 1, 2, 3].map(i => (s.skills.includes(lo[i]) && lo.indexOf(lo[i]) === i ? lo[i] : null));
+    const lo = Array.isArray(s.loadout) ? s.loadout.slice(0, 5) : [];
+    s.loadout = [0, 1, 2, 3, 4].map(i => (s.skills.includes(lo[i]) && lo.indexOf(lo[i]) === i ? lo[i] : null));
     const rl = Array.isArray(s.relics) ? s.relics : [];
-    s.relics = [0, 1].map(i => (s.items.includes(rl[i]) && rl.indexOf(rl[i]) === i ? rl[i] : null));
+    s.relicBuy = Math.max(0, Math.min(4, Math.floor(+s.relicBuy) || 0));
+    s.relics = [0, 1, 2, 3, 4].map(i => (s.items.includes(rl[i]) && rl.indexOf(rl[i]) === i ? rl[i] : null));
     const up = s.upgrades && typeof s.upgrades === 'object' ? s.upgrades : {};
     s.upgrades = {}; for (const u of UPGRADES) if (up[u.id]) s.upgrades[u.id] = Math.min(u.max, num(up[u.id]));
     const wl = isObj(s.wlv) ? s.wlv : {}; // une version plus récente peut avoir d'autres armes : leurs niveaux sont gardés

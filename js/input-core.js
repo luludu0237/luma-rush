@@ -5,12 +5,12 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   // ───────────── Clavier ─────────────
-  const SKILLS = [['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3'], ['skill4', 'Compétence 4']];
+  const SKILLS = [['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3'], ['skill4', 'Compétence 4'], ['skill5', 'Compétence 5']];
   I.ACTIONS = {
     run: [['jump', 'Sauter / double saut'], ['slide', 'Glisser / plonger'], ...SKILLS, ['pause', 'Pause']],
     battle: [['left', 'Aller à gauche'], ['right', 'Aller à droite'], ['jump', 'Sauter'], ['down', 'Descendre / chute rapide'], ['attack', 'Attaquer'], ['dash', 'Esquive'], ...SKILLS, ['swap', 'Changer d’arme'], ['vody', 'Canette de Vody'], ['pause', 'Pause']],
   };
-  const skillKeys = { skill1: ['Digit1', 'Numpad1'], skill2: ['Digit2', 'Numpad2'], skill3: ['Digit3', 'Numpad3'], skill4: ['Digit4', 'Numpad4'], pause: ['KeyP'] };
+  const skillKeys = { skill1: ['Digit1', 'Numpad1'], skill2: ['Digit2', 'Numpad2'], skill3: ['Digit3', 'Numpad3'], skill4: ['Digit4', 'Numpad4'], skill5: ['Digit5', 'Numpad5'], pause: ['KeyP'] };
   const DEFAULTS = {
     run: Object.assign({ jump: ['Space', 'ArrowUp', 'KeyW'], slide: ['ArrowDown', 'KeyS'] }, skillKeys),
     battle: Object.assign({ left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], jump: ['Space', 'ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
@@ -130,8 +130,8 @@
   };
 
   // ───────────── Disposition des commandes tactiles (BATTLE et RUN) ─────────────
-  I.CONTROLS = [['stick', 'Joystick'], ['attack', 'Attaque'], ['jump', 'Saut'], ['dash', 'Esquive'], ['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3'], ['skill4', 'Compétence 4'], ['swap', 'Changer d’arme'], ['vody', 'Canette de Vody']];
-  I.RUN_CONTROLS = [['runSlide', 'Glisse'], ['runJump', 'Saut'], ['runSkill1', 'Compétence 1'], ['runSkill2', 'Compétence 2'], ['runSkill3', 'Compétence 3'], ['runSkill4', 'Compétence 4']];
+  I.CONTROLS = [['stick', 'Joystick'], ['attack', 'Attaque'], ['jump', 'Saut'], ['dash', 'Esquive'], ['skill1', 'Compétence 1'], ['skill2', 'Compétence 2'], ['skill3', 'Compétence 3'], ['skill4', 'Compétence 4'], ['skill5', 'Compétence 5'], ['swap', 'Changer d’arme'], ['vody', 'Canette de Vody']];
+  I.RUN_CONTROLS = [['runSlide', 'Glisse'], ['runJump', 'Saut'], ['runSkill1', 'Compétence 1'], ['runSkill2', 'Compétence 2'], ['runSkill3', 'Compétence 3'], ['runSkill4', 'Compétence 4'], ['runSkill5', 'Compétence 5']];
   I.controlsFor = mode => (mode === 'run' ? I.RUN_CONTROLS : I.CONTROLS);
   I.MIN_TARGET = 44; I.OPACITY = 0.75;
   I.extras = {}; // { swap, vody } : boutons d'appoint de la partie en cours (posé par l'interface avant la mise en page)
@@ -145,9 +145,9 @@
     const sk = Math.round(clamp(clamp(Math.min(w, h) * 0.125, I.MIN_TARGET, 56) * scale, I.MIN_TARGET, 64)), gap = 10, side = 16;
     const bottom = h - safe.b - 12, left = safe.l + side, right = w - safe.r - side;
     const o = { runSlide: { x: left + d / 2, y: bottom - d / 2, d }, runJump: { x: right - d / 2, y: bottom - d / 2, d } };
-    const row = 4 * sk + 3 * gap, between = right - left - 2 * d - 2 * gap;
+    const n = I.extras.skill5 ? 5 : 4, row = n * sk + (n - 1) * gap, between = right - left - 2 * d - 2 * gap; // 4.9 : 5e compétence (niveau 30)
     const y = between >= row ? bottom - sk / 2 : bottom - d - gap - sk / 2, start = (left + right - row) / 2;
-    for (let i = 0; i < 4; i++) o['runSkill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y, d: sk };
+    for (let i = 0; i < n; i++) o['runSkill' + (i + 1)] = { x: start + sk / 2 + i * (sk + gap), y, d: sk };
     return o;
   }
   // scale : réglage « taille des boutons ». Sur un écran étroit, il est limité pour que rien ne se chevauche.
@@ -174,7 +174,7 @@
     if (h > w) o.dash = { x: o.attack.x - at / 2 - 2, y: o.attack.y - at / 2 - gap - da / 2 + 6, d: da };
     // 4.6 : changer d'arme (niveau 40) et Canette de Vody (Luckenson) prolongent la rangée des compétences — seulement
     // pour les joueurs qui en ont l'usage (I.extras) : pour les autres, rien ne bouge, ni les boutons ni le sol.
-    const extra = ['swap', 'vody'].filter(id => I.extras[id]), n = 4 + extra.length;
+    const extra = ['skill5', 'swap', 'vody'].filter(id => I.extras[id]), n = 4 + extra.length;
     const row = 4 * sk + 3 * gap, full = n * sk + (n - 1) * gap, x0 = o.stick.x + st / 2 + gap, x1 = o.dash.x - da / 2 - gap;
     const ids = ['skill1', 'skill2', 'skill3', 'skill4', ...extra];
     if (w > h && x1 - x0 >= row) { // paysage : les compétences au centre, entre les deux pouces

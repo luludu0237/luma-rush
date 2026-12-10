@@ -196,16 +196,21 @@
     s += 45 * (m.coins - none.coins) + 25 * (m.xp - none.xp);
     return Math.round(s * 100) / 100;
   };
-  // Meilleur équipement possible : toutes les combinaisons des reliques possédées (au plus 2 emplacements).
+  // Meilleur équipement possible : toutes les paires des reliques possédées (les synergies vont par deux),
+  // puis, 4.9 jusqu'à 5 emplacements, la meilleure relique ajoutée une à une (2 parmi 72 reste instantané, 5 parmi 72 non).
   B.best = (save, ctx) => {
     const slots = D.relicSlots(save), owned = D.ITEMS.filter(i => save.items.includes(i.id)).map(i => i.id);
-    let best = [null, null], top = 0;
-    const consider = set => { const v = B.score(save, set, ctx); if (v > top + 1e-9) { top = v; best = [set[0] || null, set[1] || null]; } };
+    let set = [], top = 0;
+    const consider = s => { const v = B.score(save, s, ctx); if (v > top + 1e-9) { top = v; set = s; } };
     for (let i = 0; i < owned.length; i++) {
       consider([owned[i]]);
       if (slots > 1) for (let j = i + 1; j < owned.length; j++) consider([owned[i], owned[j]]);
     }
-    return { relics: best, score: top };
+    while (set.length && set.length < slots) {
+      const base = set; for (const id of owned) if (!base.includes(id)) consider(base.concat(id));
+      if (set === base) break; // plus rien n'améliore
+    }
+    return { relics: [0, 1, 2, 3, 4].map(i => set[i] || null), score: top };
   };
   // Statistiques totales d'un équipement, pour l'affichage et la comparaison.
   B.stats = (save, relics, ctx) => {

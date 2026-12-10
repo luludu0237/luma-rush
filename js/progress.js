@@ -189,6 +189,7 @@
   P.unlockNotices = function () {
     const s = P.save, out = [];
     if (D.skillSlots(s) >= 4 && !s.flags.slot4) { s.flags.slot4 = true; out.push({ kind: 'unlock', icon: 'skill', name: '4e EMPLACEMENT DE COMPÉTENCE', desc: 'Niveau 20 atteint : tu peux équiper 4 compétences (touche 4 au clavier).' }); }
+    if (D.skillSlots(s) >= 5 && !s.flags.slot5) { s.flags.slot5 = true; out.push({ kind: 'unlock', icon: 'skill', name: '5e EMPLACEMENT DE COMPÉTENCE', desc: 'Niveau 30 atteint : tu peux équiper 5 compétences (touche 5 au clavier).' }); }
     if (D.weaponSlots(s) >= 2 && !s.flags.weapon2) { s.flags.weapon2 = true; out.push({ kind: 'unlock', icon: 'weapon', name: '2e EMPLACEMENT D’ARME', desc: 'Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (bouton ⇄, ou la touche indiquée sur l’écran de préparation).' }); }
     // Aventure déjà terminée avant la 4.6 : la Comète du Créateur est donnée sans rejouer (les nouveaux la reçoivent au Fork).
     if (s.adventure && s.adventure.done && s.adventure.done.fork && !s.weapons.includes('comet')) { s.weapons.push('comet'); out.push({ kind: 'weapon', id: 'comet', source: 'Aventure terminée' }); }

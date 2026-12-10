@@ -22,8 +22,9 @@ test('AFFICHAGE : seul le HUD bouge, vers l’intérieur ; aperçu, réinitialis
   assert.match(ui, /setProperty\('--ui-s', s\)/); assert.match(ui, /addEventListener\('resize', \(\) => applyUi\(\)\)/); assert.match(ui, /uiScale: 1, uiX: 0, uiY: 0 \}\); renderUiOpts\(\); applyOpts\(\); P\.persist\(\)/);
 });
 
-test('préparation : seulement les compétences équipées, MODIFIER ouvre toute la liste (rien n’est retiré)', () => {
+test('préparation : toutes les compétences visibles, un toucher équipe ou retire (plus de MODIFIER / TERMINÉ), reliques en emplacements', () => {
   const ui = read('js/ui.js');
-  assert.match(ui, /if \(!prepSkillsOpen && idx < 0\) continue;/); assert.match(ui, /prepSkillsOpen = !prepSkillsOpen/); assert.match(ui, /MODIFIER/);
+  assert.ok(!/prepSkillsOpen|chip-edit|✎ MODIFIER|✓ TERMINÉ/.test(ui), 'plus de mode modification');
+  assert.match(ui, /const free = lo\.slice\(0, slots\)\.indexOf\(null\)/); assert.match(ui, /for \(let i = 0; i < rs; i\+\+\)/);
   assert.ok(read('index.html').includes('id="prepSkills"'), 'l’éditeur de compétences reste là');
 });

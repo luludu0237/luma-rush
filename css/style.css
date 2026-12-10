@@ -792,9 +792,9 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .wave-bar { width: 160px; height: 7px; border-radius: 6px; background: rgba(8, 3, 26, .75); border: 1px solid var(--edge); overflow: hidden; }
 .wave-bar[hidden] { display: none; } .wave-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width .25s; }
 .relic-actions { margin-bottom: 8px; } .relic-actions .btn { min-height: 46px; font-size: 12px; }
-.relic-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
-.relic-slot { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 112px; padding: 10px; border-radius: 18px; border: 2px solid var(--edge); background: var(--card); cursor: pointer; text-align: center; overflow-wrap: anywhere; }
-.relic-slot.empty { border-style: dashed; cursor: default; } .relic-slot small { color: var(--muted); font-size: 12px; }
+.relic-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; margin: 8px 0 12px; }
+.relic-slot { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 96px; padding: 10px; border-radius: 18px; border: 2px solid var(--edge); background: var(--card); cursor: pointer; text-align: center; overflow-wrap: anywhere; }
+.relic-slot.empty { border-style: dashed; cursor: default; } .relic-slot.locked { opacity: .7; } .relic-slot small { color: var(--muted); font-size: 12px; }
 .relic-totals, .relic-detail { margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; } .relic-detail[hidden] { display: none; }
 .relic-totals h4, .relic-detail h4 { margin: 6px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
 .stat-lines { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; font-size: 13.5px; }
@@ -802,10 +802,10 @@ body:has(#hub.on) #toasts { top: auto; bottom: calc(max(12px, var(--safe-b)) + 1
 .rd-head { display: flex; gap: 12px; align-items: center; } .rd-head b { display: block; font-size: 17px; } .rd-head p { margin: 4px 0 0; font-weight: 800; color: var(--gold); }
 .relic-detail ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; line-height: 1.4; }
 .relic-detail li { display: flex; gap: 8px; } .relic-detail li i { font-style: normal; font-weight: 900; } .pros i { color: #4dffb8; } .cons i { color: #ff8aa6; } .syn li { color: #c79bff; }
-.relic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
-.relic-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; min-height: 64px; border-radius: 16px; border: 1px solid var(--edge); background: var(--card); text-align: left; cursor: pointer; }
+.relic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.relic-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 8px; align-items: center; padding: 8px 10px; min-height: 64px; border-radius: 16px; border: 1px solid var(--edge); background: var(--card); text-align: left; cursor: pointer; }
 .relic-row.picked { border: 2px solid var(--cyan); } .relic-body b, .relic-body small { display: block; } .relic-body small { font-size: 12px; color: var(--gold); } .relic-body small.rare { color: var(--muted); }
-.relic-marks { display: grid; gap: 3px; justify-items: end; } .relic-marks em { font: 900 9.5px var(--font); font-style: normal; letter-spacing: .06em; padding: 2px 7px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+.relic-marks { display: flex; gap: 3px; grid-column: 1 / -1; } .relic-marks:empty { display: none; } .relic-marks em { font: 900 9.5px var(--font); font-style: normal; letter-spacing: .06em; padding: 2px 7px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
 .relic-marks .on { color: var(--cyan); } .relic-marks .adv { color: var(--gold); } .relic-marks .aff { color: #c79bff; }
 #relics { background: rgba(7, 2, 26, .93); align-items: start; }
 #news { background: radial-gradient(ellipse at 50% 0, rgba(90, 40, 170, .96), rgba(7, 2, 26, .98) 70%); align-items: start; z-index: 8; }

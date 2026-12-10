@@ -110,7 +110,7 @@
       if (I.extras.swap) { button('swap', 'tc-swap', '⇄', 'Changer d’arme'); nodes.swap.append(el('small', null, 'ARME')); }
       if (I.extras.vody) { button('vody', 'tc-vody', '', 'Canette de Vody'); nodes.vody.append(el('i', 'vody-can'), el('small', null, 'VODY')); }
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (I.extras.skill5 ? 5 : 4); i++) {
       const s = G.slots && G.slots[i], n = el('div', 'sk' + (s && s.passive ? ' passive' : '')), id = (kind === 'run' ? 'runSkill' : 'skill') + (i + 1);
       if (s) { n.append(E.iconEl(s.def.icon, 24, '#3ef2ff')); if (s.passive) n.append(el('small', null, 'AUTO')); }
       else if (editing) n.append(el('span', null, String(i + 1)));

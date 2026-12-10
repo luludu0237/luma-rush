@@ -25,7 +25,7 @@
     char: String((p && p.char) || 'luma').slice(0, 20), skin: p && typeof p.skin === 'string' ? p.skin.replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || null : null, weapon: String((p && p.weapon) || 'blaster').slice(0, 20),
     weapon2: p && typeof p.weapon2 === 'string' ? p.weapon2.slice(0, 20) : null, wlv2: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv2)) || 0)),
     rooky: p && p.rooky && typeof p.rooky === 'object' ? { r: Math.max(0, Math.min(4, Math.floor(+p.rooky.r) || 0)), d: Math.max(0, Math.min(4, Math.floor(+p.rooky.d) || 0)) } : null,
-    relics: Math.max(0, Math.min(2, Math.floor(+(p && p.relics)) || 0)), wlv: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),
+    relics: Math.max(0, Math.min(5, Math.floor(+(p && p.relics)) || 0)), wlv: Math.max(0, Math.min(3, Math.floor(+(p && p.wlv)) || 0)), level: Math.max(1, Math.min(99, Math.floor(+(p && p.level)) || 1)),
     // Capacités bornées : un appareil modifié ne peut pas se donner 1 000 PV.
     stats: Object.fromEntries(Object.entries(Co.STATS).map(([k, [lo, hi]]) => [k, +((p && p.stats) || {})[k]]).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Math.max(Co.STATS[k][0], Math.min(Co.STATS[k][1], v))])),
   });

@@ -53,7 +53,7 @@ t('salon : profils bornés, lancement seulement par l’hôte quand les deux son
   const cheat = Co.cleanProfile({ name: 'X', stats: { hp: 1000, dmg: 50, speed: -3, inconnu: 9, rate: 'vite' } });
   assert.deepEqual(cheat.stats, { hp: 12, dmg: 3, speed: 0.5 }, 'capacités bornées, inconnues et invalides ignorées');
   const evil = Co.cleanProfile({ name: '<img src=x>'.repeat(5), char: 'x'.repeat(99), relics: 50, level: -4 });
-  assert.ok(!evil.name.includes('<') && evil.name.length <= 16 && evil.char.length <= 20 && evil.relics === 2 && evil.level === 1, JSON.stringify(evil));
+  assert.ok(!evil.name.includes('<') && evil.name.length <= 16 && evil.char.length <= 20 && evil.relics === 5 && evil.level === 1, JSON.stringify(evil));
   const host = Co.lobby(true, me), guest = Co.lobby(false, me);
   assert.equal(Co.canStart(host), false);
   host.connected = true; Co.apply(host, { t: 'profil', p: me });

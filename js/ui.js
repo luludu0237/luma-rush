@@ -5,7 +5,7 @@
   const $ = E.$, fmt = n => E.fmt(n), save = P.save, UI = (LR.UI = {});
   E.clock = 0; E.bgX = 0;
   let shown = null, blurKey = ''; // écran de menu affiché ; filtre CSS du flou de Vody actuellement posé sur le canvas
-  let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', prepCoop = false, prepSkillsOpen = false, lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
+  let state = 'menu', mode = null, screen = 'hub', prepEasy = false, prepMode = 'run', prepCoop = false, lastOpts = {}, deathT = 0, timeScale = 1, countT = 0, lastCount = 0;
   let overReady = false, overAnim = null, hintT = 0, victory = false, afterReveal = null;
   let isTouch = matchMedia('(pointer: coarse)').matches;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -201,25 +201,23 @@
         onClick: () => { save.char = ch.id; P.persist(); E.sfx('click'); RENDER.prep(); } }));
     }
     const slots = D.skillSlots(save), sk = $('prepSkills'); sk.textContent = '';
-    $('prepSlots').textContent = `${save.loadout.slice(0, slots).filter(Boolean).length}/${slots} emplacements${slots < 3 ? ' · 3e au niveau 5' : slots < 4 ? ' · 4e au niveau 20' : ''}`;
-    // 4.9 : écran plus court — seulement les compétences équipées ; la liste complète s'ouvre avec MODIFIER (rien n'est retiré du jeu).
-    const owned = D.SKILLS.filter(s => save.skills.includes(s.id));
+    const nextSkill = slots < 3 ? ' · 3e au niveau 5' : slots < 4 ? ' · 4e au niveau 20' : slots < 5 ? ' · 5e au niveau 30' : '';
+    $('prepSlots').textContent = `${save.loadout.slice(0, slots).filter(Boolean).length}/${slots} équipées${nextSkill} · touche une compétence pour l’équiper ou la retirer`;
+    // 4.9 : plus de mode MODIFIER / TERMINÉ — toutes les compétences possédées (10 au plus) sont là, les équipées d'abord ;
+    // un toucher équipe (premier emplacement libre) ou retire, sans étape intermédiaire.
+    const owned = D.SKILLS.filter(s => save.skills.includes(s.id)).sort((a, b) => (save.loadout.indexOf(a.id) + 1 || 9) - (save.loadout.indexOf(b.id) + 1 || 9));
     for (const s of owned) {
-      const idx = save.loadout.indexOf(s.id); if (!prepSkillsOpen && idx < 0) continue;
-      const b = el('button', 'chip' + (idx >= 0 ? ' on' : ''));
+      const idx = save.loadout.slice(0, slots).indexOf(s.id);
+      const b = el('button', 'chip' + (idx >= 0 ? ' on' : '')); b.setAttribute('aria-pressed', String(idx >= 0));
       b.append(E.iconEl(s.icon, 26, '#3ef2ff'), el('span', null, s.name));
-      if (idx >= 0) b.append(el('span', 'key', s.passive ? 'AUTO' : `[${idx + 1}]`));
+      b.append(el('span', 'key', idx >= 0 ? (s.passive ? '✓ AUTO' : `✓ [${idx + 1}]`) : '+'));
       b.onclick = () => {
-        const lo = save.loadout, i = lo.indexOf(s.id);
-        if (i >= 0) lo[i] = null; else { const free = lo.slice(0, slots).indexOf(null); if (free < 0) { refuse(b); return; } lo[free] = s.id; }
+        const lo = save.loadout, i = lo.slice(0, slots).indexOf(s.id);
+        if (i >= 0) lo[i] = null;
+        else { const free = lo.slice(0, slots).indexOf(null); if (free < 0) { refuse(b); UI.toast(`${slots} emplacements pleins : touche une compétence équipée pour la retirer`, 'ℹ'); return; } lo[free] = s.id; }
         P.persist(); E.sfx('click'); RENDER.prep();
       };
       sk.append(b);
-    }
-    if (owned.length) {
-      const more = owned.length - save.loadout.slice(0, slots).filter(Boolean).length, t = el('button', 'chip chip-edit', prepSkillsOpen ? '✓ TERMINÉ' : more > 0 ? `✎ MODIFIER (${more} de plus)` : '✎ MODIFIER');
-      t.setAttribute('aria-expanded', String(prepSkillsOpen));
-      t.onclick = () => { prepSkillsOpen = !prepSkillsOpen; E.sfx('click'); RENDER.prep(); }; sk.append(t);
     }
     const ch = D.byId(D.CHARACTERS, save.char), wb = $('prepWeapons'); wb.textContent = '';
     $('prepWeaponBox').hidden = prepMode !== 'battle';
@@ -244,16 +242,14 @@
       };
       wb.append(b);
     }
+    // 4.9 : la préparation montre seulement les emplacements ; la collection complète (et le choix) est dans GÉRER.
     const rs = D.relicSlots(save), rb = $('prepRelics'); rb.textContent = '';
-    $('prepRelicSlots').textContent = save.items.length ? `${save.relics.filter(Boolean).length}/${rs} équipée(s)${rs < 2 ? ' · 2e au niveau 12' : ''}` : 'aucun objet pour l’instant : bats des boss ou ouvre des capsules';
-    for (const it of D.ITEMS.filter(i => save.items.includes(i.id))) {
-      const on = save.relics.indexOf(it.id), b = el('button', 'chip r-' + it.rarity + (on >= 0 ? ' on' : ''));
-      b.append(E.iconEl('rpg:' + it.idx, 26), el('span', null, it.name), el('small', null, it.effText));
-      b.onclick = () => {
-        const r = save.relics, i = r.indexOf(it.id);
-        if (i >= 0) r[i] = null; else { const free = r.slice(0, rs).indexOf(null); if (free < 0) { refuse(b); return; } r[free] = it.id; }
-        P.persist(); E.sfx('click'); RENDER.prep();
-      };
+    $('prepRelicSlots').textContent = save.items.length ? `${save.relics.slice(0, rs).filter(Boolean).length}/${rs} équipée(s) · ${save.items.length} possédée(s)` : 'aucune pour l’instant : bats des boss ou ouvre des capsules';
+    for (let i = 0; i < rs; i++) {
+      const it = save.relics[i] && D.byId(D.ITEMS, save.relics[i]), b = el('button', 'chip' + (it ? ' on r-' + it.rarity : ''));
+      if (it) b.append(E.iconEl('rpg:' + it.idx, 26), el('span', null, it.name), el('small', null, it.effText));
+      else b.append(el('span', null, `Emplacement ${i + 1} libre`));
+      b.onclick = () => openRelics('prep', it ? it.id : null);
       rb.append(b);
     }
     $('prepHelp').innerHTML = helpHtml(prepMode);
@@ -261,7 +257,7 @@
   };
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const kbd = (m, a) => save.keys[m][a].map(c => `<kbd>${esc(C.label(c))}</kbd>`).join(' ');
-  const skillKbd = m => ['skill1', 'skill2', 'skill3', 'skill4'].map(a => `<kbd>${esc(C.label(save.keys[m][a][0]))}</kbd>`).join('');
+  const skillKbd = m => ['skill1', 'skill2', 'skill3', 'skill4', 'skill5'].slice(0, D.skillSlots(save)).map(a => `<kbd>${esc(C.label(save.keys[m][a][0]))}</kbd>`).join('');
   function helpHtml(m) {
     if (isTouch) {
       if (m === 'run') return { buttons: 'Bouton <b>SAUT</b> (maintiens = plus haut, 2ᵉ appui en l’air = double saut) · bouton <b>GLISSE</b> (maintiens pour rester au sol ; en l’air = plongeon) · compétences : boutons ronds',
@@ -683,7 +679,7 @@
     resumed = !!resume;
     // 4.6 : boutons d'appoint de cette partie (2e arme au niveau 40, Vody pour Luckenson), avant la mise en page.
     const ranged = (D.byId(D.CHARACTERS, save.char) || {}).attack !== 'melee';
-    I.extras = m === 'battle' ? { swap: ranged && D.weaponSlots(save) >= 2 && !!save.weapon2 && save.weapon2 !== save.weapon, vody: save.char === 'luckenson' } : {};
+    I.extras = Object.assign({ skill5: D.skillSlots(save) >= 5 }, m === 'battle' ? { swap: ranged && D.weaponSlots(save) >= 2 && !!save.weapon2 && save.weapon2 !== save.weapon, vody: save.char === 'luckenson' } : {});
     C.unmount(); E.touchMode = touchModeFor(m); E.battleView = m === 'battle'; E.resize();
     Run.tapControls = isTouch && (save.runControls === 'tap' || save.runControls === 'swipe'); // saut toujours complet : pas de petits sauts imposés
     if (m === 'run') Run.start(false, easy, hard); else Bt.start(adv ? LR.Aventure.battleOpts(adv, ADV_UI, LR.Worlds) : lastOpts);
@@ -728,7 +724,7 @@
     if (save.chars.includes(c.char)) save.char = c.char;
     if (save.weapons.includes(c.weapon)) save.weapon = c.weapon;
     save.loadout = [0, 1, 2].map(i => (save.skills.includes((c.loadout || [])[i]) ? c.loadout[i] : null));
-    save.relics = [0, 1].map(i => (save.items.includes((c.relics || [])[i]) ? c.relics[i] : null));
+    save.relics = [0, 1, 2, 3, 4].map(i => (save.items.includes((c.relics || [])[i]) ? c.relics[i] : null));
     P.persist(); startGame(m, opts);
   };
   $('settleBtn').onclick = () => { settleSaved(); RENDER.hub(); openReveals(); };
@@ -1077,7 +1073,7 @@
   // ───────────── Éditeur des commandes tactiles ─────────────
   function openTouchEditor(m) {
     G.begin(m); mode = m; state = 'preview';
-    I.extras = m === 'battle' ? { swap: true, vody: true } : {}; // l'éditeur montre tous les boutons à placer
+    I.extras = m === 'battle' ? { skill5: true, swap: true, vody: true } : { skill5: true }; // l'éditeur montre tous les boutons à placer
     E.touchMode = m; E.battleView = m === 'battle'; E.resize(); if (m === 'battle') Bt.preview(); else Run.start(true); E.clearFx();
     $('hud').classList.remove('on'); show('touchedit'); C.mount(true, m);
   }
@@ -1269,7 +1265,7 @@
     { t: 'Attaquer', x: 'Bouton ⚔ (ou J, ou clic) : ton personnage tire avec son arme, ou frappe au contact s’il combat en mêlée. Maintiens pour enchaîner.', art: 'attack' },
     { t: 'Les vagues', x: 'Chaque vague envoie des ennemis. Élimine-les tous : la suivante arrive, plus forte. Toutes les 10 vagues, un nouveau monde.', art: 'waves' },
     { t: 'Les améliorations', x: 'Entre deux vagues, choisis UN bonus parmi trois (dégâts, cadence, vie…). Ils se cumulent jusqu’à la fin de la partie.', art: 'boosts' },
-    { t: 'Armes et reliques', x: 'Avant de jouer : ton arme et jusqu’à 2 reliques (bonus gagnés sur les boss). « Équipement conseillé » les choisit pour toi. Les compétences (bouclier, givre, tourbillon…) s’achètent en boutique.', art: 'gear' },
+    { t: 'Armes et reliques', x: 'Avant de jouer : ton arme et jusqu’à 5 reliques (bonus gagnés sur les boss ou en capsules ; emplacements gagnés en montant de niveau, ou achetés). « Équipement conseillé » les choisit pour toi. Les compétences (bouclier, givre, tourbillon…) s’achètent en boutique.', art: 'gear' },
     { t: 'Les boss', x: 'Toutes les 5 vagues, un boss. Ses attaques sont annoncées (zone rouge, signal sonore) : esquive, puis riposte. Il rapporte des reliques.', art: 'boss' },
     { t: 'Et aussi…', x: 'COOP : joue à deux sur le même Wi-Fi. AVENTURE : 4 chapitres et un personnage à débloquer. Ce tutoriel se retrouve dans Réglages → Aide.', art: 'more' },
   ];
@@ -1908,10 +1904,20 @@
     tabs($('relicModes'), [['battle', 'BATTLE MODE'], ['run', 'RUN MODE']], relicMode, m => { relicMode = m; RENDER.relics(); });
     $('relicContext').textContent = `Conseils calculés pour ${ch.name}` + (relicMode === 'battle' && ch.attack === 'ranged' ? ` · arme : ${w.name}` : '') + ` · Affinité : ${Bd.EFFECT_NAMES[D.STYLES[ch.id][1]]} +30 %`;
     const box = $('relicSlotsBox'); box.textContent = '';
-    for (let i = 0; i < 2; i++) {
-      const it = i < slots && item(save.relics[i]), b = el('button', 'relic-slot' + (it ? ' r-' + it.rarity : ' empty'));
+    // 4.9 : 5 emplacements. Débloqués : relique ou « libre » ; le suivant : niveau requis ou achat ; les autres restent discrets.
+    for (let i = 0; i < 5; i++) {
+      const it = i < slots && item(save.relics[i]), lock = D.RELIC_SLOTS[i], b = el('button', 'relic-slot' + (it ? ' r-' + it.rarity : ' empty') + (i >= slots ? ' locked' : ''));
       if (it) { const info = Bd.info(save, it, ctx); b.append(E.iconEl('rpg:' + it.idx, 40), el('b', null, it.name), el('small', null, info.text)); b.onclick = () => { relicPick = it.id; RENDER.relics(); }; }
-      else b.append(el('b', null, i < slots ? `Emplacement ${i + 1} libre` : 'Emplacement 2'), el('small', null, i < slots ? 'Choisis une relique ci-dessous' : 'Débloqué au niveau 12'));
+      else if (i < slots) b.append(el('b', null, `Emplacement ${i + 1} libre`), el('small', null, 'Touche une relique ci-dessous'));
+      else if (i === slots) {
+        const price = D.priceOf(save, 'relicslot');
+        b.append(el('b', null, `🔒 Emplacement ${i + 1}`), el('small', null, `Niveau ${lock.level} · ou maintenant : ${fmt(price)} ◆`));
+        b.onclick = () => confirmBox(`Débloquer l’emplacement ${i + 1} ?`, `${fmt(price)} éclats (tu en as ${fmt(save.coins)}). Il reste débloqué pour toujours.`, null, () => {
+          const r = D.buy(save, 'relicslot');
+          if (!r.ok) { refuse(b); UI.toast(r.reason, '✕'); return; }
+          P.persist(); E.sfx('power'); UI.toast(`Emplacement ${i + 1} débloqué`, '✓'); RENDER.relics();
+        });
+      } else b.append(el('b', null, `🔒 Emplacement ${i + 1}`), el('small', null, `Niveau ${lock.level}`));
       box.append(b);
     }
     const totals = $('relicTotals'); totals.textContent = '';
@@ -1929,12 +1935,12 @@
       .map(i => [i, Bd.score(save, [i.id], ctx)]).sort((a, b) => b[1] - a[1] || D.RARITY[b[0].rarity].order - D.RARITY[a[0].rarity].order);
     for (const [it] of owned) {
       const info = Bd.info(save, it, ctx), on = save.relics.indexOf(it.id), row = el('button', 'relic-row r-' + it.rarity + (relicPick === it.id ? ' picked' : ''));
-      const body = el('span', 'relic-body'); body.append(el('b', null, it.name), el('small', null, info.text), el('small', 'rare', RNAME(it.rarity)));
+      // 4.9 : grille compacte (icône, nom, effet, un seul repère) ; le détail complet s'ouvre au toucher.
+      const body = el('span', 'relic-body'); body.append(el('b', null, it.name), el('small', null, info.text));
       const marks = el('span', 'relic-marks');
-      if (on >= 0) marks.append(el('em', 'on', `Emplacement ${on + 1}`));
-      if (advised.includes(it.id)) marks.append(el('em', 'adv', '★ CONSEILLÉE'));
-      if (info.boosted) marks.append(el('em', 'aff', 'AFFINITÉ'));
-      if (on < 0) { const g = Bd.swapGain(save, it.id, ctx); marks.append(g.gain > 0.5 ? el('em', 'up', '▲ MIEUX') : g.gain < -0.5 ? el('em', 'down', '▼ MOINS BIEN') : el('em', 'same', '= ÉQUIVALENTE')); }
+      if (on >= 0 && on < slots) marks.append(el('em', 'on', `ÉQUIPÉE · ${on + 1}`));
+      else if (advised.includes(it.id)) marks.append(el('em', 'adv', '★ CONSEILLÉE'));
+      else { const g = Bd.swapGain(save, it.id, ctx); if (g.gain > 0.5) marks.append(el('em', 'up', '▲ MIEUX')); }
       row.append(E.iconEl('rpg:' + it.idx, 36), body, marks);
       row.onclick = () => { E.sfx('click'); relicPick = it.id; RENDER.relics(); $('relicDetail').scrollIntoView({ block: 'nearest' }); };
       list.append(row);

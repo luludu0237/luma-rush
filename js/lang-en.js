@@ -127,7 +127,7 @@ Chaque vague envoie des ennemis. Élimine-les tous : la suivante arrive, plus fo
 Les améliorations|Upgrades
 Entre deux vagues, choisis UN bonus parmi trois (dégâts, cadence, vie…). Ils se cumulent jusqu’à la fin de la partie.|Between waves, pick ONE bonus out of three (damage, fire rate, health…). They stack until the end of the game.
 Armes et reliques|Weapons and relics
-Avant de jouer : ton arme et jusqu’à 2 reliques (bonus gagnés sur les boss). « Équipement conseillé » les choisit pour toi. Les compétences (bouclier, givre, tourbillon…) s’achètent en boutique.|Before playing: your weapon and up to 2 relics (bonuses won from bosses). "Recommended gear" picks them for you. Skills (shield, frost, vortex…) are bought in the shop.
+Avant de jouer : ton arme et jusqu’à 5 reliques (bonus gagnés sur les boss ou en capsules ; emplacements gagnés en montant de niveau, ou achetés). « Équipement conseillé » les choisit pour toi. Les compétences (bouclier, givre, tourbillon…) s’achètent en boutique.|Before playing: your weapon and up to 5 relics (bonuses won from bosses or capsules; slots earned by leveling up, or bought). "Recommended gear" picks them for you. Skills (shield, frost, vortex…) are bought in the shop.
 Les boss|Bosses
 Toutes les 5 vagues, un boss. Ses attaques sont annoncées (zone rouge, signal sonore) : esquive, puis riposte. Il rapporte des reliques.|Every 5 waves, a boss. Its attacks are announced (red zone, sound cue): dodge, then strike back. It drops relics.
 Et aussi…|And also…
@@ -999,6 +999,10 @@ Combat|Combat
 Progression|Progress
 3e emplacement de compétence|3rd skill slot
 2e emplacement de relique|2nd relic slot
+3e emplacement de relique|3rd relic slot
+4e emplacement de relique|4th relic slot
+5e emplacement de relique|5th relic slot
+5e emplacement de compétence|5th skill slot
 Nova disponible en boutique|Nova available in the shop
 Lame du coursier|Courier’s blade
 Épée du gardien|Guardian’s sword
@@ -1753,6 +1757,9 @@ MENACE ACCRUE|THREAT RISING
 Les ennemis frappent plus fort|Enemies hit harder
 Emplacement 2|Slot 2
 Choisis une relique ci-dessous|Pick a relic below
+Touche une relique ci-dessous|Tap a relic below
+touche une compétence pour l’équiper ou la retirer|tap a skill to equip or remove it
+aucune pour l’instant : bats des boss ou ouvre des capsules|none yet: beat bosses or open capsules
 Débloqué au niveau 12|Unlocked at level 12
 Total avec cet équipement|Total with this loadout
 Aucune synergie active|No active synergy
@@ -1927,6 +1934,8 @@ Niveau|Level
 4e EMPLACEMENT DE COMPÉTENCE|4th SKILL SLOT
 2e EMPLACEMENT D’ARME|2nd WEAPON SLOT
 Niveau 20 atteint : tu peux équiper 4 compétences (touche 4 au clavier).|Level 20 reached: you can equip 4 skills (key 4 on keyboard).
+5e EMPLACEMENT DE COMPÉTENCE|5th SKILL SLOT
+Niveau 30 atteint : tu peux équiper 5 compétences (touche 5 au clavier).|Level 30 reached: you can equip 5 skills (key 5 on keyboard).
 Niveau 40 atteint : emporte deux armes en BATTLE et change d’arme en pleine partie (bouton ⇄, ou la touche indiquée sur l’écran de préparation).|Level 40 reached: carry two weapons in BATTLE and switch mid-game (⇄ button, or the key shown on the preparation screen).
 Compétence 4|Skill 4
 Changer d’arme|Switch weapon
@@ -2335,6 +2344,10 @@ const PATTERNS = [
   [/^🎁 Jour de jeu (\d+) — récupérer \+(\d+) ◆$/, '🎁 Play day $1 — claim +$2 ◆'], [/^🎁 Jour de jeu (\d+)$/, '🎁 Play day $1'], [/^Jour de jeu (\d+)$/, 'Play day $1'], [/^🎁 (\d+) jours? de jeu$/, '🎁 $1 play days'], [/^récupérer \+(\d+) ◆$/, 'claim +$1 ◆'], [/^🔥 Série de (\d+) jours?$/, '🔥 $1-day streak'], [/^reviens demain$/, 'come back tomorrow'],
   [/^Jour (\d+) : (\d+) éclats \+ un objet rare$/, 'Day $1: $2 shards + a rare item'], [/^Jour (\d+) : (\d+) éclats$/, 'Day $1: $2 shards'], [/^J(\d)$/, 'D$1'],
   [/^♥ (\d+) vies? en réserve$/, '♥ $1 lives in stock'], [/^(\d+) utilisables par partie$/, '$1 usable per game'], [/^(\d+) PV$/, '$1 HP'], [/^(\d+)\/(\d+) emplacements$/, '$1/$2 slots'], [/^3e au niveau 5$/, '3rd at level 5'], [/^4e au niveau 20$/, '4th at level 20'], [/^2 armes · (.+) ou ⇄ pour changer en partie$/, '2 weapons · $1 or ⇄ to switch in game'], [/^⇄ (.+)$/, '⇄ $1'], [/^VODY (\d+) s$/, 'VODY $1 s'], [/^ROOKY (\d+) s$/, 'ROOKY $1 s'], [/^ROOKY · (.+)$/, 'ROOKY · $1'], [/^Stade suivant \((.+)\) à (\d) améliorations au total\.$/, 'Next stage ($1) at $2 upgrades in total.'], [/^Onde : (\d+) de portée · (\d+) dégâts · toutes les (\d+) s$/, 'Wave: $1 range · $2 damage · every $3 s'], [/^(\d+) → (\d+)$/, '$1 → $2'], [/^(\d+) \(max\)$/, '$1 (max)'], [/^ROOKY évolue : (.+) !$/, 'ROOKY evolves: $1!'], [/^2e au niveau 12$/, '2nd at level 12'],
+  [/^(\d+)\/(\d+) équipées$/, '$1/$2 equipped'], [/^5e au niveau 30$/, '5th at level 30'], [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(\d+) possédée\(s\)$/, '$1 owned'],
+  [/^🔒 Emplacement (\d)$/, '🔒 Slot $1'], [/^Niveau (\d+)$/, 'Level $1'], [/^ou maintenant : (.+) ◆$/, 'or now: $1 ◆'], [/^Débloquer l’emplacement (\d) \?$/, 'Unlock slot $1?'],
+  [/^(.+) éclats \(tu en as (.+)\)\. Il reste débloqué pour toujours\.$/, '$1 shards (you have $2). It stays unlocked forever.'], [/^Emplacement (\d) débloqué$/, 'Slot $1 unlocked'], [/^ÉQUIPÉE · (\d)$/, 'EQUIPPED · $1'],
+  [/^(\d) emplacements pleins : touche une compétence équipée pour la retirer$/, '$1 slots full: tap an equipped skill to remove it'],
   [/^(\d+)\/(\d+) équipée\(s\)$/, '$1/$2 equipped'], [/^(.+) combat en mêlée : l’arme n’est pas utilisée$/, '$1 fights in melee: the weapon is not used'], [/^([\d.]+) dég\.$/, '$1 dmg'], [/^(.*?)(\d+) dégâts$/, '$1$2 damage'], [/^([\d.]+) tirs\/s$/, '$1 shots/s'],
   [/^([\d.]+) s$/, '$1 s'], [/^recharge (\d+) s$/, 'cooldown $1 s'], [/^Donne (\d+) vies supplémentaires pour le mode EASY : au lieu de perdre, tu repars\. (\d+) vies maximum par partie\.$/, 'Gives $1 extra lives for EASY mode: instead of losing, you carry on. $2 lives max per game.'],
   [/^Prix : (\d+) éclats$/, 'Price: $1 shards'], [/^Tes vies : (\d+) \/ (\d+)$/, 'Your lives: $1 / $2'], [/^Packs disponibles en réserve : (.+)$/, 'Packs in stock: $1'],

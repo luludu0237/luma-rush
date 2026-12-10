@@ -149,7 +149,7 @@ t('équipement automatique : meilleur que tout autre choix, et différent selon 
 });
 t('équipement automatique : un seul emplacement avant le niveau 12, rien sans relique', () => {
   const s = L.sanitize({ items: [relic('dmg'), relic('hp')] }); assert.equal(Bd.best(s, {}).relics[1], null);
-  assert.deepEqual(Bd.best(L.freshSave(), {}).relics, [null, null]);
+  assert.deepEqual(Bd.best(L.freshSave(), {}).relics, [null, null, null, null, null]);
 });
 t('fiche : avantages et limites pour chacune des 72 reliques ; comparaison fidèle', () => {
   const s = owner(L.ITEMS.map(i => i.id));
@@ -168,7 +168,7 @@ const old33 = () => JSON.stringify({ v: 2, coins: 4321, xp: 9000, best: 12345, b
 t('migration 3.3 → 3.5 : progression intacte, identifiant créé et stable, copie d’avant conservée telle quelle', () => {
   const raw = old33(), a = boot({ 'luma-rush-v2': raw }), s = a.P.save;
   assert.deepEqual([s.coins, s.xp, s.best, s.bestWave, s.char, s.profile.name, s.stats.games, s.flags.egg, s.opts.sfxVol], [4321, 9000, 12345, 14, 'kael', 'Ancien', 40, true, 0.3]);
-  assert.deepEqual([s.chars, s.items, s.relics], [['luma', 'kael'], ['i1', 'i2'], ['i1', null]]);
+  assert.deepEqual([s.chars, s.items, s.relics], [['luma', 'kael'], ['i1', 'i2'], ['i1', null, null, null, null]]);
   assert.match(s.saveId, /^[a-z0-9-]{8,}$/); assert.equal(a.get('luma-rush-v2-avant-' + L.VERSION), raw);
   const b = boot({}, a.disk); assert.equal(b.P.save.saveId, s.saveId); assert.equal(b.get('luma-rush-v2-avant-' + L.VERSION), raw, 'jamais réécrite');
 });

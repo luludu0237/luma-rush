@@ -9,7 +9,7 @@ const at = lvl => Object.assign(L.freshSave(), { xp: xpFor(lvl) });
 
 t('niveau 20 : 4 emplacements de compétence ; niveau 40 : 2 emplacements d’arme ; acquis d’office au-delà', () => {
   assert.equal(L.skillSlots(at(4)), 2); assert.equal(L.skillSlots(at(5)), 3); assert.equal(L.skillSlots(at(19)), 3);
-  assert.equal(L.skillSlots(at(20)), 4); assert.equal(L.skillSlots(at(50)), 4);
+  assert.equal(L.skillSlots(at(20)), 4); assert.equal(L.skillSlots(at(29)), 4); assert.equal(L.skillSlots(at(30)), 5); assert.equal(L.skillSlots(at(50)), 5); // 4.9 : 5e au niveau 30
   assert.equal(L.weaponSlots(at(39)), 1); assert.equal(L.weaponSlots(at(40)), 2); assert.equal(L.weaponSlots(at(50)), 2);
   assert.match(L.levelReward(20).note, /4e emplacement/); assert.match(L.levelReward(40).note, /2e emplacement d’arme/);
 });
@@ -18,23 +18,23 @@ t('sauvegarde : 4e compétence et 2e arme gardées, valeurs invalides corrigées
   const s = at(45); s.skills.push('magnet', 'drone', 'second'); s.weapons.push('railgun');
   s.loadout = ['shield', 'magnet', 'drone', 'second']; s.weapon2 = 'railgun';
   const c = L.sanitize(JSON.parse(JSON.stringify(s)));
-  assert.deepEqual(c.loadout, ['shield', 'magnet', 'drone', 'second']); assert.equal(c.weapon2, 'railgun');
+  assert.deepEqual(c.loadout, ['shield', 'magnet', 'drone', 'second', null]); assert.equal(c.weapon2, 'railgun');
   assert.equal(L.sanitize(Object.assign({}, c, { weapon2: 'inconnue' })).weapon2, null);
   assert.equal(L.sanitize(Object.assign({}, c, { weapon2: c.weapon })).weapon2, null, 'pas deux fois la même arme');
   const old = L.sanitize({ xp: 100, loadout: ['shield', null, null], weapon: 'blaster' }); // sauvegarde 4.5
-  assert.deepEqual(old.loadout, ['shield', null, null, null]); assert.equal(old.weapon2, null);
+  assert.deepEqual(old.loadout, ['shield', null, null, null, null]); assert.equal(old.weapon2, null);
 });
 
 t('touches : une configuration 4.5 personnalisée est conservée et complétée (compétence 4, arme, Vody) sans conflit', () => {
-  const mine = I.defaultKeys(); delete mine.battle.skill4; delete mine.battle.swap; delete mine.battle.vody; delete mine.run.skill4;
+  const mine = I.defaultKeys(); delete mine.battle.skill4; delete mine.battle.skill5; delete mine.run.skill5; delete mine.battle.swap; delete mine.battle.vody; delete mine.run.skill4;
   mine.battle.attack = ['KeyE']; // touche par défaut du changement d'arme déjà prise par le joueur
   const k = I.sanitizeKeys(JSON.parse(JSON.stringify(mine)));
   assert.deepEqual(k.battle.attack, ['KeyE'], 'réglage du joueur gardé');
-  assert.deepEqual(k.battle.swap, ['KeyQ']); assert.deepEqual(k.battle.vody, ['KeyV']); assert.deepEqual(k.battle.skill4, ['Digit4', 'Numpad4']); assert.deepEqual(k.run.skill4, ['Digit4', 'Numpad4']);
+  assert.deepEqual(k.battle.swap, ['KeyQ']); assert.deepEqual(k.battle.vody, ['KeyV']); assert.deepEqual(k.battle.skill4, ['Digit4', 'Numpad4']); assert.deepEqual(k.run.skill4, ['Digit4', 'Numpad4']); assert.deepEqual(k.battle.skill5, ['Digit5', 'Numpad5']); // 4.9
 });
 
 t('tactile : 4 compétences, ⇄ et Vody seulement pour qui s’en sert, sans chevauchement ni empiéter sur l’arène', () => {
-  for (const extras of [{}, { swap: true }, { vody: true }, { swap: true, vody: true }]) {
+  for (const extras of [{}, { swap: true }, { vody: true }, { swap: true, vody: true }, { skill5: true }, { skill5: true, swap: true, vody: true }]) { // 4.9 : 5e compétence
     I.extras = extras;
     for (const [w, h] of [[320, 568], [390, 844], [568, 320], [844, 390], [1024, 768], [1366, 1024]]) for (const mode of ['battle', 'run']) {
       const safe = { t: 0, r: 0, b: 0, l: 0 }, o = I.resolveLayout(null, w, h, safe, mode), tag = `${mode} ${w}×${h} ${JSON.stringify(extras)}`;
@@ -44,7 +44,7 @@ t('tactile : 4 compétences, ⇄ et Vody seulement pour qui s’en sert, sans ch
         assert.ok(p.x - p.d / 2 >= 0 && p.x + p.d / 2 <= w && p.y - p.d / 2 >= 0 && p.y + p.d / 2 <= h, `${tag} ${id} dans l’écran`);
         assert.ok(p.y - p.d / 2 >= ground - 0.5, `${tag} ${id} sous le sol`);
       }
-      if (mode === 'battle') { assert.ok(o.skill4); assert.equal(!!o.swap, !!extras.swap); assert.equal(!!o.vody, !!extras.vody); } else assert.ok(o.runSkill4 && !o.swap);
+      if (mode === 'battle') { assert.ok(o.skill4); assert.equal(!!o.skill5, !!extras.skill5); assert.equal(!!o.swap, !!extras.swap); assert.equal(!!o.vody, !!extras.vody); } else assert.ok(o.runSkill4 && !o.swap && !!o.runSkill5 === !!extras.skill5);
     }
   }
   I.extras = {};
