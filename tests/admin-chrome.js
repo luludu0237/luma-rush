@@ -38,10 +38,11 @@ const SNAP = "JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith(
     await c.shot(path.join(SHOTS, 'admin-panneau.png'));
     step('panneau ADMIN ouvert sur téléphone (390×844), sauvegarde de test prête');
 
-    const worlds = await c.run("return [...document.querySelectorAll('#adminWorld option')].map(o => o.value)");
+    const worlds = await c.run("return [...document.querySelectorAll('#adminWorld button')].map(b => b.id.replace('adminW-', ''))");
     assert.deepEqual(worlds, ['enfer', 'abysses', 'maudite', 'cieux', 'oubliee']);
     for (const id of worlds) {
-      await c.run(`const s = document.getElementById('adminWorld'); s.value = '${id}'; s.dispatchEvent(new Event('change')); return 1;`);
+      await c.run(`return ${click('adminW-' + id)}`);
+      assert.match(await c.run("return document.getElementById('adminWorldInfo').textContent"), /vagues/);
       const w = await c.run(`const w = LR.Worlds.list().find(x => x.id === '${id}'); return { boss: w.boss, wave: w.bossWave || w.to, skin: LR.D.byId(LR.D.BOSSES, w.boss).first.skin }`);
       assert.ok(!(await c.run(`return LR.P.save.skins.includes('${w.skin}')`)), `${w.skin} à gagner`);
       await c.run(`return ${click('adminBoss')}`);
@@ -57,7 +58,7 @@ const SNAP = "JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith(
       step(`monde ${7 + worlds.indexOf(id)} : boss ${w.boss} lancé à la vague ${w.wave}, vaincu, skin ${w.skin} obtenu`);
     }
     // Vague choisie + ennemi.
-    await c.run(`const s = document.getElementById('adminWorld'); s.value = 'abysses'; s.dispatchEvent(new Event('change')); document.getElementById('adminWave').value = 77; return ${click('adminBtn')} && ${click('adminLaunch')};`);
+    await c.run(`document.getElementById('adminW-abysses').click(); document.getElementById('adminWave').value = 77; return ${click('adminBtn')} && ${click('adminLaunch')};`);
     await c.until("LR.UI.state() === 'play' && LR.Battle.get().wave === 77", 'vague 77 choisie', 20000);
     await c.run(`return ${pauseAdmin}`); await c.until(`LR.UI.state() === 'pause'`, 'pause'); await c.run(`return ${click('adminBtn')} && ${byText('requin')}`);
     await c.until("LR.Battle.get().enemies.some(e => e.type === 'requin')", 'requin apparu');

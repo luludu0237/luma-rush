@@ -17,7 +17,8 @@
   }
 
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs || {}); e.append(...kids); return e; };
-  const world = () => LR.Worlds.list().find(w => w.id === sel.value);
+  let cur = MONDES[0]; // monde choisi
+  const world = () => LR.Worlds.list().find(w => w.id === cur);
   const Bt = () => LR.Battle;
 
   // Lance une partie BATTLE qui commence à la vague demandée (la vague d'un boss démarre directement sur ce boss).
@@ -57,7 +58,7 @@
   }
 
   // ───────────── Panneau (construit une fois la page chargée : mondes et interface prêts) ─────────────
-  let sel, wave, inv, bosses, enemies, inPlay, rewards, charSel, skinSel, resetBtn, panel;
+  let sel, worldInfo, wave, inv, bosses, enemies, inPlay, rewards, charSel, skinSel, resetBtn, panel;
   const open = () => { refresh(); panel.classList.add('on'); }, close = () => panel.classList.remove('on');
   function ui() {
   const css = el('style', { textContent: `
@@ -70,8 +71,9 @@
     #adminPanel .go{background:#ffb13e;color:#1a0f05;border-color:#ffb13e}#adminPanel .warn{border-color:#ff3e6c;color:#ff8aa6}
     #adminPanel .top{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:#07031a;padding-bottom:6px}
     #adminPanel ul{margin:0;padding-left:18px}` });
-  sel = el('select', { id: 'adminWorld', ariaLabel: 'Monde' });
-  for (const id of MONDES) { const w = LR.Worlds.list().find(x => x.id === id); if (w) sel.append(el('option', { value: id, textContent: `Monde ${7 + MONDES.indexOf(id)} · ${w.name} (vagues ${w.from}-${w.to})` })); }
+  // Gros boutons plutôt qu'une liste déroulante : un geste au doigt, et le monde choisi reste visible.
+  sel = el('div', { id: 'adminWorld', className: 'row', role: 'group', ariaLabel: 'Monde' }); worldInfo = el('p', { className: 'note', id: 'adminWorldInfo' });
+  for (const id of MONDES) sel.append(el('button', { id: 'adminW-' + id, textContent: `Monde ${7 + MONDES.indexOf(id)}`, onclick: () => { cur = id; fillWorld(); } }));
   wave = el('input', { id: 'adminWave', type: 'number', inputMode: 'numeric', ariaLabel: 'Vague' });
   inv = el('input', { id: 'adminInv', type: 'checkbox', checked: true });
   bosses = el('div', { className: 'row', id: 'adminBosses' }); enemies = el('div', { className: 'row', id: 'adminEnemies' });
@@ -83,7 +85,7 @@
   panel = el('div', { id: 'adminPanel', role: 'dialog', ariaLabel: 'Panneau ADMIN' },
     el('div', { className: 'top' }, el('h2', { textContent: 'ADMIN · TEST 4.9' }), el('button', { id: 'adminClose', textContent: 'FERMER', onclick: () => close() })),
     el('p', { className: 'note', textContent: 'Version de test : sauvegarde séparée, aucun classement ni serveur. Ta vraie partie n’est jamais touchée.' }),
-    el('h3', { textContent: 'Monde et vague' }), el('div', { className: 'row' }, sel),
+    el('h3', { textContent: 'Monde et vague' }), sel, worldInfo,
     el('div', { className: 'row' }, el('label', { textContent: 'Vague ' }, wave), el('button', { className: 'go', id: 'adminLaunch', textContent: 'LANCER LA VAGUE', onclick: () => launch(Math.min(world().to, Math.max(world().from, Math.floor(+wave.value) || world().from))) }),
       el('label', { textContent: ' Invincible ' }, inv)),
     el('h3', { textContent: 'Boss et mini-boss' }), bosses,
@@ -96,12 +98,13 @@
     } })),
     el('h3', { textContent: 'Récompenses (sauvegarde de test)' }), rewards,
     el('h3', { textContent: 'Réinitialisation' }), el('p', { className: 'note', textContent: 'Remet la sauvegarde de test à zéro (éclats, skins gagnés, succès, records de test).' }), resetBtn);
-  sel.onchange = fillWorld;
   document.head.append(css); document.body.append(panel, el('button', { id: 'adminBtn', textContent: 'ADMIN', onclick: open })); fillWorld(); refresh();
   }
 
   function fillWorld() {
     const w = world(); wave.min = w.from; wave.max = w.to; wave.value = w.from;
+    for (const b of sel.children) { const on = b.id === 'adminW-' + cur; b.className = on ? 'go' : ''; b.ariaPressed = String(on); }
+    worldInfo.textContent = `${w.name} · vagues ${w.from} à ${w.to}`;
     bosses.textContent = ''; enemies.textContent = '';
     const b = D.byId(D.BOSSES, w.boss), bw = w.bossWave || w.to;
     bosses.append(el('button', { className: 'go', id: 'adminBoss', textContent: `BOSS : ${b ? b.name : w.boss} (vague ${bw})`, onclick: () => launch(bw) }));
