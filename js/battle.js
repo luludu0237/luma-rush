@@ -1183,9 +1183,33 @@
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);
     if (def.extreme === 'roi' && LR.X) { W.prevSong = E.music.world; E.music.world = LR.X.ROI_SONG; } // musique propre au Roi
-    LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col);
+    const cine = !lesser && !W.secret && !W.director && isSpecial(def);
+    if (!cine) LR.UI.banner('⚠ ' + def.name, lesser ? 'Mini-boss' : def.title + (W.secret ? ' · salle cachée' : ''), def.col); // sinon : la cinématique le présente
     LR.UI.bossBar(W.boss);
     W.bossFx = { intro: lesser ? 9 : 0, phase: 0, landed: false }; // mise en scène (js/vfx.js) : la partie ne s'arrête pas
+    if (cine) startCinematic(def);
+  }
+  // 4.9 finition : vraie cinématique d'entrée des boss spéciaux — les 11 boss de monde, le Roi du Néant (100) et l'Œil (150).
+  // L'action est figée (personne ne peut être touché), 3,6 s la première fois, 2 s ensuite, 1,2 s avec les effets au minimum ;
+  // un toucher ou une touche la passe. En coop, l'hôte la joue et l'ami la voit.
+  const SPECIAL = new Set(['roi', 'x_oeil']);
+  function isSpecial(def) { return SPECIAL.has(def.id) || !!(LR.Worlds && LR.Worlds.list().some(w => w.boss === def.id)); }
+  function startCinematic(def) {
+    const s = save(), key = 'cine_' + def.id, first = !s.flags[key], lvl = LR.VFX ? LR.VFX.level() : 2;
+    s.flags[key] = true;
+    const list = LR.Worlds ? LR.Worlds.list() : [], wi = list.findIndex(w => w.boss === def.id);
+    W.cin = { id: def.id, t: 0, dur: lvl === 0 ? 1.2 : first ? 3.6 : 2, where: wi >= 0 ? `MONDE ${wi + 1} · ${list[wi].name.toUpperCase()}` : `VAGUE ${W.wave}`, hit: false };
+    W.bossFx.intro = 9; // la carte de nom de la cinématique remplace l'ancienne
+    E.sfx('alarm');
+  }
+  Bt.cinematic = () => !!(W && W.cin);
+  Bt.skipCinematic = () => { if (W && W.cin && W.cin.t > 0.4 && !Bt.mirror) W.cin.t = Math.max(W.cin.t, W.cin.dur - 0.3); };
+  function cinematicStep(dt) {
+    const c = W.cin, b = W.boss; c.t += dt; E.bgX += 18 * dt;
+    if (b && b.state === 'enter') B.update(b, dt, bossCtx()); // seul le boss bouge : il entre en scène
+    if (!c.hit && b && c.t >= c.dur * 0.45) { c.hit = true; E.shake(12, 0.5); E.flash = Math.max(E.flash || 0, 0.35); E.sfx('boom'); if (LR.VFX) LR.VFX.bossLand(b, E.GY); W.bossFx.landed = true; }
+    E.stepFx(dt, 0);
+    if (c.t >= c.dur || !b) W.cin = null;
   }
   function bossCtx() {
     return { mode: 'battle', px: PL.x, pa: PL.alt + 22, pv: PL.vx, speed: 0, summon: (type, x) => spawnEnemy(type === 'droneLo' ? 'drone' : type, { x: x + rand(-40, 40) }),
@@ -1379,7 +1403,7 @@
   };
   // État complet de la partie, côté hôte, pour l'ami.
   Bt.netState = () => {
-    const out = JSON.stringify({ t: 'etat', wave: W.wave, phase: W.phase, score: W.score, coins: W.coins, kills: W.kills, wt: W.t,
+    const out = JSON.stringify({ t: 'etat', wave: W.wave, phase: W.phase, cin: W.cin, score: W.score, coins: W.coins, kills: W.kills, wt: W.t,
       enemies: W.enemies, bullets: W.bullets, drops: W.drops, arcs: W.arcs, vortices: W.vortices || [], shield: W.shield, boss: W.boss && Object.assign({}, W.boss, { id: W.boss.def.id }),
       hz: B.hz, players: PLS.map(p => Object.assign({}, p, { boost: p.boost || (p === PLS[0] ? G.boost : undefined), weaponId: (p.weapon || W.weapon).id, char: p.char || G.charId, skin: p.skin || (p === PLS[0] ? G.skin : null) || null, slashS: p === PL ? W.slash : p.slash })), fx: fxq.splice(0) }, replacer);
     return out;
@@ -1393,6 +1417,7 @@
     if (snap.wave && (spot.index !== W.mapIndex || spot.level !== W.level)) setMap(spot.index, spot.level);
     const byId = new Map(W.enemies.map(e => [e.id, e]));
     W.enemies = snap.enemies.map(o => { const old = byId.get(o.id); const e = Object.assign(old || {}, o, { def: D.ENEMIES[o.type] || D.ENEMIES.scarab, tx: o.x, ta: o.alt }); if (old) { e.x = old.x; e.alt = old.alt; } return e; });
+    const sc = snap.cin; W.cin = sc && typeof sc === 'object' ? { id: String(sc.id || ''), t: +sc.t || 0, dur: Math.min(5, +sc.dur || 0), where: String(sc.where || '').slice(0, 60), hit: !!sc.hit } : null; // donnée de l'hôte : bornée
     Object.assign(W, { wave: snap.wave, phase: snap.phase, score: snap.score, coins: snap.coins, kills: snap.kills, bullets: snap.bullets, drops: snap.drops, arcs: snap.arcs, vortices: Array.isArray(snap.vortices) ? snap.vortices : [], shield: +snap.shield || 0 });
     const hadBoss = !!W.boss;
     const newBoss = snap.boss && !(W.boss && W.boss.id === snap.boss.id);
@@ -1454,6 +1479,8 @@
     if (W.streakT > 0) W.streakT -= dt;
     for (const p of PLS) { if (p.swapT > 0) p.swapT -= dt; if (p.recoil > 0) p.recoil -= dt; if (p.dead) p.deadT += dt; if (p.aimHold > 0) p.aimHold -= dt; else if (p.aimRot) p.aimRot *= Math.exp(-dt * 10); } // l'arme revient à l'horizontale après le tir
     if (!living().length) { E.stepFx(dt, 0); return; } // tout le monde est à terre : la partie s'arrête
+    if (W.cin && !W.boss) W.cin = null;
+    if (W.cin) { cinematicStep(dt); return; } // cinématique d'un boss spécial : tout est figé sauf son entrée
     G.step(dt);
     if (W.director) { if (W.director.update) W.director.update(dt, API); } // l'Aventure remplace les vagues
     else if (W.phase === 'intro' && (W.phaseT -= dt) <= 0) nextWave();
@@ -1659,6 +1686,7 @@
     if (art && art.front) art.front(g, cx, clock, view);
     E.vignette(g);
     if (W.boss && W.bossFx && LR.VFX) LR.VFX.bossIntro(g, W.bossFx, W.boss.def, E.VW, E.VH, E.safeB || 0);
+    if (W.cin && W.boss && LR.VFX) LR.VFX.bossCinematic(g, W.cin, W.boss, E.VW, E.VH, E.GY, W.cam.x, clock);
     if (!PL.dead) Hud.drawArrows(g, Bt.arrows(), clock); // plus de repères une fois la partie perdue
   };
   // Flèches vers les ennemis hors champ (et vers un boss qui entre).

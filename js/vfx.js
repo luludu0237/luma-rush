@@ -389,6 +389,58 @@
     g.font = `800 ${Math.round(12 * sx)}px system-ui, sans-serif`; g.fillStyle = def.col2 || '#ffd34d'; g.fillText(String(def.title || '').toUpperCase(), x, y + 14 * sx);
     g.restore();
   };
+  // 4.9 finition : cinématique des boss spéciaux, dessinée par-dessus l'arène figée. Une entrée propre à chaque boss
+  // (rise : surgit du sol · fall : tombe du ciel · emerge : jaillit des eaux · glitch : se recompose · flame : brasier ·
+  // shadow : les ténèbres se referment), un projecteur à sa couleur, puis sa carte d'identité et « COMBAT ! ».
+  const ENTRY = { racines: 'rise', arbremere: 'rise', colosse: 'flame', seigneur: 'flame', titan: 'fall', archonte: 'fall', leviathan: 'emerge',
+    roiombres: 'shadow', x_oeil: 'shadow', neant: 'glitch', trame: 'glitch', oublie: 'glitch', roi: 'glitch' };
+  V.entryOf = id => ENTRY[id] || 'fall';
+  V.bossCinematic = function (g, c, b, VW, VH, GY, camX, clock) {
+    const def = b.def, t = c.t, d = Math.max(0.5, c.dur), lvl = V.level(), style = V.entryOf(c.id);
+    const inK = ease(t / 0.3), outK = t > d - 0.35 ? 1 - ease((t - d + 0.35) / 0.35) : 1, k = Math.min(inK, outK);
+    const bx = b.x - camX, by = GY - b.alt - b.h / 2;
+    g.save();
+    // Voile : tout s'assombrit sauf un projecteur sur le boss.
+    const spot = g.createRadialGradient(bx, by, b.h * 0.3, bx, by, Math.max(VW, VH) * 0.75);
+    spot.addColorStop(0, 'rgba(0,0,0,0)'); spot.addColorStop(0.35, 'rgba(2,0,10,' + (0.35 * k) + ')'); spot.addColorStop(1, 'rgba(2,0,10,' + (0.8 * k) + ')');
+    g.fillStyle = spot; g.fillRect(0, 0, VW, VH);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.22 * k;
+    const halo = g.createRadialGradient(bx, by, 0, bx, by, b.h * 1.6); halo.addColorStop(0, def.col); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    // Entrée propre au boss (quelques particules seulement, moins encore avec les effets réduits).
+    const arrive = t < d * 0.45, many = lvl === 2 ? 1 : 0.4;
+    if (lvl > 0 && arrive && Math.random() < 0.9 * many) {
+      if (style === 'rise') E.emit(bx + camX + (Math.random() - 0.5) * b.w, GY - 4, 2, { c: '#7a5a3a', sp: 260, life: 0.7, size: 8, ang: -Math.PI / 2, spread: 0.7, g: 700 });
+      if (style === 'fall') E.emit(bx + camX + (Math.random() - 0.5) * b.w * 0.6, by - b.h, 2, { c: def.col2 || '#ffffff', sp: 520, life: 0.35, size: 5, ang: Math.PI / 2, spread: 0.2 });
+      if (style === 'emerge') E.emit(bx + camX + (Math.random() - 0.5) * b.w, GY - 4, 3, { c: '#6fd8ff', sp: 380, life: 0.8, size: 6, ang: -Math.PI / 2, spread: 0.5, g: 800 });
+      if (style === 'flame') E.emit(bx + camX + (Math.random() - 0.5) * b.w, GY - 10, 3, { c: Math.random() < 0.5 ? '#ff7a1a' : '#ffd34d', sp: 160, life: 0.9, size: 7, ang: -Math.PI / 2, spread: 0.9, g: -120 });
+      if (style === 'shadow') E.emit(bx + camX + (Math.random() - 0.5) * VW * 0.8, by + (Math.random() - 0.5) * VH * 0.5, 1, { c: '#1a0630', sp: 40, life: 1, size: 26, kind: 3 });
+    }
+    if (style === 'glitch' && arrive) { // tranches décalées en rouge et bleu, comme une image qui se recompose
+      g.globalAlpha = 0.5 * k;
+      for (let i = 0; i < 6; i++) { const y = by - b.h + ((clock * 900 + i * 53) % (b.h * 2)); g.fillStyle = i % 2 ? 'rgba(255,40,90,.55)' : 'rgba(40,220,255,.55)'; g.fillRect(bx - b.w * 0.9 + Math.sin(clock * 40 + i) * 14, y, b.w * 1.8, 3 + (i % 3)); }
+      g.globalAlpha = 1;
+    }
+    if (style === 'shadow') { g.fillStyle = 'rgba(8,0,20,' + (0.35 * k * (arrive ? 1 : 0.4)) + ')'; g.fillRect(0, 0, VW, VH); }
+    // Bandes de cinéma.
+    const bar = Math.round(VH * 0.1 * k);
+    g.fillStyle = 'rgba(2,0,10,0.92)'; g.fillRect(0, 0, VW, bar); g.fillRect(0, VH - bar, VW, bar);
+    // Carte d'identité : le lieu, le nom (grandit), le titre.
+    const card = ease((t - d * 0.42) / 0.4) * outK;
+    if (card > 0) {
+      const cx = VW / 2, cy = VH * 0.42, sc = 0.85 + 0.15 * card; // sous la barre de vie du boss (HUD)
+      g.globalAlpha = card; g.textAlign = 'center';
+      g.font = '800 13px system-ui, sans-serif'; g.fillStyle = def.col2 || '#ffd34d'; g.fillText(c.where, cx, cy - 34);
+      g.save(); g.translate(cx, cy); g.scale(sc, sc);
+      g.font = 'italic 900 40px system-ui, sans-serif'; g.shadowColor = def.col; g.shadowBlur = 24; g.fillStyle = '#ffffff'; g.fillText(def.name.toUpperCase(), 0, 0);
+      g.restore();
+      g.fillStyle = def.col; g.fillRect(cx - 150 * card, cy + 12, 300 * card, 3);
+      g.font = '800 14px system-ui, sans-serif'; g.fillStyle = '#ffffff'; g.fillText(String(def.title || '').toUpperCase(), cx, cy + 34);
+    }
+    if (t > d - 0.45) { g.globalAlpha = Math.min(1, (t - d + 0.45) / 0.15) * outK; g.textAlign = 'center'; g.font = 'italic 900 34px system-ui, sans-serif'; g.fillStyle = '#ffd34d'; g.shadowColor = '#ff5df0'; g.shadowBlur = 20; g.fillText('COMBAT !', VW / 2, VH * 0.52); g.shadowBlur = 0; }
+    if (t > 0.4 && t < d - 0.4) { g.globalAlpha = 0.7 * k; g.textAlign = 'right'; g.font = '700 11px system-ui, sans-serif'; g.fillStyle = '#ffffff'; g.fillText('Toucher pour passer ›', VW - 14, VH - bar - 10); }
+    g.restore();
+  };
   V.bossLand = function (b, GY) {
     const x = b.x, y = GY - b.alt; E.emit(x, y, 1, { c: b.def.col, life: 0.5, size: b.w * 1.4, kind: 2 }); E.emit(x, y, 1, { c: '#ffffff', life: 0.3, size: b.w * 0.8, kind: 2 });
     E.emit(x, y - 6, n(16), { c: b.def.col2 || '#ffffff', sp: 380, life: 0.6, size: 7, ang: -Math.PI / 2, spread: 1.4, g: 600 });

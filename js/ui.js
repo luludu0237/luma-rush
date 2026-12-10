@@ -27,6 +27,7 @@
   function clearBanner() { bannerQ.length = 0; if (bannerT > 0) bannerT = 0.001; }
   function stepBanner(dt) {
     const b = $('banner');
+    if (mode === 'battle' && Bt.cinematic()) { if (bannerT > 0) { bannerT = 0; b.classList.remove('show'); bannerGap = 0.35; } return; } // 4.9 : rien par-dessus la cinématique
     if (bannerT > 0) { if ((bannerT -= dt) <= 0) { b.classList.remove('show'); bannerGap = 0.35; } return; }
     if (bannerGap > 0) { bannerGap -= dt; return; }
     const n = bannerQ.shift(); if (!n) return;
@@ -638,6 +639,10 @@
     });
   }
   const useSkill = i => { if (state !== 'play') return; (mode === 'run' ? Run : Bt).useSkill(i); };
+  // 4.9 finition : un toucher (ou une touche) passe la cinématique d'un boss spécial.
+  const skipCine = () => { if (state === 'play' && mode === 'battle' && Bt.cinematic()) Bt.skipCinematic(); };
+  window.addEventListener('pointerdown', skipCine, true);
+  window.addEventListener('keydown', e => { if (e.code !== 'Escape' && e.code !== 'KeyP') skipCine(); }, true);
   const diffOpts = d => (d === 'easy' ? { easy: true } : d === 'hard' ? { hard: true } : undefined);
   const prepOpts = () => (prepMode === 'run' ? diffOpts(prepEasy ? 'easy' : save.difficulty) : undefined);
   const recordOf = d => (d === 'easy' ? save.easy.best : d === 'hard' ? save.hard.best : save.best);

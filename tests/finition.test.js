@@ -62,3 +62,14 @@ t('boss : un seul coup ne saute pas de phase et ne tue pas avant la rage finale'
   B.damage(b, 1e9); assert.equal(b.phase, 2); assert.equal(b.hp, 1); assert.equal(b.state, 'fight');
   assert.equal(B.damage(b, 1e9), true); assert.equal(b.state, 'dead');
 });
+
+t('cinématiques : boss spéciaux seulement, action figée, passable, première fois plus longue, bornée en coop', () => {
+  const fs = require('node:fs'), src = fs.readFileSync(require('node:path').join(__dirname, '../js/battle.js'), 'utf8');
+  assert.match(src, /const SPECIAL = new Set\(\['roi', 'x_oeil'\]\)/);
+  assert.match(src, /if \(W\.cin\) \{ cinematicStep\(dt\); return; \}/, 'tout est figé pendant la cinématique');
+  assert.match(src, /dur: lvl === 0 \? 1\.2 : first \? 3\.6 : 2/);
+  assert.match(src, /Bt\.skipCinematic = \(\) => \{ if \(W && W\.cin && W\.cin\.t > 0\.4 && !Bt\.mirror\)/);
+  assert.match(src, /dur: Math\.min\(5, \+sc\.dur \|\| 0\), where: String\(sc\.where \|\| ''\)\.slice\(0, 60\)/, 'donnée réseau bornée');
+  const vfx = fs.readFileSync(require('node:path').join(__dirname, '../js/vfx.js'), 'utf8');
+  for (const id of ['racines', 'colosse', 'titan', 'roiombres', 'neant', 'trame', 'seigneur', 'leviathan', 'arbremere', 'archonte', 'oublie', 'roi', 'x_oeil']) assert.ok(new RegExp(`\\b${id}: '(rise|fall|emerge|glitch|flame|shadow)'`).test(vfx), 'entrée propre : ' + id);
+});
