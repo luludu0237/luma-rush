@@ -80,7 +80,10 @@
     const reserve = E.touchMode ? LR.I.reservePx(E.W, E.H, E.safe, E.touchMode, E.opts.btnScale) : 0;
     Object.assign(E, LR.I.viewMetrics(E.W, E.H, reserve, LR.I.minViewWidth(E.W, E.H, E.battleView)));
     E.safeL = E.safe.l / E.S; E.safeR = E.safe.r / E.S;
-    E.PX = Math.max(clamp(E.VW * 0.15, 80, 180), E.safeL + 60); // jamais sous l'encoche
+    // 4.9 finition : RUN tactile en paysage — le héros était à 15 % de la largeur, pile au-dessus du bouton GLISSE et sous
+    // le pouce gauche. Il passe à 24 % (l'écran large laisse toujours plus de distance de réaction qu'en portrait).
+    const runLand = E.touchMode === 'run' && E.W > E.H;
+    E.PX = Math.max(runLand ? clamp(E.VW * 0.24, 80, 280) : clamp(E.VW * 0.15, 80, 180), E.safeL + 60); // jamais sous l'encoche
     const k = Math.min(2, E.S * E.DPR);
     if (Math.abs(k - E.LK) > 0.05) { E.LK = k; buildTheme(); }
   };
