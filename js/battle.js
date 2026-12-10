@@ -1176,8 +1176,9 @@
   // boost : renfort d'un événement (PV et agressivité multipliés).
   function startBoss(def, lesser, boost) {
     // Salle cachée : le Néant garde sa difficulté de base, quel que soit le niveau du joueur, avec moins de PV.
-    const s = save(), scale = (W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(W.bossCount, P.level().level)) * (def.extreme && PLS.length > 1 ? 1.4 : 1); // 4.8 : deux joueurs, +40 % de PV
-    const aggr = W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level);
+    const enc = W.director ? W.bossCount : D.bossEncounters(W.wave, W.bossCount); // 4.9 : selon la vague atteinte (accélération comprise)
+    const s = save(), scale = (W.secret ? D.SECRET_BOSS.scale : D.battleBossScale(enc, P.level().level, W.director ? 0 : W.wave)) * (def.extreme && PLS.length > 1 ? 1.4 : 1); // 4.8 : deux joueurs, +40 % de PV
+    const aggr = W.secret ? D.SECRET_BOSS.aggr : D.bossAggression(W.bossCount, P.level().level); // cadence inchangée : seuls les PV suivent la vague
     W.bossName = def.name; W.boss = B.create(def, 'battle', scale * (lesser ? D.LESSER_BOSS.hp : 1) * ((boost && boost.hp) || 1), aggr * (lesser ? D.LESSER_BOSS.aggr : 1) * ((boost && boost.aggr) || 1)); W.boss.lesser = !!lesser; W.bossHit = false;
     s.bosses[def.id] = s.bosses[def.id] || { kills: 0, seen: 0 }; s.bosses[def.id].seen++;
     E.music.boss = true; E.sfx('alarm'); E.shake(10, 0.6);

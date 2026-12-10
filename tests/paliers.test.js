@@ -70,7 +70,7 @@ test('palier 60 : chrono réussi = bonus, chrono dépassé = aucun bonus et aucu
   const finish = late => {
     const g = game(); toWave(g, 60); assert.equal(g.W.palT, 90);
     fightBoss(g, 4); assert.equal(g.W.boss.state, 'fight'); if (late) g.W.palT = 0;
-    const c0 = g.W.coins; g.W.waveHit = true; g.B.damage(g.W.boss, g.W.boss.hp + 1e6); g.W.bossWonT = 0.1; g.W.enemies.length = 0;
+    const c0 = g.W.coins; g.W.waveHit = true; for (let k = 0; k < 3; k++) g.B.damage(g.W.boss, g.W.boss.hp + 1e6); // 4.9 : un coup ne saute pas de phase g.W.bossWonT = 0.1; g.W.enemies.length = 0;
     fightBoss(g, 6); assert.equal(g.W.phase, 'break');
     return { gain: g.W.coins - c0, enraged: g.W.enraged };
   };
@@ -83,7 +83,7 @@ test('paliers 10 et 90 : sans être touché, bonus de vague parfaite doublé', (
     const keep = L.WAVE_EVENTS[w]; if (!keepEv) delete L.WAVE_EVENTS[w];
     const g = game(); toWave(g, w); L.WAVE_EVENTS[w] = keep;
     run(g, 4, () => { g.W.waveHit = false; g.PL.hp = g.PL.maxHp; }); assert.equal(g.W.boss.state, 'fight');
-    const c0 = g.W.coins; g.W.waveHit = false; g.B.damage(g.W.boss, g.W.boss.hp + 1e6); g.W.bossWonT = 0.1; g.W.enemies.length = 0; g.B.clear();
+    const c0 = g.W.coins; g.W.waveHit = false; for (let k = 0; k < 3; k++) g.B.damage(g.W.boss, g.W.boss.hp + 1e6); // 4.9 : un coup ne saute pas de phase g.W.bossWonT = 0.1; g.W.enemies.length = 0; g.B.clear();
     run(g, 6, () => { g.W.waveHit = false; }); assert.equal(g.W.phase, 'break');
     return g.W.coins - c0;
   };

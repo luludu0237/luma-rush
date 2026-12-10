@@ -997,7 +997,11 @@
   // Dégâts subis : +1 à partir de la vague 15, +2 à partir de la vague 29 (toutes sources, boss compris).
   L.damageBonus = wave => Math.min(2, Math.max(0, Math.floor((wave - 1) / 14)));
   // Boss du BATTLE : identiques pour les deux premiers, puis nettement plus résistants (plafond ×5).
-  L.battleBossScale = (encounter, level) => Math.min(5, L.bossScale(encounter, level) + 0.55 * Math.max(0, encounter - 1));
+  // 4.9 finition : après la vague 50 (monde 5 et suivants), le plafond monte doucement (×5,5 à la 70, ×6,25 à la 100, ×7,5 à la 150).
+  L.battleBossScale = (encounter, level, wave = 0) => Math.min(5 + Math.max(0, wave - 50) / 40, L.bossScale(encounter, level) + 0.55 * Math.max(0, encounter - 1));
+  // Rencontres de boss « attendues » à une vague : une partie accélérée (ou la version ADMIN) ne retombe plus sur des boss
+  // calibrés pour un début de partie. Avant, la vague 70 atteinte en accélérant donnait le Seigneur des cendres à ×1,4.
+  L.bossEncounters = (wave, beaten) => Math.max(beaten || 0, Math.floor((Math.min(wave, 100) - 1) / 5));
 
   // Défis du jour / de la semaine, tirés de façon reproductible à partir de la date.
   L.makeTasks = function (key, count, weekly) {

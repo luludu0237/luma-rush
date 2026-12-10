@@ -40,3 +40,25 @@ t('compétences : 5e emplacement au niveau 30, gardé par la sauvegarde ; ancien
   assert.deepEqual(L.sanitize(JSON.parse(JSON.stringify(s))).loadout, ['shield', 'magnet', 'drone', 'second', 'laser']);
   assert.deepEqual(L.sanitize({ skills: ['shield', 'magnet'], loadout: ['shield', 'magnet', null, null] }).loadout, ['shield', 'magnet', null, null, null]);
 });
+
+t('boss monde 5+ : la vague atteinte compte (accélération comprise), plafond qui monte doucement après la vague 50', () => {
+  assert.equal(L.bossEncounters(70, 0), 13, 'vague 70 atteinte en accélérant = 13 boss attendus');
+  assert.equal(L.bossEncounters(12, 5), 5, 'les boss réellement battus comptent s’ils sont plus nombreux');
+  const skip = L.battleBossScale(L.bossEncounters(70, 0), 30, 70), normal = L.battleBossScale(13, 30, 70);
+  assert.equal(skip, normal, 'même résistance en accélérant qu’en jouant toutes les vagues');
+  assert.ok(skip >= 3.5 * L.battleBossScale(0, 30), 'avant : ×1,4 après une accélération');
+  assert.deepEqual([50, 70, 100, 150].map(w => L.battleBossScale(99, 50, w)), [5, 5.5, 6.25, 7.5]);
+  for (const w of [10, 20, 30, 40]) assert.equal(L.battleBossScale(L.bossEncounters(w, 0), 10, w), L.battleBossScale(L.bossEncounters(w, 0), 10), 'mondes 1 à 4 : plafond inchangé');
+});
+
+t('boss : un seul coup ne saute pas de phase et ne tue pas avant la rage finale', () => {
+  global.LR = global.LR || {}; LR.D = L; LR.E = { sfx() {}, shake() {} }; LR.UI = { banner() {} };
+  const B = { clear() {} };
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/bosses.js'), 'utf8');
+  const m = src.match(/B\.damage = function \(b, n\) \{[\s\S]*?\n  \};/); assert.ok(m, 'B.damage trouvé');
+  new Function('B', 'LR', m[0])(B, LR);
+  const b = { state: 'fight', hp: 10000, maxHp: 10000, phase: 0, dmgTaken: 0, queue: [], def: { name: 'X' }, id: 'x' };
+  B.damage(b, 1e9); assert.equal(b.phase, 1); assert.ok(b.hp > 3000 && b.state === 'fight', 'phase 1, pas plus loin');
+  B.damage(b, 1e9); assert.equal(b.phase, 2); assert.equal(b.hp, 1); assert.equal(b.state, 'fight');
+  assert.equal(B.damage(b, 1e9), true); assert.equal(b.state, 'dead');
+});

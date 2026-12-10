@@ -57,7 +57,7 @@ test('calendrier : Gardien à la vague 10 ; boss d’origine en mini-boss aux va
   for (const wave of [5, 15, 25, 35]) {
     const g = game(); toWave(g, wave);
     assert.ok(g.W.boss.lesser, 'vague ' + wave); assert.notEqual(g.W.boss.id, 'racines');
-    const full = g.B.create(g.W.boss.def, 'battle', L.battleBossScale(0, 1), 1);
+    const full = g.B.create(g.W.boss.def, 'battle', L.battleBossScale(L.bossEncounters(wave, g.W.bossCount), 1, wave), 1); // 4.9 : même rencontre qu'un boss entier à cette vague
     assert.ok(g.W.boss.maxHp < full.maxHp * 0.6, 'moins de PV'); assert.ok(g.W.boss.aggr < 1, 'attaques moins rapprochées');
   }
   const g = game(); toWave(g, 10);

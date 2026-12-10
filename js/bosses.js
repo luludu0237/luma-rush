@@ -180,7 +180,9 @@
   // Inflige des dégâts ; change de phase à 60 % et 30 %. Renvoie true si le boss tombe.
   B.damage = function (b, n) {
     if (b.state !== 'fight' || n <= 0) return false;
-    b.hp = Math.max(0, b.hp - n); b.hurt = 0.12; b.dmgTaken += n;
+    // 4.9 finition : un seul coup ne saute jamais une phase (ni ne tue avant la rage finale) : chaque phase se joue.
+    const floor = b.phase === 0 ? Math.floor(b.maxHp * 0.3) + 1 : b.phase === 1 ? 1 : 0;
+    b.hp = Math.max(Math.min(b.hp, floor), b.hp - n, 0); b.hurt = 0.12; b.dmgTaken += n;
     const r = b.hp / b.maxHp, ph = r <= 0.3 ? 2 : r <= 0.6 ? 1 : 0;
     if (ph > b.phase) {
       b.phase = ph; b.queue.length = 0; b.atkT = 1.2;
