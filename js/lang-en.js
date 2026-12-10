@@ -2036,6 +2036,9 @@ Vague 100 validée par le serveur|Wave 100 validated by the server
 Choisis un atout puis valide|Pick a perk, then confirm
 VALIDER|CONFIRM
 ÉQUIPEMENT|GEAR
+MES ATOUTS|MY PERKS
+VOIR MES ATOUTS|SEE MY PERKS
+Bonus gagnés depuis la vague 100, gardés jusqu’à la fin de la partie.|Bonuses earned from wave 100 on, kept until the end of the run.
 Aucun atout pour l’instant|No perks yet
 Synergies actives|Active synergies
 Tous tes atouts sont au maximum.|All your perks are maxed out.
@@ -2361,7 +2364,7 @@ const PATTERNS = [
   [/^Actualisé à (.+)$/, 'Updated at $1'], [/^mise à jour automatique$/, 'auto refresh'], [/^(.+) : ajouter une touche$/, '$1: add a key'], [/^(.+) : touche (.+), modifier$/, '$1: key $2, change'],
   [/^« (.+) » sert déjà à « (.+) »\. La déplacer vers « (.+) » \?$/, '“$1” is already used for “$2”. Move it to “$3”?'], [/^Impossible : « (.+) » n’aurait plus de touche$/, 'Not possible: “$1” would have no key left'],
   [/^À (\d+) pts$/, 'At $1 pts'], [/^(\d+) points$/, '$1 points'], [/^(.+) m \((EASY|HARDCORE)\)$/, '$1 m ($2)'], [/^à toi de faire mieux !$/, 'your turn to do better!'], [/^vague (\d+)$/, 'wave $1'], [/^Pavé (\d)$/, 'Numpad $1'],
-  [/^Équipement de (.+)$/, 'Gear of $1', [1]], [/^PRÊT POUR LA VAGUE (\d+)$/, 'READY FOR WAVE $1'], [/^Synergie : (.+)$/, 'Synergy: $1'], [/^Conseillé : (.+)$/, 'Recommended: $1'],
+  [/^Équipement de (.+)$/, 'Gear of $1', [1]], [/^Atouts de (.+)$/, 'Perks of $1', [1]], [/^PRÊT POUR LA VAGUE (\d+)$/, 'READY FOR WAVE $1'], [/^Synergie : (.+)$/, 'Synergy: $1'], [/^Conseillé : (.+)$/, 'Recommended: $1'],
   [/^complète la synergie (.+)$/, 'completes the $1 synergy'], [/^Prochaine vague (\d+) : boss (.+) — (.+)$/, 'Next wave $1: boss $2 — $3'], [/^Prochaine vague (\d+) : (.+)$/, 'Next wave $1: $2'], [/^Prochaine vague (\d+)$/, 'Next wave $1'],
   [/^(COMMUN|RARE|ÉPIQUE|LÉGENDAIRE|MYTHIQUE) · (.+)$/, '$1 · $2'], [/^(\d+) % \(×([\d.]+)\)$/, '$1% (×$2)'],
   [/^(.+) · 👑 LÉGENDE vérifiée$/, '$1 · 👑 verified LEGEND'],

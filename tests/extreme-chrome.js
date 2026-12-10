@@ -86,13 +86,12 @@ const $ = id => `document.getElementById('${id}')`;
     await size(1280, 800);
     const chosen = await c.run(`const card = document.querySelector('#boostList .atout'); card.click(); return card.querySelector('b').textContent;`);
     await c.run(`${$('atoutBar')}.querySelector('.primary').click(); return 1;`);
-    const prep = await c.run(`return { title: ${$('boostTitle')}.textContent, eq: ${$('boostList')}.textContent, go: ${$('atoutBar')}.textContent };`);
-    assert.equal(prep.title, 'PRÊT POUR LA VAGUE 101'); assert.ok(prep.eq.includes(chosen), 'atout choisi visible dans l’équipement'); assert.equal(prep.go, 'CONTINUER');
-    await c.run(`${$('atoutBar')}.querySelector('.primary').click(); return 1;`);
+    // 4.9 : en solo, VALIDER relance directement la vague (plus d'écran intermédiaire CONTINUER).
+    assert.ok(await c.run(`return !${$('boost')}.classList.contains('on') && LR.UI.state() === 'play';`), 'VALIDER relance la vague');
     await sim(1.5, godMode);
     const w101 = await c.run(`const W = LR.Battle.get(); return { wave: W.wave, rules: W.ruleIds, cd: LR.Battle.cdRule(), at: Object.keys(LR.G.boost.at || {}).length, state: LR.UI.state() };`);
     assert.equal(w101.wave, 101); assert.deepEqual(w101.rules, ['surcharge']); assert.equal(w101.cd, 1.4); assert.equal(w101.at, 1); assert.equal(w101.state, 'play');
-    step(`atouts : 3 cartes (1 CONSEILLÉE), équipement, VALIDER puis CONTINUER (« ${chosen} ») ; vague 101 sous la règle SURCHARGE ; portrait sans débordement`);
+    step(`atouts : 3 cartes (1 CONSEILLÉE), VALIDER relance la vague (« ${chosen} ») ; vague 101 sous la règle SURCHARGE ; portrait sans débordement`);
 
     // ── Reprise : les atouts sont dans le point de reprise ──
     const snap = await c.run(`const c = LR.P.save.resume && LR.P.save.resume.battle; return c ? { wave: c.wave, at: c.boost && c.boost.at } : null;`);
@@ -147,13 +146,13 @@ const $ = id => `document.getElementById('${id}')`;
     assert.ok(duo.alive && duo.hp === Math.ceil(duo.max / 2), 'réanimé à moitié de ses PV : ' + JSON.stringify(duo));
     step('coop : atout propre à l’ami ; réanimation en restant 3 s près de lui');
 
-    // Pause : MON ÉQUIPEMENT.
+    // Pause : MES ATOUTS.
     await c.run(`${$('pauseBtn')}.click(); return 1;`);
     await c.until(`${$('pause')}.classList.contains('on')`, 'pause');
     await c.run(`${$('equipBtn')}.click(); return 1;`);
     assert.ok(await c.run(`return !${$('equipBtn')}.hidden && !${$('pauseEquip')}.hidden && ${$('pauseEquip')}.querySelectorAll('.equip-at').length > 3;`), 'équipement en pause');
     await c.shot(path.join(SHOTS, 'pause-equipement.png'));
-    step('pause : MON ÉQUIPEMENT (atouts, synergies, statistiques, équipement de l’ami)');
+    step('pause : MES ATOUTS (atouts, synergies, statistiques, équipement de l’ami)');
 
     assert.deepEqual(c.errors, [], 'aucune erreur JavaScript');
     step('aucune erreur JavaScript · captures : ' + SHOTS);

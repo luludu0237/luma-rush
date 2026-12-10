@@ -1462,7 +1462,7 @@
   function partnerOf() { const me = Bt.player(); return (Bt.players() || []).find(p => p !== me && !p.away) || null; }
   function equipEl(boost, hp, maxHp, who) {
     const X = D.XD, box = el('div', 'equip'), at = (boost && boost.at) || {};
-    box.append(el('h3', null, who ? `Équipement de ${who}` : 'MON ÉQUIPEMENT'));
+    box.append(el('h3', null, who ? `Atouts de ${who}` : 'MES ATOUTS'), el('p', 'hint', 'Bonus gagnés depuis la vague 100, gardés jusqu’à la fin de la partie.'));
     const owned = X.ATOUTS.filter(a => at[a.id] > 0), list = el('div', 'equip-list');
     if (!owned.length) list.append(el('p', 'hint', 'Aucun atout pour l’instant'));
     for (const a of owned) { const r = el('div', 'equip-at'); r.style.setProperty('--rar', RAR_COL(a.rarity)); r.append(el('b', null, a.name), el('span', 'lvl', `NIV. ${at[a.id]}/${a.max}`), el('small', null, a.fx(at[a.id]))); list.append(r); }
@@ -1501,7 +1501,7 @@
     const recs = X.recommend({ hp: build.hp, maxHp: build.maxHp, boost: build.boost, coop: !!coop.playing, wave: wave + 1, bossNext: X.isBossWave(wave + 1) }, offered.map(o => o.at.id));
     let picked = null;
     const ok = el('button', 'btn primary', 'VALIDER'); ok.disabled = true;
-    const eq = el('button', 'btn', 'ÉQUIPEMENT');
+    const eq = el('button', 'btn', 'VOIR MES ATOUTS');
     for (const o of offered) {
       const a = o.at, d = X.describe(build.boost, a.id), best = recs[0] && recs[0].id === a.id, rec = recs.find(r => r.id === a.id);
       const card = el('button', 'atout' + (best ? ' best' : '')); card.style.setProperty('--rar', RAR_COL(a.rarity)); card.setAttribute('aria-pressed', 'false');
@@ -1514,7 +1514,7 @@
       card.onclick = () => { E.sfx('click'); picked = o.id; for (const c of list.children) c.setAttribute('aria-pressed', String(c === card)); ok.disabled = false; };
       list.append(card);
     }
-    ok.onclick = () => { if (!picked) return; E.sfx('power'); atoutPrep(picked, guest ? wave : null, wave); };
+    ok.onclick = () => { if (!picked) return; E.sfx('power'); if (!guest && !coop.bonus) { Bt.pickBoost(picked, true); Bt.boostDone(); show(null); state = 'play'; return; } atoutPrep(picked, guest ? wave : null, wave); }; // 4.9 : en solo, VALIDER relance la vague (l'écran « prêt » ne sert qu'à attendre l'ami)
     eq.onclick = () => { E.sfx('click'); const open = adv.querySelector('.equip.mine'); if (open) { open.remove(); return; } const b = Bt.buildState(), e = equipEl(b.boost, b.hp, b.maxHp); e.classList.add('mine'); adv.append(e); };
     bar.append(ok, eq);
     show('boost');
