@@ -15,7 +15,11 @@ test('aucun système de compte : ni fichiers, ni écrans, ni champs d’adresse 
   assert.ok(!/account(-ui)?\.js/.test(cache));
   const code = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && f !== 'lang-en.js').map(f => read('js/' + f)).join('\n');
   assert.ok(!/auth\/v1\/(recover|resend|verify|user\b)|grant_type=password|type: 'password'/.test(code), 'aucun appel de compte');
-  assert.equal(read('js/config.js'), published('js/config.js'), 'configuration identique à la version publiée');
+  // Configuration 4.9 : nouvelle base + récupération depuis l'ancienne ; uniquement des clés publishable, jamais de clé secrète.
+  const cfg = read('js/config.js');
+  assert.ok(!/sb_secret_|eyJ[A-Za-z0-9_-]{20,}/.test(cfg), 'aucune clé secrète dans la configuration');
+  assert.match(cfg, /supabaseKey: 'sb_publishable_[\w-]+'/); assert.ok(/recoverFrom: \{ supabaseUrl: 'https:\/\/whnqusvoeplokkhnrihn\.supabase\.co'/.test(cfg), 'récupération depuis l\'ancienne base');
+  assert.ok(/coopMaintenance: true/.test(cfg), 'COOP en maintenance tant que l\'utilisateur ne l\'a pas rouverte');
 });
 
 // Faux serveur et faux stockage : seuls les appels réellement émis par le client sont observés.

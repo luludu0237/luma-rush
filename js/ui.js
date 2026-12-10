@@ -1647,6 +1647,7 @@
   // « ?salle=en-ligne » : salles sur le serveur du jeu (migration à appliquer) ; sinon le serveur de salle local.
   const coopRoom = base => (base === 'en-ligne' ? Co.roomOnline(LR.Online.separate('luma-coop-session')) : Co.room(base, window.fetch.bind(window)));
   async function coopOpen(join) {
+    if (coopClosed()) { coopSay(COOP_MAINT, true); return; }
     if (coop.room) return;
     E.unlockAudio(); coopSay(join ? 'Connexion à la salle…' : 'Création de la salle…');
     if (!coop.probe || !coop.probe.ok) await coopProbe();
@@ -1763,8 +1764,12 @@
   // Sans salle configurée (jeu publié tel quel), le bouton reste caché : la coop n'y fonctionnerait pas.
   // Le bouton reste toujours visible (navigateur ou icône installée) ; l'écran dit si aucune salle ne répond.
   const COOP_OFF = 'Aucune salle de coop ne répond. Sur l’ordinateur, lance « node tools/salle.js --wifi » et ouvre l’adresse qu’il affiche, sur les deux appareils.';
+  // Maintenance : LR.CONFIG.coopMaintenance (config de production) ferme la coop en ligne sans toucher au reste du jeu.
+  const COOP_MAINT = 'COOP en maintenance : elle revient bientôt. RUN, BATTLE en solo et AVENTURE restent disponibles.';
+  const coopClosed = () => !!(LR.CONFIG && LR.CONFIG.coopMaintenance);
   const openCoop = async () => {
     go('coop'); renderCoop();
+    if (coopClosed()) { coopSay(COOP_MAINT, true); return; }
     if (coop.room) return;
     coopSay('Recherche de la salle de coop…'); const p = await coopProbe();
     if (!coop.room) coopSay(p.ok ? 'Crée une salle, ou entre le code de ton ami.' : COOP_OFF, !p.ok);
