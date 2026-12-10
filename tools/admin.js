@@ -16,7 +16,10 @@ function build(out = OUT) {
   if (first < 0 || !html.includes(prog)) throw new Error('index.html : points d’insertion introuvables');
   html = html.slice(0, first) + '<script>window.LR_ADMIN = true;</script>\n' + html.slice(first);
   html = html.replace(prog, prog + '\n<script src="js/admin.js"></script>').replace(/(src|href)="([^"?]+)\?v=[^"]*"/g, '$1="$2"');
-  html = html.replace(/<link rel="manifest"[^>]*>/, '').replace(/<title>[^<]*<\/title>/, '<title>Luma Rush 4.9 · ADMIN (test)</title>');
+  // Pas d'écrans de démarrage ni de grandes icônes d'installation : la version de test ne s'installe pas.
+  for (const f of fs.readdirSync(path.join(out, 'icons'))) if (!['favicon-32.png', 'apple-touch-icon.png'].includes(f)) fs.rmSync(path.join(out, 'icons', f));
+  html = html.replace(/<link rel="apple-touch-startup-image"[^>]*>\n?/g, '');
+  html = html.replace(/<link rel="manifest"[^>]*>/, '').replace(/<title>[^<]*<\/title>/, '<title>Luma Rush 4.9 · ADMIN (test)</title>\n<meta name="claude:search" content="Version de test du jeu d’action néon Luma Rush, avec un panneau de test pour lancer des mondes, des boss et des vagues. Jeu de plateforme et de combat en pixel art, sur fond sombre aux couleurs néon.">');
   fs.writeFileSync(path.join(out, 'index.html'), html);
   return out;
 }
